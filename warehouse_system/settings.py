@@ -17,9 +17,11 @@ if not SECRET_KEY:
     else:
         raise ValueError('DJANGO_SECRET_KEY environment variable is required in production')
 
-ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,testserver').split(',')
-if DEBUG:
-    ALLOWED_HOSTS = list(set(ALLOWED_HOSTS + ['localhost', '127.0.0.1', 'testserver']))
+ALLOWED_HOSTS = list(dict.fromkeys(
+    [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,testserver').split(',') if h.strip()]
+    + [h.strip() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip()]
+    + ['.vercel.app', 'sklatpro.vercel.app', 'localhost', '127.0.0.1', 'testserver']
+))
 
 # ============================================================
 # APPLICATION DEFINITION
@@ -176,15 +178,15 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # ============================================================
 # CSRF TRUSTED ORIGINS
 # ============================================================
-_csrf_origins = os.environ.get('CSRF_TRUSTED_ORIGINS', '')
-if _csrf_origins:
-    CSRF_TRUSTED_ORIGINS = [o.strip() for o in _csrf_origins.split(',') if o.strip()]
-else:
-    CSRF_TRUSTED_ORIGINS = [
+CSRF_TRUSTED_ORIGINS = list(dict.fromkeys(
+    ['https://*.vercel.app', 'https://sklatpro.vercel.app']
+    + [o.strip() for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+    + [
         "http://127.0.0.1:8199", "http://localhost:8199",
         "http://127.0.0.1:60850", "http://localhost:60850",
         "http://127.0.0.1:56934", "http://localhost:56934",
     ]
+))
 
 # ============================================================
 # SECURITY SETTINGS (production-aware)
