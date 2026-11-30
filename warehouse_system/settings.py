@@ -116,9 +116,10 @@ if DATABASE_URL:
 
     DATABASES = {
         'default': dj_database_url.parse(
-            DATABASE_URL, conn_max_age=600, ssl_require=True
+            DATABASE_URL, conn_max_age=0, ssl_require=True
         )
     }
+    DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
 else:
     DATABASES = {
         'default': {
