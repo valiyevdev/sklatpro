@@ -218,7 +218,10 @@ class Product(models.Model):
             img.save(buffer, format='PNG')
             buffer.seek(0)
             filename = f"qr_{self.sku}.png"
-            self.qr_code.save(filename, File(buffer), save=False)
+            try:
+                self.qr_code.save(filename, File(buffer), save=False)
+            except OSError:
+                self.qr_code = None
 
     def generate_barcode_image(self):
         if self.barcode:
