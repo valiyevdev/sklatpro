@@ -220,6 +220,28 @@ CACHES = {
 # ============================================================
 # LOGGING
 # ============================================================
+IS_VERCEL = bool(os.environ.get('VERCEL'))
+LOG_DIR = BASE_DIR / 'logs'
+LOG_HANDLERS = {
+    'console': {
+        'class': 'logging.StreamHandler',
+        'formatter': 'verbose',
+    },
+}
+if not IS_VERCEL:
+    try:
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
+    else:
+        LOG_HANDLERS['file'] = {
+            'class': 'logging.handlers.RotatingFileHandler',
+            'filename': str(LOG_DIR / 'sklat.log'),
+            'maxBytes': 10 * 1024 * 1024,
+            'backupCount': 5,
+            'formatter': 'verbose',
+        }
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
@@ -233,19 +255,7 @@ LOGGING = {
             'style': '{',
         },
     },
-    'handlers': {
-        'console': {
-            'class': 'logging.StreamHandler',
-            'formatter': 'verbose',
-        },
-        'file': {
-            'class': 'logging.handlers.RotatingFileHandler',
-            'filename': str(BASE_DIR / 'logs' / 'sklat.log'),
-            'maxBytes': 10 * 1024 * 1024,
-            'backupCount': 5,
-            'formatter': 'verbose',
-        },
-    },
+    'handlers': LOG_HANDLERS,
     'root': {
         'handlers': ['console'],
         'level': os.environ.get('LOG_LEVEL', 'INFO'),
