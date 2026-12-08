@@ -29,7 +29,7 @@ class TenantMiddleware(MiddlewareMixin):
         if not hasattr(request, 'user') or not request.user.is_authenticated:
             return None
 
-        if request.user.is_superuser and request.user.role == 'SUPER_ADMIN':
+        if request.user.is_superuser or getattr(request.user, 'role', None) == 'SUPER_ADMIN':
             return None
 
         if any(request.path.startswith(p) for p in self.EXEMPT_PATHS):

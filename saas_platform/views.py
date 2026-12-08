@@ -30,7 +30,7 @@ def _get_company(request):
 
 
 def _require_platform_admin(user):
-    return user.is_superuser and user.role == 'SUPER_ADMIN'
+    return bool(getattr(user, 'is_superuser', False) or getattr(user, 'role', None) == 'SUPER_ADMIN')
 
 
 def _require_company_admin(user):

@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load i18n_tags %}
 
-{% block title %}{% t "fin_reports" %} — SKLAT PRO{% endblock %}
+{% block title %}{% t "fin_reports" %} - SKLAT PRO{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -10,65 +10,120 @@
     </div>
 </div>
 
-<div class="grid grid-3 gap-6">
-    <a href="{% url 'finance:profit_loss_report' %}" class="card-pro" style="text-decoration:none;transition:transform 0.15s,box-shadow 0.15s" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='var(--shadow-lg)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
-        <div class="card-pro-body" style="display:flex;align-items:center;gap:var(--sp-4)">
-            <div class="stat-card-icon primary" style="width:48px;height:48px;border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="bi bi-graph-up"></i></div>
-            <div>
-                <div class="fw-600" style="font-size:var(--text-lg);color:var(--text-primary)">{% t "fin_profit_loss" %}</div>
-                <div class="text-pro-sm text-pro-muted">{% t "fin_profit_loss_desc" %}</div>
+<div class="grid grid-3 gap-6 reports-hub-grid">
+    <a href="{% url 'finance:profit_loss_report' %}" class="card-pro reports-hub-card">
+        <div class="card-pro-body reports-hub-card__body">
+            <div class="stat-card-icon primary reports-hub-card__icon"><i class="bi bi-graph-up"></i></div>
+            <div class="reports-hub-card__text">
+                <div class="fw-600 reports-hub-card__title">{% t "fin_profit_loss" %}</div>
+                <div class="text-pro-sm text-pro-muted reports-hub-card__desc">{% t "fin_profit_loss_desc" %}</div>
             </div>
         </div>
     </a>
 
-    <a href="{% url 'finance:cash_flow_report' %}" class="card-pro" style="text-decoration:none;transition:transform 0.15s,box-shadow 0.15s" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='var(--shadow-lg)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
-        <div class="card-pro-body" style="display:flex;align-items:center;gap:var(--sp-4)">
-            <div class="stat-card-icon success" style="width:48px;height:48px;border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="bi bi-cash-stack"></i></div>
-            <div>
-                <div class="fw-600" style="font-size:var(--text-lg);color:var(--text-primary)">{% t "fin_cash_flow" %}</div>
-                <div class="text-pro-sm text-pro-muted">{% t "fin_cash_flow_desc" %}</div>
+    <a href="{% url 'finance:cash_flow_report' %}" class="card-pro reports-hub-card">
+        <div class="card-pro-body reports-hub-card__body">
+            <div class="stat-card-icon success reports-hub-card__icon"><i class="bi bi-cash-stack"></i></div>
+            <div class="reports-hub-card__text">
+                <div class="fw-600 reports-hub-card__title">{% t "fin_cash_flow" %}</div>
+                <div class="text-pro-sm text-pro-muted reports-hub-card__desc">{% t "fin_cash_flow_desc" %}</div>
             </div>
         </div>
     </a>
 
-    <a href="{% url 'finance:receivables_aging' %}" class="card-pro" style="text-decoration:none;transition:transform 0.15s,box-shadow 0.15s" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='var(--shadow-lg)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
-        <div class="card-pro-body" style="display:flex;align-items:center;gap:var(--sp-4)">
-            <div class="stat-card-icon warning" style="width:48px;height:48px;border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="bi bi-person-check"></i></div>
-            <div>
-                <div class="fw-600" style="font-size:var(--text-lg);color:var(--text-primary)">{% t "fin_receivables_aging" %}</div>
-                <div class="text-pro-sm text-pro-muted">{% t "fin_receivables_aging_desc" %}</div>
+    <a href="{% url 'finance:receivables_aging' %}" class="card-pro reports-hub-card">
+        <div class="card-pro-body reports-hub-card__body">
+            <div class="stat-card-icon warning reports-hub-card__icon"><i class="bi bi-person-check"></i></div>
+            <div class="reports-hub-card__text">
+                <div class="fw-600 reports-hub-card__title">{% t "fin_receivables_aging" %}</div>
+                <div class="text-pro-sm text-pro-muted reports-hub-card__desc">{% t "fin_receivables_aging_desc" %}</div>
             </div>
         </div>
     </a>
 
-    <a href="{% url 'finance:payables_aging' %}" class="card-pro" style="text-decoration:none;transition:transform 0.15s,box-shadow 0.15s" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='var(--shadow-lg)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
-        <div class="card-pro-body" style="display:flex;align-items:center;gap:var(--sp-4)">
-            <div class="stat-card-icon danger" style="width:48px;height:48px;border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="bi bi-person-dash"></i></div>
-            <div>
-                <div class="fw-600" style="font-size:var(--text-lg);color:var(--text-primary)">{% t "fin_payables_aging" %}</div>
-                <div class="text-pro-sm text-pro-muted">{% t "fin_payables_aging_desc" %}</div>
+    <a href="{% url 'finance:payables_aging' %}" class="card-pro reports-hub-card">
+        <div class="card-pro-body reports-hub-card__body">
+            <div class="stat-card-icon danger reports-hub-card__icon"><i class="bi bi-person-dash"></i></div>
+            <div class="reports-hub-card__text">
+                <div class="fw-600 reports-hub-card__title">{% t "fin_payables_aging" %}</div>
+                <div class="text-pro-sm text-pro-muted reports-hub-card__desc">{% t "fin_payables_aging_desc" %}</div>
             </div>
         </div>
     </a>
 
-    <a href="{% url 'finance:customer_debt_list' %}" class="card-pro" style="text-decoration:none;transition:transform 0.15s,box-shadow 0.15s" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='var(--shadow-lg)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
-        <div class="card-pro-body" style="display:flex;align-items:center;gap:var(--sp-4)">
-            <div class="stat-card-icon primary" style="width:48px;height:48px;border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="bi bi-file-earmark-person"></i></div>
-            <div>
-                <div class="fw-600" style="font-size:var(--text-lg);color:var(--text-primary)">{% t "fin_customer_statements" %}</div>
-                <div class="text-pro-sm text-pro-muted">{% t "fin_customer_statements_desc" %}</div>
+    <a href="{% url 'finance:customer_debt_list' %}" class="card-pro reports-hub-card">
+        <div class="card-pro-body reports-hub-card__body">
+            <div class="stat-card-icon primary reports-hub-card__icon"><i class="bi bi-file-earmark-person"></i></div>
+            <div class="reports-hub-card__text">
+                <div class="fw-600 reports-hub-card__title">{% t "fin_customer_statements" %}</div>
+                <div class="text-pro-sm text-pro-muted reports-hub-card__desc">{% t "fin_customer_statements_desc" %}</div>
             </div>
         </div>
     </a>
 
-    <a href="{% url 'finance:supplier_debt_list' %}" class="card-pro" style="text-decoration:none;transition:transform 0.15s,box-shadow 0.15s" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='var(--shadow-lg)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
-        <div class="card-pro-body" style="display:flex;align-items:center;gap:var(--sp-4)">
-            <div class="stat-card-icon warning" style="width:48px;height:48px;border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="bi bi-file-earmark-buildings"></i></div>
-            <div>
-                <div class="fw-600" style="font-size:var(--text-lg);color:var(--text-primary)">{% t "fin_supplier_statements" %}</div>
-                <div class="text-pro-sm text-pro-muted">{% t "fin_supplier_statements_desc" %}</div>
+    <a href="{% url 'finance:supplier_debt_list' %}" class="card-pro reports-hub-card">
+        <div class="card-pro-body reports-hub-card__body">
+            <div class="stat-card-icon warning reports-hub-card__icon"><i class="bi bi-truck"></i></div>
+            <div class="reports-hub-card__text">
+                <div class="fw-600 reports-hub-card__title">{% t "fin_supplier_statements" %}</div>
+                <div class="text-pro-sm text-pro-muted reports-hub-card__desc">{% t "fin_supplier_statements_desc" %}</div>
             </div>
         </div>
     </a>
 </div>
+
+<style>
+.reports-hub-card {
+    text-decoration: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.reports-hub-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+}
+.reports-hub-card__body {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-4);
+    min-height: 96px;
+}
+.reports-hub-card__icon {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-lg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.2rem;
+}
+.reports-hub-card__icon i {
+    font-size: 1.2rem;
+    line-height: 1;
+    color: inherit;
+}
+.reports-hub-card__text { min-width: 0; }
+.reports-hub-card__title {
+    font-size: var(--text-lg);
+    color: var(--text-primary);
+    line-height: 1.25;
+    margin-bottom: 4px;
+}
+.reports-hub-card__desc {
+    line-height: 1.4;
+    min-height: 2.8em;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+html[data-theme="dark"] .reports-hub-card__icon.primary { background: rgba(59,130,246,.16); color: #93c5fd; }
+html[data-theme="dark"] .reports-hub-card__icon.success { background: rgba(34,197,94,.16); color: #86efac; }
+html[data-theme="dark"] .reports-hub-card__icon.warning { background: rgba(245,158,11,.18); color: #fcd34d; }
+html[data-theme="dark"] .reports-hub-card__icon.danger  { background: rgba(239,68,68,.16); color: #fca5a5; }
+@media (max-width: 768px) {
+    .reports-hub-card__body { min-height: 0; }
+    .reports-hub-card__desc { min-height: 0; -webkit-line-clamp: unset; overflow: visible; }
+}
+</style>
 {% endblock %}

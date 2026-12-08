@@ -85,6 +85,28 @@ def _group_number(value):
 
 
 @register.filter
+def phone_uz(value):
+    """Format an Uzbek phone number with spaces.
+
+    `998931654423`, `+998 93 165 44 23` and `93 165 44 23` all render as
+    `+998 93 165 44 23`. Anything that is not a 9-digit local number is
+    returned unchanged so unexpected input never gets mangled.
+    """
+    if value is None or value == '':
+        return ''
+    digits = ''.join(ch for ch in str(value) if ch.isdigit())
+    if digits.startswith('998'):
+        digits = digits[3:]
+    if len(digits) > 9:
+        digits = digits[-9:]
+    if len(digits) != 9:
+        return value
+    return '+998 {} {} {} {}'.format(
+        digits[0:2], digits[2:5], digits[5:7], digits[7:9]
+    )
+
+
+@register.filter
 def num(value):
     """Format a number with space thousands separators and NO currency
     suffix, e.g. 10000 -> '10 000', 1200 -> '1 200'. Use `uzs` for money.

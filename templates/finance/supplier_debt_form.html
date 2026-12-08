@@ -1,47 +1,564 @@
-{% extends 'base.html' %}
+﻿{% extends 'base.html' %}
 {% load i18n_tags %}
 
 {% block title %}{{ title }} - SKLAT PRO{% endblock %}
 
-{% block content %}
-<div class="page-head">
-    <a href="{% url 'finance:supplier_debt_list' %}" class="back-btn" aria-label="Orqaga">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
-    </a>
-    <div class="page-header-content">
-        <h1 class="page-title" style="margin:0">{{ title }}</h1>
-    </div>
-</div>
+{% block extra_css %}
+<style>
+.cdf-page { max-width: 980px; margin: 0 auto; }
+.cdf-shell {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border-default) 82%, var(--primary-500) 18%);
+  border-radius: var(--radius-2xl);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-surface) 96%, rgba(99,102,241,0.06)) 0%, var(--bg-surface) 100%);
+  box-shadow: var(--shadow-lg);
+}
+.cdf-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(560px 180px at 0% 0%, rgba(99,102,241,0.14), transparent 62%),
+    radial-gradient(320px 160px at 100% 0%, rgba(56,189,248,0.08), transparent 60%);
+}
+.cdf-head {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-6);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.cdf-head-left { display: flex; align-items: flex-start; gap: var(--sp-3); min-width: 0; }
+.cdf-title-row { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+.cdf-back {
+  width: 40px; height: 40px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-default);
+  background: color-mix(in srgb, var(--bg-page) 45%, transparent);
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: border-color var(--transition-base), color var(--transition-base), background var(--transition-base), transform var(--transition-base);
+}
+.cdf-back:hover { color: var(--text-primary); border-color: var(--primary-500); background: rgba(99,102,241,0.08); transform: translateX(-1px); }
+.cdf-back:focus-visible, .cdf-input:focus-visible, .cdf-btn:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+.cdf-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--primary-400); margin-bottom: 4px; }
+.cdf-title { margin: 0; font-size: clamp(1.35rem, 2.2vw, 1.9rem); line-height: 1.2; font-weight: 800; color: var(--text-primary); letter-spacing: -0.02em; }
+.cdf-sub { margin: 6px 0 0; font-size: var(--text-sm); color: var(--text-secondary); line-height: 1.5; max-width: 60ch; }
+.cdf-head-meta { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; justify-content: flex-end; }
+.cdf-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 12px; border-radius: var(--radius-full);
+  font-size: 11px; font-weight: 600; color: var(--text-secondary);
+  background: color-mix(in srgb, var(--bg-page) 55%, transparent);
+  border: 1px solid var(--border-subtle); white-space: nowrap;
+}
+.cdf-badge i { color: var(--primary-400); }
 
-<div style="max-width:480px">
-    <div class="card-pro">
-        <div class="card-pro-body">
-            <form method="post">
-                {% csrf_token %}
-                <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "supplier_name_label" %} *</label>
-                    {{ form.supplier_name }}
-                    {% if form.supplier_name.errors %}<div class="input-pro-error">{{ form.supplier_name.errors }}</div>{% endif %}
-                </div>
-                <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "debt_amount_label" %} *</label>
-                    {{ form.amount_owed }}
-                    {% if form.amount_owed.errors %}<div class="input-pro-error">{{ form.amount_owed.errors }}</div>{% endif %}
-                </div>
-                <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "due_date" %} *</label>
-                    {{ form.due_date }}
-                </div>
-                <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "notes" %}</label>
-                    {{ form.notes }}
-                </div>
-                <div class="d-flex justify-between">
-                    <a href="{% url 'finance:supplier_debt_list' %}" class="btn-pro btn-pro-secondary">{% t "cancel" %}</a>
-                    <button type="submit" class="btn-pro btn-pro-primary"><i class="bi bi-check-circle"></i> {% if debt %}{% t "update_btn" %}{% else %}{% t "create_btn" %}{% endif %}</button>
-                </div>
-            </form>
+.cdf-body { position: relative; padding: var(--sp-5) var(--sp-6) var(--sp-6); }
+.cdf-form { display: flex; flex-direction: column; gap: var(--sp-5); }
+.cdf-alert { margin: 0; }
+
+.cdf-section {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--bg-page) 28%, transparent);
+  padding: var(--sp-4);
+}
+.cdf-section-head {
+  display: flex; align-items: flex-start; gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px dashed color-mix(in srgb, var(--border-default) 80%, transparent);
+}
+.cdf-step {
+  width: 28px; height: 28px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-full);
+  font-size: 12px; font-weight: 800; line-height: 1;
+  color: #ffffff;
+  background: #4f46e5;
+  border: 1px solid #6366f1;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
+}
+.cdf-section-title { margin: 0; font-size: var(--text-sm); font-weight: 700; color: var(--text-primary); line-height: 1.3; }
+.cdf-section-sub { margin: 3px 0 0; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+
+.cdf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); }
+.cdf-field { min-width: 0; }
+.cdf-field--full { grid-column: 1 / -1; }
+.cdf-label { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: var(--text-sm); font-weight: 600; color: var(--text-primary); }
+.cdf-label .req { color: var(--danger-500); line-height: 1; }
+.cdf-hint { margin-top: 5px; font-size: 11px; color: var(--text-muted); line-height: 1.45; }
+
+.cdf-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--text-primary) !important;
+  background: color-mix(in srgb, var(--bg-page) 72%, rgba(15,23,42,0.35)) !important;
+  border: 1px solid color-mix(in srgb, var(--border-input) 85%, rgba(148,163,184,0.16)) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+  transition: border-color var(--transition-base), box-shadow var(--transition-base), background-color var(--transition-base);
+}
+.cdf-input::placeholder { color: color-mix(in srgb, var(--text-muted) 88%, transparent); opacity: 1; }
+.cdf-input:hover:not(:focus) {
+  border-color: color-mix(in srgb, var(--border-default) 45%, var(--primary-500) 55%) !important;
+  background: color-mix(in srgb, var(--bg-page) 62%, rgba(30,41,59,0.45)) !important;
+}
+.cdf-input:focus {
+  border-color: color-mix(in srgb, var(--primary-500) 72%, #fff 8%) !important;
+  box-shadow: 0 0 0 4px rgba(99,102,241,0.14), 0 0 0 1px rgba(99,102,241,0.32) !important;
+  background: color-mix(in srgb, var(--bg-page) 58%, rgba(30,41,59,0.6)) !important;
+}
+.cdf-input[aria-invalid="true"] {
+  border-color: color-mix(in srgb, var(--danger-500) 72%, transparent) !important;
+  box-shadow: 0 0 0 4px rgba(239,68,68,0.10) !important;
+}
+.cdf-input-wrap { position: relative; }
+.cdf-amount { font-variant-numeric: tabular-nums; letter-spacing: .01em; font-weight: 600; padding-right: 68px !important; }
+.cdf-suffix {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  padding: 4px 8px; border-radius: var(--radius-md);
+  font-size: 11px; font-weight: 700; color: var(--text-muted);
+  background: rgba(148,163,184,0.08); border: 1px solid rgba(148,163,184,0.08);
+  pointer-events: none;
+}
+.cdf-date-wrap { position: relative; }
+.cdf-date-wrap .cdf-input { padding-right: 46px !important; }
+.cdf-date-btn {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 34px; height: 34px; border: 1px solid transparent; border-radius: var(--radius-md);
+  background: transparent; color: var(--text-muted);
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: color var(--transition-base), background-color var(--transition-base), border-color var(--transition-base);
+  pointer-events: none;
+}
+.cdf-date-wrap:hover .cdf-date-btn,
+.cdf-date-wrap:focus-within .cdf-date-btn { color: var(--primary-400); background: rgba(99,102,241,0.10); border-color: rgba(99,102,241,0.18); }
+.cdf-date-native {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 34px; height: 34px;
+  opacity: 0; border: 0; padding: 0; margin: 0;
+  cursor: pointer; z-index: 2;
+}
+.cdf-date-native::-webkit-calendar-picker-indicator {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer;
+}
+.cdf-textarea { min-height: 84px; max-height: 180px; resize: vertical; padding-top: 11px; padding-bottom: 11px; }
+.cdf-error { margin-top: 6px; font-size: 12px; color: var(--danger-400); display: flex; gap: 6px; align-items: flex-start; line-height: 1.4; }
+.cdf-error::before { content: "\F33A"; font-family: "bootstrap-icons"; font-size: .72rem; line-height: 1.2; margin-top: 2px; flex-shrink: 0; }
+
+.cdf-actions {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4);
+  margin-top: var(--sp-1);
+  padding: var(--sp-4) var(--sp-5);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--bg-page) 35%, transparent);
+}
+.cdf-actions-note { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cdf-actions-note i { color: var(--primary-400); flex-shrink: 0; }
+.cdf-actions-btns { display: flex; gap: var(--sp-3); margin-left: auto; flex-shrink: 0; }
+.cdf-btn {
+  min-height: 46px; padding: 0 20px; border-radius: var(--radius-lg);
+  font-size: var(--text-sm); font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  text-decoration: none; cursor: pointer; white-space: nowrap;
+  border: 1px solid transparent;
+  transition: transform var(--transition-fast), background-color var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base), filter var(--transition-base);
+}
+.cdf-btn:hover { transform: translateY(-1px); }
+.cdf-btn:active { transform: translateY(0); }
+.cdf-btn-secondary { color: var(--text-secondary); background: transparent; border-color: var(--border-default); }
+.cdf-btn-secondary:hover { color: var(--text-primary); background: rgba(148,163,184,0.06); border-color: var(--text-muted); }
+.cdf-btn-primary {
+  color: #fff;
+  background: linear-gradient(180deg, var(--primary-500), var(--primary-600));
+  border-color: color-mix(in srgb, var(--primary-500) 70%, #fff 10%);
+  box-shadow: 0 8px 18px rgba(79,70,229,0.26), inset 0 1px 0 rgba(255,255,255,0.18);
+  min-width: 170px;
+}
+.cdf-btn-primary:hover { filter: brightness(1.04); box-shadow: 0 10px 22px rgba(79,70,229,0.32), inset 0 1px 0 rgba(255,255,255,0.2); }
+
+@media (max-width: 900px) {
+  .cdf-head { padding: var(--sp-5); }
+  .cdf-body { padding: var(--sp-5); }
+}
+@media (max-width: 768px) {
+  .cdf-grid { grid-template-columns: 1fr; gap: var(--sp-3); }
+  .cdf-field--full { grid-column: auto; }
+  .cdf-head-meta { display: none; }
+  .cdf-actions { flex-direction: column; align-items: stretch; padding: var(--sp-4); }
+  .cdf-actions-note { order: 2; justify-content: center; text-align: center; }
+  .cdf-actions-btns { width: 100%; margin-left: 0; }
+  .cdf-actions-btns .cdf-btn { flex: 1; }
+}
+@media (max-width: 520px) {
+  .cdf-page { max-width: 100%; }
+  .cdf-shell { border-radius: var(--radius-xl); }
+  .cdf-head { padding: var(--sp-4); gap: var(--sp-3); }
+  .cdf-head-left { gap: var(--sp-3); }
+  .cdf-back { width: 38px; height: 38px; }
+  .cdf-body { padding: var(--sp-4); }
+  .cdf-form { gap: var(--sp-4); }
+  .cdf-section { padding: var(--sp-3); }
+  .cdf-section-head { margin-bottom: var(--sp-3); padding-bottom: var(--sp-3); }
+  .cdf-title { font-size: 1.35rem; }
+  .cdf-sub { font-size: 12px; }
+  .cdf-actions-btns { flex-direction: column-reverse; }
+  .cdf-btn { width: 100%; min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cdf-back, .cdf-input, .cdf-btn { transition: none; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="cdf-page">
+  <div class="cdf-shell">
+    <div class="cdf-head">
+      <div class="cdf-head-left">
+        <div style="min-width:0;">
+          <div class="cdf-eyebrow">Moliya</div>
+          <div class="cdf-title-row">
+            <a href="{{ cancel_url|default:'/finance/supplier-debts/' }}" class="cdf-back" aria-label="Taminotchi qarzlariga qaytish" title="Taminotchi qarzlariga qaytish" data-spa-ignore>
+              <i class="bi bi-arrow-left"></i>
+            </a>
+            <h1 class="cdf-title">{{ title }}</h1>
+          </div>
+          <p class="cdf-sub">{{ subtitle|default:"Taminotchidan olingan mahsulot yoki xizmat uchun qarzni yozib qoldiring. To'lov keyin alohida qayd etiladi." }}</p>
         </div>
+      </div>
+      <div class="cdf-head-meta">
+        <span class="cdf-badge"><i class="bi bi-shield-check"></i> Xavfsiz saqlanadi</span>
+        <span class="cdf-badge"><i class="bi bi-calculator"></i> Avto format</span>
+      </div>
     </div>
+
+    <div class="cdf-body">
+      <form method="post" novalidate class="cdf-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next_url|default:'' }}">
+
+        {% if form.non_field_errors %}
+        <div class="alert-pro alert-pro-danger cdf-alert" role="status" aria-live="polite">
+          <i class="bi bi-exclamation-circle"></i>
+          <div>{{ form.non_field_errors|striptags }}</div>
+        </div>
+        {% endif %}
+
+        <section class="cdf-section" aria-labelledby="sdf-sec-1">
+          <div class="cdf-section-head">
+            <span class="cdf-step" aria-hidden="true">1</span>
+            <div>
+              <h2 class="cdf-section-title" id="sdf-sec-1">Taminotchi ma'lumotlari</h2>
+              <p class="cdf-section-sub">Qarz qaysi taminotchiga tegishli ekanini kiriting.</p>
+            </div>
+          </div>
+          <div class="cdf-grid">
+            <div class="cdf-field">
+              <label class="cdf-label" for="{{ form.supplier_name.id_for_label }}">Taminotchi nomi <span class="req">*</span></label>
+              {{ form.supplier_name }}
+              {% if form.supplier_name.errors %}<div class="cdf-error">{{ form.supplier_name.errors|striptags }}</div>{% endif %}
+            </div>
+            <div class="cdf-field">
+              <label class="cdf-label" for="{{ form.phone_number.id_for_label }}">Telefon raqami</label>
+              {{ form.phone_number }}
+              <div class="cdf-hint">Masalan: +998 90 123 45 67</div>
+              {% if form.phone_number.errors %}<div class="cdf-error">{{ form.phone_number.errors|striptags }}</div>{% endif %}
+            </div>
+          </div>
+        </section>
+
+        <section class="cdf-section" aria-labelledby="sdf-sec-2">
+          <div class="cdf-section-head">
+            <span class="cdf-step" aria-hidden="true">2</span>
+            <div>
+              <h2 class="cdf-section-title" id="sdf-sec-2">Qarz va olingan mahsulot / xizmat</h2>
+              <p class="cdf-section-sub">Taminotchidan nima olinganini va qancha qarz bo'lganini yozing.</p>
+            </div>
+          </div>
+          <div class="cdf-grid">
+            <div class="cdf-field">
+              <label class="cdf-label" for="{{ form.amount_owed.id_for_label }}">Qarz miqdori <span class="req">*</span></label>
+              <div class="cdf-input-wrap">
+                {{ form.amount_owed }}
+                <span class="cdf-suffix">so'm</span>
+              </div>
+              <div class="cdf-hint">Miqdor avtomatik formatlanadi. Masalan: 1 500 000</div>
+              {% if form.amount_owed.errors %}<div class="cdf-error">{{ form.amount_owed.errors|striptags }}</div>{% endif %}
+            </div>
+            <div class="cdf-field">
+              <label class="cdf-label" for="{{ form.item_description.id_for_label }}">Olingan mahsulot / xizmat <span class="req">*</span></label>
+              {{ form.item_description }}
+              <div class="cdf-hint">Masalan: 10 ta un qop, yetkazib berish xizmati</div>
+              {% if form.item_description.errors %}<div class="cdf-error">{{ form.item_description.errors|striptags }}</div>{% endif %}
+            </div>
+          </div>
+        </section>
+
+        <section class="cdf-section" aria-labelledby="sdf-sec-3">
+          <div class="cdf-section-head">
+            <span class="cdf-step" aria-hidden="true">3</span>
+            <div>
+              <h2 class="cdf-section-title" id="sdf-sec-3">Sanalar va eslatma</h2>
+              <p class="cdf-section-sub">Qarz sanasi, to'lov muddati va qo'shimcha izohni kiriting.</p>
+            </div>
+          </div>
+          <div class="cdf-grid">
+            <div class="cdf-field">
+              <label class="cdf-label" for="{{ form.debt_date.id_for_label }}">Qarz olingan sana</label>
+              <div class="cdf-input-wrap cdf-date-wrap">
+                {{ form.debt_date }}
+                <button type="button" class="cdf-date-btn" data-date-btn="{{ form.debt_date.id_for_label }}" aria-label="Kalendarni ochish" title="Kalendarni ochish">
+                  <i class="bi bi-calendar3" aria-hidden="true"></i>
+                </button>
+                <input type="date" class="cdf-date-native" data-date-native="{{ form.debt_date.id_for_label }}" tabindex="-1" aria-hidden="true">
+              </div>
+              <div class="cdf-hint">Format: kk/oo/yyyy</div>
+              {% if form.debt_date.errors %}<div class="cdf-error">{{ form.debt_date.errors|striptags }}</div>{% endif %}
+            </div>
+            <div class="cdf-field">
+              <label class="cdf-label" for="{{ form.due_date.id_for_label }}">To'lov muddati <span class="req">*</span></label>
+              <div class="cdf-input-wrap cdf-date-wrap">
+                {{ form.due_date }}
+                <button type="button" class="cdf-date-btn" data-date-btn="{{ form.due_date.id_for_label }}" aria-label="Kalendarni ochish" title="Kalendarni ochish">
+                  <i class="bi bi-calendar3" aria-hidden="true"></i>
+                </button>
+                <input type="date" class="cdf-date-native" data-date-native="{{ form.due_date.id_for_label }}" tabindex="-1" aria-hidden="true">
+              </div>
+              <div class="cdf-hint">Format: kk/oo/yyyy</div>
+              {% if form.due_date.errors %}<div class="cdf-error">{{ form.due_date.errors|striptags }}</div>{% endif %}
+            </div>
+            <div class="cdf-field cdf-field--full">
+              <label class="cdf-label" for="{{ form.notes.id_for_label }}">Eslatmalar</label>
+              {{ form.notes }}
+              <div class="cdf-hint">Kerak bo'lsa kelishuv tafsilotini yozib qoldiring.</div>
+              {% if form.notes.errors %}<div class="cdf-error">{{ form.notes.errors|striptags }}</div>{% endif %}
+            </div>
+          </div>
+        </section>
+
+        <div class="cdf-actions">
+          <p class="cdf-actions-note"><i class="bi bi-info-circle"></i><span><span class="req" style="color:var(--danger-500); font-weight:700;">*</span> Majburiy maydonlar to'ldirilishi kerak.</span></p>
+          <div class="cdf-actions-btns">
+            <a href="{{ cancel_url|default:'/finance/supplier-debts/' }}" class="cdf-btn cdf-btn-secondary" data-spa-ignore>Bekor qilish</a>
+            <button type="submit" class="cdf-btn cdf-btn-primary">
+              <i class="bi bi-check2-circle" aria-hidden="true"></i>
+              {% if debt %}Saqlash{% else %}Saqlash{% endif %}
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var amountInput = document.getElementById('{{ form.amount_owed.id_for_label }}');
+  var debtDateInput = document.getElementById('{{ form.debt_date.id_for_label }}');
+  var dueDateInput = document.getElementById('{{ form.due_date.id_for_label }}');
+  var phoneInput = document.getElementById('{{ form.phone_number.id_for_label }}');
+  var form = document.querySelector('.cdf-form');
+
+  function formatAmount(raw) {
+    var digits = String(raw || '').replace(/[^\d]/g, '');
+    if (!digits) return '';
+    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  }
+
+  function maskDate(raw) {
+    var digits = String(raw || '').replace(/\D/g, '').slice(0, 8);
+    var out = '';
+    if (digits.length > 0) out = digits.slice(0, 2);
+    if (digits.length >= 3) out += '/' + digits.slice(2, 4);
+    if (digits.length >= 5) out += '/' + digits.slice(4, 8);
+    return out;
+  }
+
+  function setDateValue(el, raw) {
+    if (!el) return;
+    el.value = maskDate(raw);
+  }
+
+  function isoToDmy(iso) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? (m[3] + '/' + m[2] + '/' + m[1]) : '';
+  }
+
+  function dmyToIso(dmy) {
+    var m = String(dmy || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!m) return '';
+    var d = parseInt(m[1], 10), mo = parseInt(m[2], 10), y = parseInt(m[3], 10);
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return '';
+    return m[3] + '-' + m[2] + '-' + m[1];
+  }
+
+  function bindDatePicker(textId) {
+    var text = document.getElementById(textId);
+    var btn = document.querySelector('[data-date-btn="' + textId + '"]');
+    var native = document.querySelector('[data-date-native="' + textId + '"]');
+    if (!text || !btn || !native) return;
+    function syncNative() {
+      var iso = dmyToIso(text.value);
+      native.value = iso;
+    }
+    btn.addEventListener('click', function () {
+      syncNative();
+      if (typeof native.showPicker === 'function') {
+        try { native.showPicker(); return; } catch (e) {}
+      }
+      native.click();
+    });
+    native.addEventListener('pointerdown', syncNative);
+    native.addEventListener('click', syncNative);
+    native.addEventListener('change', function () {
+      var dmy = isoToDmy(native.value);
+      if (dmy) {
+        text.value = dmy;
+        text.dispatchEvent(new Event('input', { bubbles: true }));
+        text.dispatchEvent(new Event('change', { bubbles: true }));
+        text.setCustomValidity('');
+      }
+      try { text.focus({ preventScroll: true }); } catch (e) { text.focus(); }
+    });
+    text.addEventListener('blur', syncNative);
+    syncNative();
+  }
+
+  if (amountInput) {
+    var formatAndKeepCursor = function () {
+      var old = amountInput.value;
+      var oldPos = amountInput.selectionStart || 0;
+      var digitsBefore = old.slice(0, oldPos).replace(/[^\d]/g, '').length;
+      var formatted = formatAmount(old);
+      amountInput.value = formatted;
+      var newPos = 0;
+      var seen = 0;
+      while (newPos < formatted.length && seen < digitsBefore) {
+        if (/\d/.test(formatted.charAt(newPos))) seen += 1;
+        newPos += 1;
+      }
+      try { amountInput.setSelectionRange(newPos, newPos); } catch (e) {}
+    };
+    amountInput.value = formatAmount(amountInput.value);
+    amountInput.addEventListener('input', formatAndKeepCursor);
+    amountInput.addEventListener('blur', function () { amountInput.value = formatAmount(amountInput.value); });
+  }
+
+  [debtDateInput, dueDateInput].forEach(function (el) {
+    if (!el) return;
+    el.setAttribute('placeholder', 'kk/oo/yyyy');
+    el.setAttribute('inputmode', 'numeric');
+    setDateValue(el, el.value);
+    el.addEventListener('input', function () { setDateValue(el, el.value); });
+    el.addEventListener('blur', function () {
+      var v = String(el.value || '').trim();
+      if (!v) { el.setCustomValidity(''); return; }
+      var m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (!m) { el.setCustomValidity("Sana noto'g'ri. Format: kk/oo/yyyy"); return; }
+      var d = parseInt(m[1], 10), mo = parseInt(m[2], 10), y = parseInt(m[3], 10);
+      var dt = new Date(y, mo - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) {
+        el.setCustomValidity("Sana noto'g'ri. Format: kk/oo/yyyy");
+      } else {
+        el.setCustomValidity('');
+      }
+    });
+  });
+
+  bindDatePicker('{{ form.debt_date.id_for_label }}');
+  bindDatePicker('{{ form.due_date.id_for_label }}');
+
+  if (debtDateInput && !debtDateInput.value) {
+    var now = new Date();
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    debtDateInput.value = pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear();
+  }
+
+  if (phoneInput) {
+    var phonePrefix = '+998 ';
+    function formatPhoneValue(raw) {
+      var digits = String(raw || '').replace(/\D/g, '');
+      if (digits.indexOf('998') === 0) {
+        digits = digits.slice(3);
+      } else if (digits.length > 9) {
+        digits = digits.slice(-9);
+      }
+      digits = digits.slice(0, 9);
+      var out = phonePrefix;
+      if (digits.length > 0) out += digits.slice(0, 2);
+      if (digits.length > 2) out += ' ' + digits.slice(2, 5);
+      if (digits.length > 5) out += ' ' + digits.slice(5, 7);
+      if (digits.length > 7) out += ' ' + digits.slice(7, 9);
+      return { formatted: out, digits: digits };
+    }
+    function applyPhoneValue(raw) {
+      var result = formatPhoneValue(raw);
+      phoneInput.value = result.formatted;
+      return result;
+    }
+    function setPhoneCursorToEnd() {
+      try { var end = phoneInput.value.length; phoneInput.setSelectionRange(end, end); } catch (e) {}
+    }
+    var initialPhoneDigits = String(phoneInput.value || '').replace(/\D/g, '');
+    if (initialPhoneDigits) { applyPhoneValue(phoneInput.value); }
+    phoneInput.addEventListener('focus', function () {
+      if (!String(phoneInput.value || '').trim()) { phoneInput.value = phonePrefix; } else { applyPhoneValue(phoneInput.value); }
+      setPhoneCursorToEnd();
+    });
+    phoneInput.addEventListener('input', function () { applyPhoneValue(phoneInput.value); setPhoneCursorToEnd(); });
+    phoneInput.addEventListener('keydown', function (e) {
+      var pos = phoneInput.selectionStart || 0;
+      var end = phoneInput.selectionEnd || 0;
+      var isBackspace = e.key === 'Backspace';
+      var isDelete = e.key === 'Delete';
+      if ((isBackspace && pos <= phonePrefix.length && end <= phonePrefix.length) ||
+          (isDelete && pos < phonePrefix.length && end <= phonePrefix.length)) {
+        e.preventDefault();
+        try { phoneInput.setSelectionRange(phonePrefix.length, phonePrefix.length); } catch (err) {}
+      }
+    });
+    phoneInput.addEventListener('blur', function () {
+      var digits = String(phoneInput.value || '').replace(/\D/g, '');
+      if (digits.indexOf('998') === 0) digits = digits.slice(3);
+      digits = digits.slice(0, 9);
+      if (!digits) { phoneInput.value = ''; } else { applyPhoneValue('998' + digits); }
+    });
+  }
+
+  if (form) {
+    form.addEventListener('submit', function () {
+      if (amountInput) { amountInput.value = String(amountInput.value || '').replace(/\s/g, ''); }
+      if (phoneInput) {
+        var digits = String(phoneInput.value || '').replace(/\D/g, '');
+        if (digits.indexOf('998') === 0) digits = digits.slice(3);
+        digits = digits.slice(0, 9);
+        phoneInput.value = digits ? ('+998' + digits) : '';
+      }
+    });
+  }
+
+  document.querySelectorAll('.cdf-error').forEach(function (err) {
+    var field = err.closest('.cdf-field');
+    if (!field) return;
+    var input = field.querySelector('.cdf-input');
+    if (input) input.setAttribute('aria-invalid', 'true');
+  });
+})();
+</script>
 {% endblock %}

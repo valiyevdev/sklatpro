@@ -12,9 +12,13 @@ from django.utils import timezone
 
 from django.db.models.functions import TruncMonth
 
-from datetime import timedelta, date
+from datetime import timedelta, date, datetime
 
 from django.views.decorators.cache import never_cache
+
+from django.urls import reverse
+
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from .models import (CustomerDebt, SupplierDebt, Payment,
     FinancialAccount, FinancialTransaction, AccountTransfer,
@@ -297,28 +301,29 @@ def customer_debt_list(request):
 
     
 
+    totals = debts.aggregate(
+        total_debt=Sum('debt_amount'),
+        total_paid=Sum('paid_amount'),
+    )
+    total_debt = totals['total_debt'] or 0
+    total_paid = totals['total_paid'] or 0
+    total_remaining = total_debt - total_paid
+
     paginator = Paginator(debts, 20)
-
     page_number = request.GET.get('page')
-
     page_obj = paginator.get_page(page_number)
 
-    
-
     context = {
-
         'page_obj': page_obj,
-
         'search_query': search_query,
-
         'status_filter': status_filter,
-
         'sort_by': sort_by,
-
         'company': company,
-
+        'total_debt': total_debt,
+        'total_paid': total_paid,
+        'total_remaining': total_remaining,
+        'total_count': debts.count(),
     }
-
     return render(request, 'finance/customer_debt_list.html', context)
 
 
@@ -384,7 +389,9 @@ def customer_debt_create(request):
 
         'form': form,
 
-        'title': 'Mijoz qarzi qo\'shish',
+        'title': get_translation('add_customer_debt_title', lang),
+
+        'subtitle': get_translation('add_customer_debt_subtitle', lang),
 
         'company': company,
 
@@ -453,7 +460,9 @@ def customer_debt_update(request, pk):
 
         'debt': debt,
 
-        'title': 'Mijoz qarzini tahrirlash',
+        'title': get_translation('edit_customer_debt_title', lang),
+
+        'subtitle': get_translation('edit_customer_debt_subtitle', lang),
 
         'company': request.user.company,
 
@@ -624,6 +633,14 @@ def supplier_debt_list(request):
 
     
 
+    totals = debts.aggregate(
+        total_debt=Sum('amount_owed'),
+        total_paid=Sum('paid_amount'),
+    )
+    total_debt = totals['total_debt'] or 0
+    total_paid = totals['total_paid'] or 0
+    total_remaining = total_debt - total_paid
+
     paginator = Paginator(debts, 20)
 
     page_number = request.GET.get('page')
@@ -641,6 +658,14 @@ def supplier_debt_list(request):
         'status_filter': status_filter,
 
         'sort_by': sort_by,
+
+        'total_debt': total_debt,
+
+        'total_paid': total_paid,
+
+        'total_remaining': total_remaining,
+
+        'total_count': paginator.count,
 
         'company': company,
 
@@ -668,6 +693,10 @@ def supplier_debt_create(request):
         return redirect('login')
 
     
+    next_url = (request.POST.get('next') or request.GET.get('next') or '').strip()
+    if next_url and not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        next_url = ''
+    cancel_url = next_url or reverse('finance:supplier_debt_list')
 
     if request.method == 'POST':
 
@@ -687,7 +716,7 @@ def supplier_debt_create(request):
 
                 activity_type='supplier_debt_created',
 
-                description=f'"{debt.supplier_name}" taminotchi qarzi yaratildi. Qarz miqdori: ${debt.amount_owed}',
+                description=f'"{debt.supplier_name}" taminotchi qarzi yaratildi. Qarz miqdori: {f"{debt.amount_owed:,.0f}".replace(",", " ")} so\'m',
 
                 user=request.user,
 
@@ -699,7 +728,7 @@ def supplier_debt_create(request):
 
             messages.success(request, get_translation('supplier_debt_created', lang))
 
-            return redirect('finance:supplier_debt_list')
+            return redirect(next_url or 'finance:supplier_debt_list')
 
     else:
 
@@ -712,8 +741,11 @@ def supplier_debt_create(request):
         'form': form,
 
         'title': 'Taminotchi qarzi qo\'shish',
+        'subtitle': "Taminotchidan olingan mahsulot yoki xizmat uchun qarzni yozib qoldiring. To'lov keyin alohida qayd etiladi.",
 
         'company': company,
+        'next_url': next_url,
+        'cancel_url': cancel_url,
 
     })
 
@@ -741,6 +773,10 @@ def supplier_debt_update(request, pk):
             return redirect('finance:supplier_debt_list')
 
     
+    next_url = (request.POST.get('next') or request.GET.get('next') or '').strip()
+    if next_url and not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        next_url = ''
+    cancel_url = next_url or reverse('finance:supplier_debt_list')
 
     if request.method == 'POST':
 
@@ -754,7 +790,7 @@ def supplier_debt_update(request, pk):
 
                 activity_type='supplier_debt_updated',
 
-                description=f'"{debt.supplier_name}" taminotchi qarzi yangilandi. Qarz miqdori: ${debt.amount_owed}',
+                description=f'"{debt.supplier_name}" taminotchi qarzi yangilandi. Qarz miqdori: {f"{debt.amount_owed:,.0f}".replace(",", " ")} so\'m',
 
                 user=request.user,
 
@@ -766,7 +802,7 @@ def supplier_debt_update(request, pk):
 
             messages.success(request, get_translation('supplier_debt_updated', lang))
 
-            return redirect('finance:supplier_debt_list')
+            return redirect(next_url or 'finance:supplier_debt_list')
 
     else:
 
@@ -781,8 +817,11 @@ def supplier_debt_update(request, pk):
         'debt': debt,
 
         'title': 'Taminotchi qarzini tahrirlash',
+        'subtitle': "Taminotchidan olingan qarz ma'lumotlarini yangilang. To'lovlar tarixi saqlanib qoladi.",
 
         'company': request.user.company,
+        'next_url': next_url,
+        'cancel_url': cancel_url,
 
     })
 
@@ -813,6 +852,11 @@ def supplier_debt_detail(request, pk):
 
     
 
+    next_url = (request.GET.get('next') or '').strip()
+    if next_url and not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        next_url = ''
+    back_url = next_url or reverse('finance:supplier_debt_list')
+
     context = {
 
         'debt': debt,
@@ -820,6 +864,8 @@ def supplier_debt_detail(request, pk):
         'payments': payments,
 
         'company': request.user.company,
+        'next_url': next_url,
+        'back_url': back_url,
 
     }
 
@@ -850,6 +896,11 @@ def supplier_debt_delete(request, pk):
 
     
 
+    next_url = (request.POST.get('next') or request.GET.get('next') or '').strip()
+    if next_url and not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        next_url = ''
+    cancel_url = next_url or reverse('finance:supplier_debt_list')
+
     if request.method == 'POST':
 
         supplier_name = debt.supplier_name
@@ -862,7 +913,7 @@ def supplier_debt_delete(request, pk):
 
             activity_type='supplier_debt_updated',
 
-            description=f'"{supplier_name}" taminotchi qarzi o\'chirildi. Qarz miqdori: ${amount_owed}',
+            description=f'"{supplier_name}" taminotchi qarzi o\'chirildi. Qarz miqdori: {f"{amount_owed:,.0f}".replace(",", " ")} so\'m',
 
             user=request.user,
 
@@ -874,7 +925,7 @@ def supplier_debt_delete(request, pk):
 
         messages.success(request, get_translation('supplier_debt_deleted', lang))
 
-        return redirect('finance:supplier_debt_list')
+        return redirect(next_url or 'finance:supplier_debt_list')
 
     
 
@@ -883,6 +934,8 @@ def supplier_debt_delete(request, pk):
         'debt': debt,
 
         'company': request.user.company,
+        'next_url': next_url,
+        'cancel_url': cancel_url,
 
     })
 
@@ -935,6 +988,28 @@ def payment_create(request, debt_type, debt_id):
 
     
 
+    payment_url = reverse('finance:payment_create', args=[debt_type, debt_id])
+
+    next_url = (request.POST.get('next') or request.GET.get('next') or '').strip()
+
+    if next_url:
+
+        if not url_has_allowed_host_and_scheme(
+            next_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+
+            next_url = ''
+
+        elif next_url.rstrip('/') == payment_url.rstrip('/'):
+
+            next_url = ''
+
+    fallback_list = 'finance:customer_debt_list' if debt_type == 'customer' else 'finance:supplier_debt_list'
+
+    cancel_url = next_url or reverse(fallback_list)
+
     if request.method == 'POST':
 
         form = PaymentForm(request.POST)
@@ -955,7 +1030,7 @@ def payment_create(request, debt_type, debt_id):
 
                 activity_type = 'customer_debt_paid'
 
-                description = f'"{debt.customer_name}" mijoz qarziga to\'lov qo\'shildi. Miqdor: ${payment.amount}'
+                description = f'"{debt.customer_name}" mijoz qarziga to\'lov qo\'shildi. Miqdor: {f"{payment.amount:,.0f}".replace(",", " ")} so\'m'
 
             else:
 
@@ -963,7 +1038,7 @@ def payment_create(request, debt_type, debt_id):
 
                 activity_type = 'supplier_debt_paid'
 
-                description = f'"{debt.supplier_name}" taminotchi qarziga to\'lov qo\'shildi. Miqdor: ${payment.amount}'
+                description = f'"{debt.supplier_name}" taminotchi qarziga to\'lov qo\'shildi. Miqdor: {f"{payment.amount:,.0f}".replace(",", " ")} so\'m'
 
             payment.save()
 
@@ -1008,6 +1083,10 @@ def payment_create(request, debt_type, debt_id):
         'title': 'To\'lov qo\'shish',
 
         'company': company,
+
+        'next_url': next_url,
+
+        'cancel_url': cancel_url,
 
     })
 
@@ -1812,8 +1891,22 @@ def profit_loss_report(request):
     if resp:
         return resp
 
-    date_from = request.GET.get('date_from', '')
-    date_to = request.GET.get('date_to', '')
+    def _parse_report_date(value):
+        value = (value or '').strip()
+        if not value:
+            return None, ''
+        for fmt in ('%d/%m/%Y', '%Y-%m-%d'):
+            try:
+                parsed = datetime.strptime(value, fmt).date()
+                return parsed, parsed.strftime('%d/%m/%Y')
+            except ValueError:
+                continue
+        return None, value
+
+    date_from_raw = request.GET.get('date_from', '')
+    date_to_raw = request.GET.get('date_to', '')
+    date_from, date_from_display = _parse_report_date(date_from_raw)
+    date_to, date_to_display = _parse_report_date(date_to_raw)
 
     if company:
         txns = FinancialTransaction.objects.filter(company=company, status='completed')
@@ -1828,13 +1921,19 @@ def profit_loss_report(request):
     total_income = txns.filter(direction='income').aggregate(total=Sum('amount'))['total'] or 0
     total_expense = txns.filter(direction='expense').aggregate(total=Sum('amount'))['total'] or 0
     net_profit = total_income - total_expense
+    breakdown = (
+        txns.values('category', 'direction')
+        .annotate(total=Sum('amount'))
+        .order_by('direction', '-total', 'category')
+    )
 
     context = {
         'total_income': total_income,
         'total_expense': total_expense,
         'net_profit': net_profit,
-        'date_from': date_from,
-        'date_to': date_to,
+        'breakdown': breakdown,
+        'date_from': date_from_display,
+        'date_to': date_to_display,
         'company': company,
     }
     return render(request, 'finance/profit_loss.html', context)
@@ -1849,8 +1948,22 @@ def cash_flow_report(request):
     if resp:
         return resp
 
-    date_from = request.GET.get('date_from', '')
-    date_to = request.GET.get('date_to', '')
+    def _parse_report_date(value):
+        value = (value or '').strip()
+        if not value:
+            return None, ''
+        for fmt in ('%d/%m/%Y', '%Y-%m-%d'):
+            try:
+                parsed = datetime.strptime(value, fmt).date()
+                return parsed, parsed.strftime('%d/%m/%Y')
+            except ValueError:
+                continue
+        return None, value
+
+    date_from_raw = request.GET.get('date_from', '')
+    date_to_raw = request.GET.get('date_to', '')
+    date_from, date_from_display = _parse_report_date(date_from_raw)
+    date_to, date_to_display = _parse_report_date(date_to_raw)
 
     if company:
         txns = FinancialTransaction.objects.filter(company=company, status='completed')
@@ -1876,20 +1989,25 @@ def cash_flow_report(request):
         .annotate(total=Sum('amount'))
         .order_by('month')
     )
-    monthly_transfers = (
-        txns.filter(txn_type__in=['transfer_in', 'transfer_out'])
-        .annotate(month=TruncMonth('date'))
-        .values('month')
-        .annotate(total=Sum('amount'))
-        .order_by('month')
-    )
+
+    income_map = {row['month']: row['total'] for row in monthly_income}
+    expense_map = {row['month']: row['total'] for row in monthly_expense}
+    months = sorted(set(income_map) | set(expense_map))
+    monthly_data = []
+    for month in months:
+        income_total = income_map.get(month, 0) or 0
+        expense_total = expense_map.get(month, 0) or 0
+        monthly_data.append({
+            'month': month,
+            'income': income_total,
+            'expense': expense_total,
+            'net': income_total - expense_total,
+        })
 
     context = {
-        'monthly_income': monthly_income,
-        'monthly_expense': monthly_expense,
-        'monthly_transfers': monthly_transfers,
-        'date_from': date_from,
-        'date_to': date_to,
+        'monthly_data': monthly_data,
+        'date_from': date_from_display,
+        'date_to': date_to_display,
         'company': company,
     }
     return render(request, 'finance/cash_flow.html', context)
@@ -1919,6 +2037,32 @@ def receivables_aging(request):
     def debt_total(qs):
         return qs.aggregate(total=Sum('debt_amount'))['total'] or 0
 
+    rows = {}
+    for debt in debts:
+        name = debt.customer_name or '-'
+        row = rows.setdefault(name, {
+            'customer_name': name,
+            'total': 0,
+            'current': 0,
+            'days_31_60': 0,
+            'days_61_90': 0,
+            'days_90_plus': 0,
+        })
+        balance = (debt.debt_amount or 0) - (debt.paid_amount or 0)
+        if balance < 0:
+            balance = 0
+        row['total'] += balance
+        due = debt.due_date
+        if due and due >= today:
+            row['current'] += balance
+        elif due and due >= today - timedelta(days=60):
+            row['days_31_60'] += balance
+        elif due and due >= today - timedelta(days=90):
+            row['days_61_90'] += balance
+        else:
+            row['days_90_plus'] += balance
+    aging_data = sorted(rows.values(), key=lambda r: r['total'], reverse=True)
+
     context = {
         'bucket_current': bucket_current,
         'bucket_31_60': bucket_31_60,
@@ -1928,6 +2072,7 @@ def receivables_aging(request):
         'total_31_60': debt_total(bucket_31_60),
         'total_61_90': debt_total(bucket_61_90),
         'total_90_plus': debt_total(bucket_90_plus),
+        'aging_data': aging_data,
         'company': company,
     }
     return render(request, 'finance/receivables_aging.html', context)
@@ -1957,6 +2102,32 @@ def payables_aging(request):
     def debt_total(qs):
         return qs.aggregate(total=Sum('amount_owed'))['total'] or 0
 
+    rows = {}
+    for debt in debts:
+        name = debt.supplier_name or '-'
+        row = rows.setdefault(name, {
+            'supplier_name': name,
+            'total': 0,
+            'current': 0,
+            'days_31_60': 0,
+            'days_61_90': 0,
+            'days_90_plus': 0,
+        })
+        balance = (debt.amount_owed or 0) - (debt.paid_amount or 0)
+        if balance < 0:
+            balance = 0
+        row['total'] += balance
+        due = debt.due_date
+        if due and due >= today:
+            row['current'] += balance
+        elif due and due >= today - timedelta(days=60):
+            row['days_31_60'] += balance
+        elif due and due >= today - timedelta(days=90):
+            row['days_61_90'] += balance
+        else:
+            row['days_90_plus'] += balance
+    aging_data = sorted(rows.values(), key=lambda r: r['total'], reverse=True)
+
     context = {
         'bucket_current': bucket_current,
         'bucket_31_60': bucket_31_60,
@@ -1966,6 +2137,7 @@ def payables_aging(request):
         'total_31_60': debt_total(bucket_31_60),
         'total_61_90': debt_total(bucket_61_90),
         'total_90_plus': debt_total(bucket_90_plus),
+        'aging_data': aging_data,
         'company': company,
     }
     return render(request, 'finance/payables_aging.html', context)

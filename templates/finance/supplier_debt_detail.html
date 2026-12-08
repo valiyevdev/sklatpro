@@ -1,71 +1,169 @@
 {% extends 'base.html' %}
-{% load static %}
 {% load i18n_tags %}
 
-{% block title %}Taminotchi Qarzi Tafsilotlari - SKLAT PRO{% endblock %}
+{% block title %}{% t "debt_th" %} {% t "details" %} - SKLAT PRO{% endblock %}
 
-{% block actions %}
-<a href="{% url 'finance:supplier_debt_update' debt.pk %}" class="btn btn-warning">
-    <i class="bi bi-pencil"></i> {% t "edit" %}
-</a>
-<a href="{% url 'finance:payment_create' 'supplier' debt.pk %}" class="btn btn-success">
-    <i class="bi bi-cash"></i> {% t "add_payment" %}
-</a>
-<a href="{% url 'finance:supplier_debt_list' %}" class="btn btn-secondary">
-    <i class="bi bi-arrow-left"></i> {% t "back" %}
-</a>
+{% block extra_css %}
+<style>
+.cdd-page { display:flex; flex-direction:column; gap:var(--sp-5); }
+.cdd-head { display:flex; align-items:center; justify-content:space-between; gap:var(--sp-4); flex-wrap:wrap; }
+.cdd-head-main { min-width:0; flex:1; }
+.cdd-eyebrow { font-size:var(--text-xs); font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--primary-400); margin-bottom:6px; }
+.cdd-title-row { display:flex; align-items:center; gap:var(--sp-3); min-width:0; }
+.cdd-back {
+  width:40px; height:40px; flex-shrink:0;
+  display:inline-flex; align-items:center; justify-content:center;
+  border-radius:var(--radius-lg);
+  border:1px solid var(--border-default);
+  background:color-mix(in srgb, var(--bg-page) 45%, transparent);
+  color:var(--text-secondary);
+  text-decoration:none;
+  transition:color var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast);
+}
+.cdd-back i { font-size:1rem; line-height:1; }
+.cdd-back:hover, .cdd-back:focus-visible { color:var(--text-primary); border-color:var(--primary-500); background:rgba(99,102,241,0.08); transform:translateX(-1px); }
+.cdd-back:focus-visible { outline:none; box-shadow:var(--shadow-focus); }
+.cdd-title { margin:0; font-size:clamp(1.5rem,3vw,2rem); font-weight:700; line-height:1.2; color:var(--text-primary); word-break:break-word; }
+.cdd-meta { display:flex; align-items:center; gap:var(--sp-3); flex-wrap:wrap; margin-top:var(--sp-3); padding-left:calc(40px + var(--sp-3)); }
+.cdd-phone { display:inline-flex; align-items:center; gap:6px; color:var(--text-secondary); font-size:var(--text-sm); font-variant-numeric:tabular-nums; }
+.cdd-phone i { color:var(--primary-400); }
+.cdd-head-actions { display:flex; gap:var(--sp-3); flex-wrap:wrap; align-self:center; }
+.cdd-head-actions .btn-pro { min-height:44px; }
+.cdd-grid { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr); gap:var(--sp-5); align-items:start; }
+.cdd-card { overflow:hidden; background:linear-gradient(180deg, color-mix(in srgb, var(--bg-surface) 94%, var(--primary-500) 6%), var(--bg-surface)); border:1px solid var(--border-default); border-radius:var(--radius-xl); box-shadow:var(--shadow-sm); }
+.cdd-card .card-pro-header { background:color-mix(in srgb, var(--bg-surface) 90%, var(--bg-page)); border-bottom:1px solid var(--border-subtle); }
+.cdd-card .card-pro-title { display:flex; align-items:center; gap:var(--sp-2); }
+.cdd-card .card-pro-title i { color:var(--primary-400); }
+.cdd-amounts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--sp-3); margin-bottom:var(--sp-5); }
+.cdd-amt { min-width:0; border:1px solid var(--border-default); border-radius:var(--radius-lg); padding:clamp(12px,1.4vw,16px); background:color-mix(in srgb, var(--bg-surface) 82%, var(--bg-page)); border-top:2px solid var(--cdd-accent, var(--border-default)); display:flex; flex-direction:column; gap:6px; }
+.cdd-amt__label { font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--text-muted); line-height:1.35; }
+.cdd-amt__value { font-size:clamp(.9rem,1.05vw,1.15rem); font-weight:700; line-height:1.25; color:var(--cdd-accent, var(--text-primary)); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.cdd-amt--debt { --cdd-accent: var(--danger-500); } .cdd-amt--paid { --cdd-accent: var(--success-500); } .cdd-amt--remaining { --cdd-accent: var(--warning-500); }
+.cdd-facts { display:flex; flex-direction:column; margin:0; }
+.cdd-fact { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--sp-4); padding:var(--sp-3) 0; border-bottom:1px solid var(--border-subtle); }
+.cdd-fact:last-child { border-bottom:none; }
+.cdd-fact dt { margin:0; font-size:var(--text-sm); color:var(--text-muted); }
+.cdd-fact dd { margin:0; max-width:62%; text-align:right; font-size:var(--text-sm); font-weight:600; color:var(--text-primary); word-break:break-word; }
+.cdd-fact dd.is-soft { font-weight:500; color:var(--text-secondary); } .cdd-fact dd.is-mono { font-variant-numeric:tabular-nums; }
+.cdd-notes { margin-top:var(--sp-5); padding:var(--sp-4); border:1px dashed var(--border-default); border-radius:var(--radius-lg); background:color-mix(in srgb, var(--bg-surface) 82%, var(--bg-page)); }
+.cdd-notes__label { display:block; font-size:var(--text-xs); font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); margin-bottom:6px; }
+.cdd-notes__text { margin:0; color:var(--text-secondary); font-size:var(--text-sm); line-height:1.6; white-space:pre-line; }
+.cdd-count { display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:24px; padding:0 8px; border-radius:var(--radius-full); font-size:var(--text-xs); font-weight:700; color:var(--primary-400); background:color-mix(in srgb, var(--primary-500) 16%, transparent); border:1px solid color-mix(in srgb, var(--primary-500) 26%, transparent); }
+.cdd-pay-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--sp-3); }
+.cdd-pay-item { display:flex; align-items:flex-start; gap:var(--sp-3); padding:var(--sp-4); border-radius:var(--radius-lg); border:1px solid var(--border-default); background:color-mix(in srgb, var(--bg-surface) 86%, var(--bg-page)); }
+.cdd-pay-icon { width:36px; height:36px; flex-shrink:0; border-radius:var(--radius-md); display:inline-flex; align-items:center; justify-content:center; color:var(--success-500); background:color-mix(in srgb, var(--success-500) 14%, transparent); border:1px solid color-mix(in srgb, var(--success-500) 26%, transparent); }
+.cdd-pay-main { flex:1; min-width:0; }
+.cdd-pay-amount { font-size:var(--text-base); font-weight:700; color:var(--success-500); font-variant-numeric:tabular-nums; }
+.cdd-pay-meta { display:flex; flex-wrap:wrap; gap:var(--sp-3); margin-top:5px; font-size:var(--text-xs); color:var(--text-muted); }
+.cdd-pay-meta span { display:inline-flex; align-items:center; gap:5px; min-width:0; }
+.cdd-pay-empty { display:flex; flex-direction:column; align-items:center; gap:var(--sp-3); padding:var(--sp-8) var(--sp-4); text-align:center; border:1px dashed var(--border-default); border-radius:var(--radius-lg); background:color-mix(in srgb, var(--bg-surface) 82%, var(--bg-page)); }
+.cdd-pay-empty__icon { width:56px; height:56px; border-radius:var(--radius-lg); display:inline-flex; align-items:center; justify-content:center; font-size:1.4rem; color:var(--text-muted); background:color-mix(in srgb, var(--bg-surface) 70%, var(--bg-page)); border:1px solid var(--border-default); }
+.cdd-pay-empty__text { margin:0; color:var(--text-muted); font-size:var(--text-sm); }
+@media (max-width:1024px) { .cdd-grid { grid-template-columns:1fr; } }
+@media (max-width:640px) { .cdd-head { flex-direction:column; align-items:stretch; } .cdd-head-actions { width:100%; display:grid; grid-template-columns:1fr 1fr; } .cdd-head-actions .btn-pro { justify-content:center; width:100%; } .cdd-meta { padding-left:0; } .cdd-amounts { grid-template-columns:1fr; } .cdd-amt__value { font-size:1.1rem; } .cdd-fact { flex-direction:column; gap:2px; } .cdd-fact dd { max-width:100%; text-align:left; } }
+@media (max-width:420px) { .cdd-head-actions { grid-template-columns:1fr; } }
+</style>
 {% endblock %}
 
 {% block content %}
-<div class="row">
-    <div class="col-lg-4 mb-4">
-        <div class="card">
-            <div class="card-header">
-                <h6 class="m-0 font-weight-bold text-warning">{% t "debt_th" %} {% t "details" %}</h6>
+<div class="cdd-page">
+    <div class="cdd-head">
+        <div class="cdd-head-main">
+            <div class="cdd-eyebrow">{% t "finance_section" %}</div>
+            <div class="cdd-title-row">
+                <a href="{{ back_url }}" class="cdd-back" aria-label="{% t 'view_supplier_debts' %}" title="{% t 'view_supplier_debts' %}" data-spa-ignore>
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                </a>
+                <h1 class="cdd-title">{{ debt.supplier_name }}</h1>
             </div>
-            <div class="card-body">
-                <table class="table table-sm">
-                    <tr><th>{% t "supplier" %}:</th><td>{{ debt.supplier_name }}</td></tr>
-                    <tr><th>{% t "debt_amount_label" %}:</th><td class="fw-bold">${{ debt.amount_owed }}</td></tr>
-                    <tr><th>{% t "paid_amount_label" %}:</th><td class="text-success fw-bold">${{ debt.paid_amount }}</td></tr>
-                    <tr><th>{% t "remaining_balance" %}:</th><td class="text-danger fw-bold">${{ debt.remaining_balance }}</td></tr>
-                    <tr><th>{% t "due_date" %}:</th><td>{{ debt.due_date|date:"Y-m-d" }}</td></tr>
-                    <tr><th>{% t "status" %}:</th><td><span class="badge bg-{% if debt.payment_status == 'paid' %}success{% elif debt.payment_status == 'partial' %}info{% elif debt.payment_status == 'overdue' %}danger{% else %}warning{% endif %}">{{ debt.get_payment_status_display }}</span></td></tr>
-                    <tr><th>{% t "created_at" %}:</th><td>{{ debt.created_at|date:"Y-m-d H:i" }}</td></tr>
-                </table>
-                {% if debt.notes %}
-                <div class="mt-3"><strong>{% t "notes" %}:</strong><p class="text-muted">{{ debt.notes }}</p></div>
+            <div class="cdd-meta">
+                <span class="badge-pro badge-pro-dot {% if debt.payment_status == 'paid' %}badge-pro-success{% elif debt.payment_status == 'partial' %}badge-pro-info{% elif debt.payment_status == 'overdue' %}badge-pro-danger{% else %}badge-pro-warning{% endif %}">
+                    {{ debt.get_payment_status_display }}
+                </span>
+                {% if debt.phone_number %}
+                <span class="cdd-phone"><i class="bi bi-telephone" aria-hidden="true"></i> {{ debt.phone_number|phone_uz }}</span>
                 {% endif %}
             </div>
         </div>
-    </div>
-    <div class="col-lg-8">
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h6 class="m-0 font-weight-bold text-success"><i class="bi bi-cash"></i> {% t "payment_history" %}</h6>
-                <a href="{% url 'finance:payment_create' 'supplier' debt.pk %}" class="btn btn-sm btn-success"><i class="bi bi-plus-circle"></i> {% t "add_payment" %}</a>
-            </div>
-            <div class="card-body">
-                {% if payments %}
-                <div class="table-responsive">
-                    <table class="table table-striped">
-                        <thead><tr><th>#</th><th>{% t "amount_th" %}</th><th>{% t "date" %}</th><th>{% t "note_th" %}</th><th>{% t "created_at" %}</th></tr></thead>
-                        <tbody>
-                            {% for payment in payments %}
-                            <tr>
-                                <td>{{ forloop.counter }}</td>
-                                <td class="text-success fw-bold">${{ payment.amount }}</td>
-                                <td>{{ payment.payment_date|date:"Y-m-d H:i" }}</td>
-                                <td>{{ payment.notes|default:"-" }}</td>
-                                <td>{{ payment.created_by.username|default:"-" }}</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                {% else %}<p class="text-muted text-center py-4">{% t "no_transactions" %}</p>{% endif %}
-            </div>
+        <div class="cdd-head-actions">
+            <a href="{% url 'finance:supplier_debt_update' debt.pk %}?next={{ request.get_full_path|urlencode }}" class="btn-pro btn-pro-secondary">
+                <i class="bi bi-pencil" aria-hidden="true"></i> {% t "edit" %}
+            </a>
+            <a href="{% url 'finance:payment_create' 'supplier' debt.pk %}?next={{ request.get_full_path|urlencode }}" class="btn-pro btn-pro-primary">
+                <i class="bi bi-plus-circle" aria-hidden="true"></i> {% t "add_payment" %}
+            </a>
         </div>
+    </div>
+
+    <div class="cdd-grid">
+        <section class="cdd-card card-pro" aria-label="{% t 'debt_th' %} {% t 'details' %}">
+            <div class="card-pro-header">
+                <h2 class="card-pro-title"><i class="bi bi-wallet2" aria-hidden="true"></i> {% t "debt_th" %} {% t "details" %}</h2>
+            </div>
+            <div class="card-pro-body">
+                <div class="cdd-amounts">
+                    <div class="cdd-amt cdd-amt--debt">
+                        <div class="cdd-amt__label">{% t "debt_amount_label" %}</div>
+                        <div class="cdd-amt__value">{{ debt.amount_owed|uzs }}</div>
+                    </div>
+                    <div class="cdd-amt cdd-amt--paid">
+                        <div class="cdd-amt__label">{% t "paid_amount_label" %}</div>
+                        <div class="cdd-amt__value">{{ debt.paid_amount|uzs }}</div>
+                    </div>
+                    <div class="cdd-amt cdd-amt--remaining">
+                        <div class="cdd-amt__label">{% t "remaining_balance" %}</div>
+                        <div class="cdd-amt__value">{{ debt.remaining_balance|uzs }}</div>
+                    </div>
+                </div>
+
+                <dl class="cdd-facts">
+                    <div class="cdd-fact"><dt>{% t "supplier" %}</dt><dd>{{ debt.supplier_name }}</dd></div>
+                    <div class="cdd-fact"><dt>{% t "item_received_label" %}</dt><dd class="is-soft">{{ debt.item_description|default:"-" }}</dd></div>
+                    <div class="cdd-fact"><dt>{% t "phone" %}</dt><dd class="is-mono">{{ debt.phone_number|phone_uz|default:"-" }}</dd></div>
+                    <div class="cdd-fact"><dt>{% t "debt_date" %}</dt><dd class="is-mono">{{ debt.debt_date|date:"d.m.Y" }}</dd></div>
+                    <div class="cdd-fact"><dt>{% t "due_date" %}</dt><dd class="is-mono">{{ debt.due_date|date:"d.m.Y" }}</dd></div>
+                    <div class="cdd-fact"><dt>{% t "created_at" %}</dt><dd class="is-mono is-soft">{{ debt.created_at|date:"d.m.Y H:i" }}</dd></div>
+                </dl>
+
+                {% if debt.notes %}
+                <div class="cdd-notes">
+                    <span class="cdd-notes__label">{% t "notes" %}</span>
+                    <p class="cdd-notes__text">{{ debt.notes }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="cdd-card card-pro" aria-label="{% t 'payment_history' %}">
+            <div class="card-pro-header">
+                <h2 class="card-pro-title"><i class="bi bi-cash-stack" aria-hidden="true"></i> {% t "payment_history" %}</h2>
+                {% if payments %}<span class="cdd-count">{{ payments|length }}</span>{% endif %}
+            </div>
+            <div class="card-pro-body">
+                {% if payments %}
+                <ul class="cdd-pay-list">
+                    {% for payment in payments %}
+                    <li class="cdd-pay-item">
+                        <span class="cdd-pay-icon"><i class="bi bi-cash-coin" aria-hidden="true"></i></span>
+                        <div class="cdd-pay-main">
+                            <div class="cdd-pay-amount">{{ payment.amount|uzs }}</div>
+                            <div class="cdd-pay-meta">
+                                <span><i class="bi bi-calendar3" aria-hidden="true"></i> {{ payment.payment_date|date:"d.m.Y H:i" }}</span>
+                                {% if payment.notes %}<span class="is-note" title="{{ payment.notes }}"><i class="bi bi-chat-left-text" aria-hidden="true"></i> {{ payment.notes }}</span>{% endif %}
+                                <span><i class="bi bi-person" aria-hidden="true"></i> {{ payment.created_by.get_full_name|default:payment.created_by.email|default:"-" }}</span>
+                            </div>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="cdd-pay-empty">
+                    <span class="cdd-pay-empty__icon"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+                    <p class="cdd-pay-empty__text">{% t "no_transactions" %}</p>
+                </div>
+                {% endif %}
+            </div>
+        </section>
     </div>
 </div>
 {% endblock %}

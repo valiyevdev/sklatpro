@@ -118,7 +118,7 @@
     .sidebar-company-name{font-size:var(--text-sm);color:#fff;font-weight:500;overflow:hidden;text-overflow:ellipsis}
     .sidebar-company-role{font-size:var(--text-xs);color:var(--sidebar-text);margin-top:1px}
     .collapsed .sidebar-company-info{opacity:0;width:0}
-    .sidebar-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:var(--sp-2) 0;scroll-behavior:smooth}
+    .sidebar-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:var(--sp-2) 0 var(--sp-2);scroll-behavior:smooth;overscroll-behavior:contain}
     .sidebar-scroll::-webkit-scrollbar{width:3px}
     .sidebar-scroll::-webkit-scrollbar-track{background:transparent}
     .sidebar-scroll::-webkit-scrollbar-thumb{background:rgba(148,163,184,0.2);border-radius:var(--radius-full)}
@@ -138,10 +138,10 @@
     .collapsed .sidebar-nav-link{position:relative}
     .collapsed .sidebar-nav-link:hover::after{content:attr(data-tooltip);position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);background:var(--gray-800);color:#fff;padding:6px 12px;border-radius:var(--radius-lg);font-size:var(--text-xs);white-space:nowrap;z-index:var(--z-tooltip);pointer-events:none;box-shadow:var(--shadow-lg)}
     /* ===================== SIDEBAR ACCORDION ===================== */
-    .sidebar-accordion{padding:0 var(--sp-1)}
+    .sidebar-accordion{padding:0 var(--sp-1) var(--sp-1)}
     .sidebar-accordion .accordion-item{background:transparent;border:none;border-bottom:1px solid rgba(148,163,184,0.08);margin-bottom:0}
     .sidebar-accordion .accordion-item:last-child{border-bottom:none}
-    .sidebar-accordion .accordion-button{background:transparent;color:var(--sidebar-text);font-size:var(--text--sm);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;padding:var(--sp-3) var(--sp-3);box-shadow:none;border-radius:var(--radius-lg);gap:var(--sp-2);display:flex;align-items:center;white-space:nowrap;overflow:hidden;transition:all var(--transition-base);min-height:40px;margin:2px 0}
+    .sidebar-accordion .accordion-button{background:transparent;color:var(--sidebar-text);font-size:var(--text--sm);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;padding:8px var(--sp-3);box-shadow:none;border-radius:var(--radius-lg);gap:var(--sp-2);display:flex;align-items:center;white-space:nowrap;overflow:hidden;transition:all var(--transition-base);min-height:36px;margin:1px 0}
     .sidebar-accordion .accordion-button:hover{background:var(--sidebar-hover);color:var(--sidebar-text-active)}
     .sidebar-accordion .accordion-button:focus{box-shadow:none}
     .sidebar-accordion .accordion-button::after{display:none}
@@ -151,15 +151,15 @@
     .sidebar-accordion .accordion-button:not(.collapsed) .custom-select-arrow{transform:rotate(0deg);opacity:0.8}
     .sidebar-accordion .accordion-button:not(.collapsed){color:var(--sidebar-text-active);background:rgba(99,102,241,0.08);border-radius:var(--radius-lg) var(--radius-lg) 0 0}
     .sidebar-accordion .accordion-collapse{background:transparent}
-    .sidebar-accordion .accordion-body{padding:var(--sp-1) 0 var(--sp-2) 0;background:rgba(0,0,0,0.08);border-radius:0 0 var(--radius-lg) var(--radius-lg);margin-bottom:var(--sp-1)}
-    .sidebar-accordion .accordion-body .sidebar-nav-link{font-size:var(--text-base);padding-left:calc(var(--sp-4) + 22px + var(--sp-2));min-height:36px;margin:1px var(--sp-1);border-radius:var(--radius-md);color:var(--sidebar-text);opacity:0.85}
+    .sidebar-accordion .accordion-body{padding:2px 0 var(--sp-1) 0;background:rgba(0,0,0,0.08);border-radius:0 0 var(--radius-lg) var(--radius-lg);margin-bottom:0;max-height:min(52vh,420px);overflow-y:auto;overscroll-behavior:contain}
+    .sidebar-accordion .accordion-body .sidebar-nav-link{font-size:var(--text-base);padding-left:calc(var(--sp-4) + 22px + var(--sp-2));min-height:34px;margin:1px var(--sp-1);border-radius:var(--radius-md);color:var(--sidebar-text);opacity:0.85;white-space:normal;line-height:1.35}
     .sidebar-accordion .accordion-body .sidebar-nav-link:hover{opacity:1;background:var(--sidebar-hover);color:var(--sidebar-text-active);transform:translateX(2px)}
     .sidebar-accordion .accordion-body .sidebar-nav-link.active{opacity:1;background:var(--sidebar-active-bg);color:var(--sidebar-text-active);box-shadow:0 2px 8px rgba(79,70,229,0.25)}
     .collapsed .sidebar-accordion .accordion-button .nav-label{opacity:0;width:0}
     .collapsed .sidebar-accordion .accordion-button .custom-select-arrow{display:none}
     .collapsed .sidebar-accordion .accordion-button{justify-content:center;padding:var(--sp-2)}
     .collapsed .sidebar-accordion .accordion-body{display:none}
-    .sidebar-footer{border-top:1px solid var(--sidebar-border);padding:var(--sp-3) var(--sp-2);flex-shrink:0}
+    .sidebar-footer{border-top:1px solid var(--sidebar-border);padding:var(--sp-2) var(--sp-2);flex-shrink:0;margin-top:auto}
     .sidebar-collapse-btn{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);margin:0 var(--sp-1);border-radius:var(--radius-lg);color:var(--sidebar-text);text-decoration:none;font-size:var(--text-sm);transition:all var(--transition-base);cursor:pointer;border:none;background:none;width:calc(100% - var(--sp-2))}
     .sidebar-collapse-btn:hover{background:var(--sidebar-hover);color:var(--sidebar-text-active)}
     .sidebar-collapse-btn i{width:20px;text-align:center;transition:transform var(--transition-base)}
@@ -1020,7 +1020,7 @@
                     </div>
 
                     <!-- 20. Platform (superuser only) -->
-                    {% if user.is_superuser and user.role == 'SUPER_ADMIN' %}
+                    {% if user.is_super_admin %}
                     <div class="accordion-item">
                         <h2 class="accordion-header" id="headingPlatform">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePlatform" aria-expanded="false" aria-controls="collapsePlatform">
@@ -1150,20 +1150,20 @@
                     <div class="topbar-divider topbar-divider-desktop"></div>
 
                     <!-- Language (desktop: full switcher) -->
-                    <div class="lang-switcher">
+                    <div class="lang-switcher" aria-label="{% t 'language' %}">
                         {% for lang in supported_languages %}
-                        <button class="lang-btn {% if lang.code == current_language %}active{% endif %}" onclick="switchLanguage('{{ lang.code }}')" title="{{ lang.name }}">{{ lang.label }}</button>
+                        <button type="button" class="lang-btn {% if lang.code == current_language %}active{% endif %}" data-lang-code="{{ lang.code }}" onclick="switchLanguage('{{ lang.code }}')" title="{{ lang.name }}" aria-pressed="{% if lang.code == current_language %}true{% else %}false{% endif %}">{{ lang.label }}</button>
                         {% endfor %}
                     </div>
 
                     <!-- Language (mobile: compact dropdown) -->
                     <div class="mobile-lang-btn">
-                        <button class="mobile-lang-toggle" onclick="togglePanel('mobileLangPanel')" aria-label="Language">
+                        <button class="mobile-lang-toggle" onclick="togglePanel('mobileLangPanel')" aria-label="{% t 'language' %}">
                             {% for lang in supported_languages %}{% if lang.code == current_language %}{{ lang.label }}{% endif %}{% endfor %}
                         </button>
                         <div class="mobile-lang-panel" id="mobileLangPanel">
                             {% for lang in supported_languages %}
-                            <button class="mobile-lang-option {% if lang.code == current_language %}active{% endif %}" onclick="switchLanguage('{{ lang.code }}')">
+                            <button type="button" class="mobile-lang-option {% if lang.code == current_language %}active{% endif %}" data-lang-code="{{ lang.code }}" onclick="switchLanguage('{{ lang.code }}')" aria-pressed="{% if lang.code == current_language %}true{% else %}false{% endif %}">
                                 {{ lang.name }}
                             </button>
                             {% endfor %}
@@ -1354,11 +1354,21 @@
 
     /* ========== Language ========== */
     function switchLanguage(lang){
+        if(!lang) return;
+        try { localStorage.setItem('sklat-lang', lang); } catch(e) {}
+        document.cookie = 'language=' + encodeURIComponent(lang) + ';path=/;max-age=31536000;SameSite=Lax';
+        document.documentElement.setAttribute('lang', (lang === 'uz_cyr') ? 'uz-Cyrl' : (lang || 'uz'));
+        document.querySelectorAll('.lang-btn[data-lang-code], .mobile-lang-option[data-lang-code]').forEach(function(btn){
+            var active = btn.getAttribute('data-lang-code') === lang;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
         fetch('/set-language/',{
             method:'POST',
-            headers:{'Content-Type':'application/x-www-form-urlencoded','X-CSRFToken':'{{ csrf_token }}'},
+            headers:{'Content-Type':'application/x-www-form-urlencoded','X-CSRFToken':'{{ csrf_token }}','X-Requested-With':'XMLHttpRequest'},
             body:'language='+encodeURIComponent(lang)
-        }).then(function(){window.location.reload()});
+        }).then(function(){ window.location.reload(); })
+          .catch(function(){ window.location.href = '/set-language/?language=' + encodeURIComponent(lang) + '&next=' + encodeURIComponent(window.location.pathname + window.location.search); });
     }
 
     /* ========== Panels/Dropdowns ========== */

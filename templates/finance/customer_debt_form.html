@@ -1,51 +1,471 @@
-{% extends 'base.html' %}
+﻿{% extends 'base.html' %}
 {% load i18n_tags %}
 
 {% block title %}{{ title }} - SKLAT PRO{% endblock %}
 
-{% block content %}
-<div class="page-head">
-    <a href="{% url 'finance:customer_debt_list' %}" class="back-btn" aria-label="Orqaga">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
-    </a>
-    <div class="page-header-content">
-        <h1 class="page-title" style="margin:0">{{ title }}</h1>
-    </div>
-</div>
+{% block extra_css %}
+<style>
+.cdf-page { max-width: 980px; margin: 0 auto; }
+.cdf-shell {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border-default) 82%, var(--primary-500) 18%);
+  border-radius: var(--radius-2xl);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-surface) 96%, rgba(99,102,241,0.06)) 0%, var(--bg-surface) 100%);
+  box-shadow: var(--shadow-lg);
+}
+.cdf-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(560px 180px at 0% 0%, rgba(99,102,241,0.14), transparent 62%),
+    radial-gradient(320px 160px at 100% 0%, rgba(56,189,248,0.08), transparent 60%);
+}
+.cdf-head {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-6);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.cdf-head-left { display: flex; align-items: flex-start; gap: var(--sp-3); min-width: 0; }
+.cdf-title-row { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+.cdf-back {
+  width: 40px; height: 40px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-default);
+  background: color-mix(in srgb, var(--bg-page) 45%, transparent);
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: border-color var(--transition-base), color var(--transition-base), background var(--transition-base), transform var(--transition-base);
+}
+.cdf-back:hover { color: var(--text-primary); border-color: var(--primary-500); background: rgba(99,102,241,0.08); transform: translateX(-1px); }
+.cdf-back:focus-visible, .cdf-input:focus-visible, .cdf-btn:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+.cdf-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--primary-400); margin-bottom: 4px; }
+.cdf-title { margin: 0; font-size: clamp(1.35rem, 2.2vw, 1.9rem); line-height: 1.2; font-weight: 800; color: var(--text-primary); letter-spacing: -0.02em; }
+.cdf-sub { margin: 6px 0 0; font-size: var(--text-sm); color: var(--text-secondary); line-height: 1.5; max-width: 60ch; }
+.cdf-head-meta { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; justify-content: flex-end; }
+.cdf-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 12px; border-radius: var(--radius-full);
+  font-size: 11px; font-weight: 600; color: var(--text-secondary);
+  background: color-mix(in srgb, var(--bg-page) 55%, transparent);
+  border: 1px solid var(--border-subtle); white-space: nowrap;
+}
+.cdf-badge i { color: var(--primary-400); }
 
-<div style="max-width:480px">
-    <div class="card-pro">
-        <div class="card-pro-body">
-            <form method="post">
-                {% csrf_token %}
-                <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "customer_name_label" %} *</label>
-                    {{ form.customer_name }}
-                    {% if form.customer_name.errors %}<div class="input-pro-error">{{ form.customer_name.errors }}</div>{% endif %}
-                </div>
-                <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "phone" %}</label>
-                    {{ form.phone_number }}
-                </div>
-                <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "debt_amount_label" %} *</label>
-                    {{ form.debt_amount }}
-                    {% if form.debt_amount.errors %}<div class="input-pro-error">{{ form.debt_amount.errors }}</div>{% endif %}
-                </div>
-                <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "due_date" %} *</label>
-                    {{ form.due_date }}
-                </div>
-                <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "notes" %}</label>
-                    {{ form.notes }}
-                </div>
-                <div class="d-flex justify-between">
-                    <a href="{% url 'finance:customer_debt_list' %}" class="btn-pro btn-pro-secondary">{% t "cancel" %}</a>
-                    <button type="submit" class="btn-pro btn-pro-primary"><i class="bi bi-check-circle"></i> {% if debt %}{% t "update_btn" %}{% else %}{% t "create_btn" %}{% endif %}</button>
-                </div>
-            </form>
+.cdf-body { position: relative; padding: var(--sp-5) var(--sp-6) var(--sp-6); }
+.cdf-form { display: flex; flex-direction: column; gap: var(--sp-5); }
+.cdf-alert { margin: 0; }
+
+.cdf-section {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--bg-page) 28%, transparent);
+  padding: var(--sp-4);
+}
+.cdf-section-head {
+  display: flex; align-items: flex-start; gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px dashed color-mix(in srgb, var(--border-default) 80%, transparent);
+}
+.cdf-step {
+  width: 28px; height: 28px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-full);
+  font-size: 12px; font-weight: 800; line-height: 1;
+  color: #ffffff;
+  background: #4f46e5;
+  border: 1px solid #6366f1;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
+}
+.cdf-section-title { margin: 0; font-size: var(--text-sm); font-weight: 700; color: var(--text-primary); line-height: 1.3; }
+.cdf-section-sub { margin: 3px 0 0; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+
+.cdf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); }
+.cdf-field { min-width: 0; }
+.cdf-field--full { grid-column: 1 / -1; }
+.cdf-label { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: var(--text-sm); font-weight: 600; color: var(--text-primary); }
+.cdf-label .req { color: var(--danger-500); line-height: 1; }
+.cdf-hint { margin-top: 5px; font-size: 11px; color: var(--text-muted); line-height: 1.45; }
+
+.cdf-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--text-primary) !important;
+  background: color-mix(in srgb, var(--bg-page) 72%, rgba(15,23,42,0.35)) !important;
+  border: 1px solid color-mix(in srgb, var(--border-input) 85%, rgba(148,163,184,0.16)) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+  transition: border-color var(--transition-base), box-shadow var(--transition-base), background-color var(--transition-base);
+}
+.cdf-input::placeholder { color: color-mix(in srgb, var(--text-muted) 88%, transparent); opacity: 1; }
+.cdf-input:hover:not(:focus) {
+  border-color: color-mix(in srgb, var(--border-default) 45%, var(--primary-500) 55%) !important;
+  background: color-mix(in srgb, var(--bg-page) 62%, rgba(30,41,59,0.45)) !important;
+}
+.cdf-input:focus {
+  border-color: color-mix(in srgb, var(--primary-500) 72%, #fff 8%) !important;
+  box-shadow: 0 0 0 4px rgba(99,102,241,0.14), 0 0 0 1px rgba(99,102,241,0.32) !important;
+  background: color-mix(in srgb, var(--bg-page) 58%, rgba(30,41,59,0.6)) !important;
+}
+.cdf-input[aria-invalid="true"] {
+  border-color: color-mix(in srgb, var(--danger-500) 72%, transparent) !important;
+  box-shadow: 0 0 0 4px rgba(239,68,68,0.10) !important;
+}
+.cdf-input-wrap { position: relative; }
+.cdf-amount { font-variant-numeric: tabular-nums; letter-spacing: .01em; font-weight: 600; padding-right: 68px !important; }
+.cdf-suffix {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  padding: 4px 8px; border-radius: var(--radius-md);
+  font-size: 11px; font-weight: 700; color: var(--text-muted);
+  background: rgba(148,163,184,0.08); border: 1px solid rgba(148,163,184,0.08);
+  pointer-events: none;
+}
+.cdf-textarea { min-height: 84px; max-height: 180px; resize: vertical; padding-top: 11px; padding-bottom: 11px; }
+.cdf-error { margin-top: 6px; font-size: 12px; color: var(--danger-400); display: flex; gap: 6px; align-items: flex-start; line-height: 1.4; }
+.cdf-error::before { content: "\F33A"; font-family: "bootstrap-icons"; font-size: .72rem; line-height: 1.2; margin-top: 2px; flex-shrink: 0; }
+
+.cdf-actions {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4);
+  margin-top: var(--sp-1);
+  padding: var(--sp-4) var(--sp-5);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--bg-page) 35%, transparent);
+}
+.cdf-actions-note { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cdf-actions-note i { color: var(--primary-400); flex-shrink: 0; }
+.cdf-actions-btns { display: flex; gap: var(--sp-3); margin-left: auto; flex-shrink: 0; }
+.cdf-btn {
+  min-height: 46px; padding: 0 20px; border-radius: var(--radius-lg);
+  font-size: var(--text-sm); font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  text-decoration: none; cursor: pointer; white-space: nowrap;
+  border: 1px solid transparent;
+  transition: transform var(--transition-fast), background-color var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base), filter var(--transition-base);
+}
+.cdf-btn:hover { transform: translateY(-1px); }
+.cdf-btn:active { transform: translateY(0); }
+.cdf-btn-secondary { color: var(--text-secondary); background: transparent; border-color: var(--border-default); }
+.cdf-btn-secondary:hover { color: var(--text-primary); background: rgba(148,163,184,0.06); border-color: var(--text-muted); }
+.cdf-btn-primary {
+  color: #fff;
+  background: linear-gradient(180deg, var(--primary-500), var(--primary-600));
+  border-color: color-mix(in srgb, var(--primary-500) 70%, #fff 10%);
+  box-shadow: 0 8px 18px rgba(79,70,229,0.26), inset 0 1px 0 rgba(255,255,255,0.18);
+  min-width: 170px;
+}
+.cdf-btn-primary:hover { filter: brightness(1.04); box-shadow: 0 10px 22px rgba(79,70,229,0.32), inset 0 1px 0 rgba(255,255,255,0.2); }
+
+@media (max-width: 900px) {
+  .cdf-head { padding: var(--sp-5); }
+  .cdf-body { padding: var(--sp-5); }
+}
+@media (max-width: 768px) {
+  .cdf-grid { grid-template-columns: 1fr; gap: var(--sp-3); }
+  .cdf-field--full { grid-column: auto; }
+  .cdf-head-meta { display: none; }
+  .cdf-actions { flex-direction: column; align-items: stretch; padding: var(--sp-4); }
+  .cdf-actions-note { order: 2; justify-content: center; text-align: center; }
+  .cdf-actions-btns { width: 100%; margin-left: 0; }
+  .cdf-actions-btns .cdf-btn { flex: 1; }
+}
+@media (max-width: 520px) {
+  .cdf-page { max-width: 100%; }
+  .cdf-shell { border-radius: var(--radius-xl); }
+  .cdf-head { padding: var(--sp-4); gap: var(--sp-3); }
+  .cdf-head-left { gap: var(--sp-3); }
+  .cdf-back { width: 38px; height: 38px; }
+  .cdf-body { padding: var(--sp-4); }
+  .cdf-form { gap: var(--sp-4); }
+  .cdf-section { padding: var(--sp-3); }
+  .cdf-section-head { margin-bottom: var(--sp-3); padding-bottom: var(--sp-3); }
+  .cdf-title { font-size: 1.35rem; }
+  .cdf-sub { font-size: 12px; }
+  .cdf-actions-btns { flex-direction: column-reverse; }
+  .cdf-btn { width: 100%; min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cdf-back, .cdf-input, .cdf-btn { transition: none; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="cdf-page">
+  <div class="cdf-shell">
+    <div class="cdf-head">
+      <div class="cdf-head-left">
+        <div style="min-width:0;">
+          <div class="cdf-eyebrow">{% t "finance_section" %}</div>
+          <div class="cdf-title-row">
+            <a href="{% url 'finance:customer_debt_list' %}" class="cdf-back" aria-label="{% t 'back_to_debts_list' %}" title="{% t 'back_to_debts_list' %}">
+              <i class="bi bi-arrow-left"></i>
+            </a>
+            <h1 class="cdf-title">{{ title }}</h1>
+          </div>
+          <p class="cdf-sub">{{ subtitle }}</p>
         </div>
+      </div>
+      <div class="cdf-head-meta">
+        <span class="cdf-badge"><i class="bi bi-shield-check"></i> {% t "safe_saved" %}</span>
+        <span class="cdf-badge"><i class="bi bi-calculator"></i> {% t "auto_format" %}</span>
+      </div>
     </div>
+
+    <div class="cdf-body">
+      <form method="post" novalidate class="cdf-form">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="alert-pro alert-pro-danger cdf-alert" role="status" aria-live="polite">
+          <i class="bi bi-exclamation-circle"></i>
+          <div>{{ form.non_field_errors }}</div>
+        </div>
+        {% endif %}
+
+        <section class="cdf-section" aria-labelledby="cdf-sec-1">
+          <div class="cdf-section-head">
+            <span class="cdf-step" aria-hidden="true">1</span>
+            <div>
+              <h2 class="cdf-section-title" id="cdf-sec-1">{% t "section_customer_info" %}</h2>
+              <p class="cdf-section-sub">{% t "section_customer_info_sub" %}</p>
+            </div>
+          </div>
+          <div class="cdf-grid">
+            <div class="cdf-field">
+              <label class="cdf-label" for="{{ form.customer_name.id_for_label }}">{% t "customer_full_name" %} <span class="req">*</span></label>
+              {{ form.customer_name }}
+              {% if form.customer_name.errors %}<div class="cdf-error">{{ form.customer_name.errors|striptags }}</div>{% endif %}
+            </div>
+            <div class="cdf-field">
+              <label class="cdf-label" for="{{ form.phone_number.id_for_label }}">{% t "phone_number_label" %}</label>
+              {{ form.phone_number }}
+              <div class="cdf-hint">{% t "phone_hint" %}</div>
+              {% if form.phone_number.errors %}<div class="cdf-error">{{ form.phone_number.errors|striptags }}</div>{% endif %}
+            </div>
+          </div>
+        </section>
+
+        <section class="cdf-section" aria-labelledby="cdf-sec-2">
+          <div class="cdf-section-head">
+            <span class="cdf-step" aria-hidden="true">2</span>
+            <div>
+              <h2 class="cdf-section-title" id="cdf-sec-2">{% t "section_debt_item" %}</h2>
+              <p class="cdf-section-sub">{% t "section_debt_item_sub" %}</p>
+            </div>
+          </div>
+          <div class="cdf-grid">
+            <div class="cdf-field">
+              <label class="cdf-label" for="{{ form.debt_amount.id_for_label }}">{% t "debt_amount_label" %} <span class="req">*</span></label>
+              <div class="cdf-input-wrap">
+                {{ form.debt_amount }}
+                <span class="cdf-suffix">{% t "currency" %}</span>
+              </div>
+              <div class="cdf-hint">{% t "debt_amount_hint" %}</div>
+              {% if form.debt_amount.errors %}<div class="cdf-error">{{ form.debt_amount.errors|striptags }}</div>{% endif %}
+            </div>
+            <div class="cdf-field">
+              <label class="cdf-label" for="{{ form.item_description.id_for_label }}">{% t "product_or_service" %} <span class="req">*</span></label>
+              {{ form.item_description }}
+              <div class="cdf-hint">{% t "item_hint" %}</div>
+              {% if form.item_description.errors %}<div class="cdf-error">{{ form.item_description.errors|striptags }}</div>{% endif %}
+            </div>
+          </div>
+        </section>
+
+        <section class="cdf-section" aria-labelledby="cdf-sec-3">
+          <div class="cdf-section-head">
+            <span class="cdf-step" aria-hidden="true">3</span>
+            <div>
+              <h2 class="cdf-section-title" id="cdf-sec-3">{% t "section_dates_note" %}</h2>
+              <p class="cdf-section-sub">{% t "section_dates_note_sub" %}</p>
+            </div>
+          </div>
+          <div class="cdf-grid">
+            <div class="cdf-field">
+              <label class="cdf-label" for="{{ form.debt_date.id_for_label }}">{% t "debt_date" %} <span class="req">*</span></label>
+              {{ form.debt_date }}
+              <div class="cdf-hint">{% t "debt_date_hint" %}</div>
+              {% if form.debt_date.errors %}<div class="cdf-error">{{ form.debt_date.errors|striptags }}</div>{% endif %}
+            </div>
+            <div class="cdf-field">
+              <label class="cdf-label" for="{{ form.due_date.id_for_label }}">{% t "due_date" %} <span class="req">*</span></label>
+              {{ form.due_date }}
+              <div class="cdf-hint">{% t "due_date_hint" %}</div>
+              {% if form.due_date.errors %}<div class="cdf-error">{{ form.due_date.errors|striptags }}</div>{% endif %}
+            </div>
+            <div class="cdf-field cdf-field--full">
+              <label class="cdf-label" for="{{ form.notes.id_for_label }}">{% t "notes" %}</label>
+              {{ form.notes }}
+              <div class="cdf-hint">{% t "notes_hint" %}</div>
+              {% if form.notes.errors %}<div class="cdf-error">{{ form.notes.errors|striptags }}</div>{% endif %}
+            </div>
+          </div>
+        </section>
+
+        <div class="cdf-actions">
+          <p class="cdf-actions-note"><i class="bi bi-info-circle"></i><span><span class="req" style="color:var(--danger-500); font-weight:700;">*</span> {% t "required_fields_note" %}</span></p>
+          <div class="cdf-actions-btns">
+            <a href="{% url 'finance:customer_debt_list' %}" class="cdf-btn cdf-btn-secondary">{% t "cancel" %}</a>
+            <button type="submit" class="cdf-btn cdf-btn-primary">
+              <i class="bi bi-check2-circle" aria-hidden="true"></i>
+              {% t "save_debt" %}
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var amountInput = document.getElementById('{{ form.debt_amount.id_for_label }}');
+  var debtDateInput = document.getElementById('{{ form.debt_date.id_for_label }}');
+  var phoneInput = document.getElementById('{{ form.phone_number.id_for_label }}');
+  var form = document.querySelector('.cdf-form');
+
+  function formatAmount(raw) {
+    var digits = String(raw || '').replace(/[^\d]/g, '');
+    if (!digits) return '';
+    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  }
+
+  if (amountInput) {
+    var formatAndKeepCursor = function () {
+      var old = amountInput.value;
+      var oldPos = amountInput.selectionStart || 0;
+      var digitsBefore = old.slice(0, oldPos).replace(/[^\d]/g, '').length;
+      var formatted = formatAmount(old);
+      amountInput.value = formatted;
+      var newPos = 0;
+      var seen = 0;
+      while (newPos < formatted.length && seen < digitsBefore) {
+        if (/\d/.test(formatted.charAt(newPos))) seen += 1;
+        newPos += 1;
+      }
+      try { amountInput.setSelectionRange(newPos, newPos); } catch (e) {}
+    };
+    amountInput.value = formatAmount(amountInput.value);
+    amountInput.addEventListener('input', formatAndKeepCursor);
+    amountInput.addEventListener('blur', function () { amountInput.value = formatAmount(amountInput.value); });
+  }
+
+  if (debtDateInput && !debtDateInput.value) {
+    var now = new Date();
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    debtDateInput.value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+  }
+
+  if (phoneInput) {
+    var phonePrefix = '+998 ';
+
+    function formatPhoneValue(raw) {
+      var digits = String(raw || '').replace(/\D/g, '');
+      if (digits.indexOf('998') === 0) {
+        digits = digits.slice(3);
+      } else if (digits.length > 9) {
+        digits = digits.slice(-9);
+      }
+      digits = digits.slice(0, 9);
+      var out = phonePrefix;
+      if (digits.length > 0) out += digits.slice(0, 2);
+      if (digits.length > 2) out += ' ' + digits.slice(2, 5);
+      if (digits.length > 5) out += ' ' + digits.slice(5, 7);
+      if (digits.length > 7) out += ' ' + digits.slice(7, 9);
+      return { formatted: out, digits: digits };
+    }
+
+    function applyPhoneValue(raw) {
+      var result = formatPhoneValue(raw);
+      phoneInput.value = result.formatted;
+      return result;
+    }
+
+    function setPhoneCursorToEnd() {
+      try {
+        var end = phoneInput.value.length;
+        phoneInput.setSelectionRange(end, end);
+      } catch (e) {}
+    }
+
+    var initialPhoneDigits = String(phoneInput.value || '').replace(/\D/g, '');
+    if (initialPhoneDigits) {
+      applyPhoneValue(phoneInput.value);
+    }
+
+    phoneInput.addEventListener('focus', function () {
+      if (!String(phoneInput.value || '').trim()) {
+        phoneInput.value = phonePrefix;
+      } else {
+        applyPhoneValue(phoneInput.value);
+      }
+      setPhoneCursorToEnd();
+    });
+
+    phoneInput.addEventListener('input', function () {
+      applyPhoneValue(phoneInput.value);
+      setPhoneCursorToEnd();
+    });
+
+    phoneInput.addEventListener('keydown', function (e) {
+      var pos = phoneInput.selectionStart || 0;
+      var end = phoneInput.selectionEnd || 0;
+      var isBackspace = e.key === 'Backspace';
+      var isDelete = e.key === 'Delete';
+      if ((isBackspace && pos <= phonePrefix.length && end <= phonePrefix.length) ||
+          (isDelete && pos < phonePrefix.length && end <= phonePrefix.length)) {
+        e.preventDefault();
+        try { phoneInput.setSelectionRange(phonePrefix.length, phonePrefix.length); } catch (err) {}
+      }
+    });
+
+    phoneInput.addEventListener('blur', function () {
+      var digits = String(phoneInput.value || '').replace(/\D/g, '');
+      if (digits.indexOf('998') === 0) digits = digits.slice(3);
+      digits = digits.slice(0, 9);
+      if (!digits) {
+        phoneInput.value = '';
+      } else {
+        applyPhoneValue('998' + digits);
+      }
+    });
+  }
+
+  if (form) {
+    form.addEventListener('submit', function () {
+      if (amountInput) {
+        amountInput.value = String(amountInput.value || '').replace(/\s/g, '');
+      }
+      if (phoneInput) {
+        var digits = String(phoneInput.value || '').replace(/\D/g, '');
+        if (digits.indexOf('998') === 0) digits = digits.slice(3);
+        digits = digits.slice(0, 9);
+        phoneInput.value = digits ? ('+998' + digits) : '';
+      }
+    });
+  }
+
+  document.querySelectorAll('.cdf-error').forEach(function (err) {
+    var field = err.closest('.cdf-field');
+    if (!field) return;
+    var input = field.querySelector('.cdf-input');
+    if (input) input.setAttribute('aria-invalid', 'true');
+  });
+})();
+</script>
 {% endblock %}

@@ -78,9 +78,18 @@ Every data view needs: loading, empty, error, and long-content variants.
 - Modals and side panels must trap focus and return focus to the trigger on close.
 - Tables belong in an overflow container. At 390px they scroll, they never widen the page.
 
+## Craft and anti-slop discipline
+
+- **Spacing and alignment:** Keep all margins, paddings, and gaps on the 4px token grid (`--sp-*`). Equal sibling cards and rows share equal heights, gaps, and padding. Align icons in one column, labels on one line, and numeric columns right-aligned with `font-variant-numeric: tabular-nums`.
+- **Quiet chrome:** Surfaces, borders, and text stay in the slate/gray neutral ramp with `--primary-600`/`--primary-500` as the single accent. Never use hue gradients on surfaces, gradient text, colored glows/shadows, radial blobs, or neon borders.
+- **Icons without emojis:** Use Bootstrap Icons (`bi-*`) at a uniform size per context, colored from text roles (`--text-secondary` or `--text-muted`). Never use emojis (`✨`, `🚀`, `👋`, etc.) as UI icons, labels, or badges.
+- **Hierarchy and details:** Keep nested radii consistent (`inner = outer - padding`, minimum `4px`). Metadata and counts use quiet text rather than loud glowing pills. Stat cards show label, primary figure, and comparison context without decorative sparklines or filler icons.
+- **Controlled motion:** Transition only explicit properties (`color`, `background-color`, `border-color`, `opacity`, `transform`) with `--transition-fast` or `--transition-base`. Never use `transition: all`, `hover:scale` card shifts, bouncing springs, or looping pulse/ping animations on non-live elements.
+
 ## Uzbek content
 
 - Sentence case for labels and headings. No ALL CAPS and no English placeholders left behind.
+- No exclamation marks, greeting banners (`Xush kelibsiz!`), hype phrasing, or `New` / `Beta` pill clutter. Short headings, labels, and buttons end without a trailing period.
 - Money: `12 500 so'm` with a non-breaking space between groups, integer UZS. Backend stores `Decimal`, JSON exposes integer UZS.
 - Dates: `20.11.2026`.
 - Test with long text such as `mahsulotlar kategoriyasi` and `O'lchov birligi` to catch overflow.

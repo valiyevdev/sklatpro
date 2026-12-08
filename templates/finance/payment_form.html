@@ -3,57 +3,356 @@
 
 {% block title %}{% t "add_payment" %} - SKLAT PRO{% endblock %}
 
-{% block content %}
-<div class="page-head">
-    <a href="javascript:history.back()" class="back-btn" aria-label="Orqaga">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
-    </a>
-    <div class="page-header-content">
-        <h1 class="page-title" style="margin:0">{% t "add_payment" %}</h1>
-        <p class="page-subtitle" style="margin-top:4px">
-            {% if debt_type == 'customer' %}{{ debt.customer_name }}{% else %}{{ debt.supplier_name }}{% endif %} ga {% t "payments" %}
-        </p>
-    </div>
-</div>
+{% block extra_css %}
+<style>
+.pf-page { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--sp-5); }
 
-<div style="max-width:480px">
-    <div class="card-pro">
-        <div class="card-pro-body">
-            <div class="stat-card mb-4">
-                <div>
-                    <div class="stat-card-value">{% if debt_type == 'customer' %}${{ debt.debt_amount|floatformat:0 }}{% else %}${{ debt.amount_owed|floatformat:0 }}{% endif %}</div>
-                    <div class="stat-card-label">{% t "total_debt_label" %}</div>
-                </div>
-                <div>
-                    <div style="font-size:1.25rem;font-weight:700;color:var(--success-600)">${{ debt.paid_amount|floatformat:0 }}</div>
-                    <div class="stat-card-label">{% t "paid_amount_label" %}</div>
-                </div>
-                <div>
-                    <div style="font-size:1.25rem;font-weight:700;color:var(--danger-500)">${{ debt.remaining_balance|floatformat:0 }}</div>
-                    <div class="stat-card-label">{% t "remaining_balance" %}</div>
-                </div>
-            </div>
-            <form method="post">
-                {% csrf_token %}
-                <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "payment_amount_label" %} *</label>
-                    {{ form.amount }}
-                    {% if form.amount.errors %}<div class="input-pro-error">{{ form.amount.errors }}</div>{% endif %}
-                </div>
-                <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "payment_date_label" %} *</label>
-                    {{ form.payment_date }}
-                </div>
-                <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "notes" %}</label>
-                    {{ form.notes }}
-                </div>
-                <div class="d-flex justify-between">
-                    <a href="javascript:history.back()" class="btn-pro btn-pro-secondary">{% t "cancel" %}</a>
-                    <button type="submit" class="btn-pro btn-pro-success"><i class="bi bi-check-circle"></i> {% t "make_payment_btn" %}</button>
-                </div>
-            </form>
+.pf-head { display: flex; align-items: flex-start; gap: var(--sp-4); }
+.pf-back {
+  width: 44px; height: 44px; flex-shrink: 0;
+  margin-top: 14px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-default);
+  background: color-mix(in srgb, var(--bg-surface) 60%, transparent);
+  color: var(--text-secondary); text-decoration: none;
+  transition: color var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast);
+}
+.pf-back:hover, .pf-back:focus-visible {
+  color: var(--text-primary);
+  border-color: var(--primary-500);
+  background: color-mix(in srgb, var(--primary-500) 12%, transparent);
+  transform: translateX(-1px);
+}
+.pf-head-main { min-width: 0; }
+.pf-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--primary-400); margin-bottom: 4px; }
+.pf-title { margin: 0; font-size: clamp(1.35rem, 2.2vw, 1.9rem); line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); }
+.pf-sub { margin: 6px 0 0; font-size: var(--text-sm); color: var(--text-secondary); line-height: 1.5; }
+.pf-sub i { color: var(--primary-400); }
+
+.pf-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
+
+.pf-form-card, .pf-summary-card {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bg-surface) 94%, var(--primary-500) 6%), var(--bg-surface));
+}
+.pf-form-card .card-pro-header, .pf-summary-card .card-pro-header {
+  background: color-mix(in srgb, var(--bg-surface) 90%, var(--bg-page));
+  border-bottom: 1px solid var(--border-subtle);
+}
+.pf-form-card .card-pro-title, .pf-summary-card .card-pro-title { display: flex; align-items: center; gap: var(--sp-2); }
+.pf-form-card .card-pro-title i, .pf-summary-card .card-pro-title i { color: var(--primary-400); }
+
+.pf-form-body { padding: var(--sp-5) var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-5); }
+.pf-alert { margin: 0; }
+
+.pf-field { min-width: 0; }
+.pf-label { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 7px; font-size: var(--text-sm); font-weight: 600; color: var(--text-primary); }
+.pf-label .req { color: var(--danger-500); line-height: 1; }
+
+.pf-form .input-pro {
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 14px;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--text-primary) !important;
+  background: color-mix(in srgb, var(--bg-page) 74%, rgba(15, 23, 42, 0.35)) !important;
+  border: 1px solid color-mix(in srgb, var(--border-input) 85%, rgba(148, 163, 184, 0.16)) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+  transition: border-color var(--transition-base), box-shadow var(--transition-base), background-color var(--transition-base);
+}
+.pf-form .input-pro::placeholder { color: color-mix(in srgb, var(--text-muted) 90%, transparent); opacity: 1; }
+.pf-form .input-pro:hover:not(:focus) {
+  border-color: color-mix(in srgb, var(--border-default) 45%, var(--primary-500) 55%) !important;
+  background: color-mix(in srgb, var(--bg-page) 64%, rgba(30, 41, 59, 0.45)) !important;
+}
+.pf-form .input-pro:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--primary-500) 72%, #fff 8%) !important;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.14), 0 0 0 1px rgba(99, 102, 241, 0.32) !important;
+  background: color-mix(in srgb, var(--bg-page) 58%, rgba(30, 41, 59, 0.6)) !important;
+}
+.pf-form .input-pro[aria-invalid="true"] {
+  border-color: color-mix(in srgb, var(--danger-500) 72%, transparent) !important;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.10) !important;
+}
+.pf-form input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(0.72); cursor: pointer; opacity: 0.85; }
+
+.pf-input-wrap { position: relative; }
+.pf-amount { padding-right: 64px !important; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.pf-suffix {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  padding: 4px 8px; border-radius: var(--radius-md);
+  font-size: 11px; font-weight: 700; color: var(--text-muted);
+  background: rgba(148, 163, 184, 0.08); border: 1px solid rgba(148, 163, 184, 0.10);
+  pointer-events: none;
+}
+.pf-textarea { min-height: 92px; max-height: 200px; resize: vertical; }
+.pf-hint { margin-top: 6px; font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 5px; line-height: 1.45; }
+.pf-hint i { color: var(--primary-400); flex-shrink: 0; }
+.pf-error { margin-top: 6px; font-size: 12px; color: var(--danger-400); display: flex; gap: 6px; align-items: flex-start; line-height: 1.4; }
+.pf-error::before { content: "\F33A"; font-family: "bootstrap-icons"; font-size: .72rem; line-height: 1.2; margin-top: 2px; flex-shrink: 0; }
+
+.pf-actions {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border-subtle);
+}
+.pf-actions-note { margin: 0; font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 7px; min-width: 0; line-height: 1.4; }
+.pf-actions-note i { color: var(--success-500); flex-shrink: 0; }
+.pf-actions-btns { display: flex; gap: var(--sp-3); margin-left: auto; flex-shrink: 0; }
+.pf-actions-btns .btn-pro { min-height: 46px; }
+
+.pf-summary-card { position: sticky; top: var(--sp-5); }
+.pf-summary-body { padding: var(--sp-5) var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-4); }
+.pf-summary-hero {
+  padding: var(--sp-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--warning-500) 30%, var(--border-default));
+  background: color-mix(in srgb, var(--warning-500) 10%, var(--bg-surface));
+}
+.pf-summary-hero .pf-k { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+.pf-summary-hero .pf-v { font-size: clamp(1.35rem, 2vw, 1.75rem); font-weight: 800; line-height: 1.2; color: var(--warning-500); font-variant-numeric: tabular-nums; word-break: break-word; }
+
+.pf-rows { margin: 0; display: flex; flex-direction: column; }
+.pf-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--border-subtle); }
+.pf-row:last-child { border-bottom: none; }
+.pf-row dt { margin: 0; font-size: var(--text-sm); color: var(--text-muted); }
+.pf-row dd { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+.pf-preview {
+  padding: var(--sp-4);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--border-default);
+  background: color-mix(in srgb, var(--bg-surface) 80%, var(--bg-page));
+  display: flex; flex-direction: column; gap: var(--sp-3);
+}
+.pf-preview-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); font-size: var(--text-sm); color: var(--text-secondary); }
+.pf-preview-row strong { color: var(--success-500); font-variant-numeric: tabular-nums; }
+.pf-preview-row.is-after { padding-top: var(--sp-3); border-top: 1px dashed var(--border-default); }
+.pf-preview-row.is-after strong { color: var(--warning-500); font-size: var(--text-base); }
+.pf-overpay {
+  margin: 0; padding: 8px 10px; border-radius: var(--radius-md);
+  font-size: 12px; line-height: 1.4; color: #fca5a5;
+  background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.22);
+  display: flex; align-items: flex-start; gap: 6px;
+}
+.pf-overpay i { margin-top: 1px; flex-shrink: 0; }
+.pf-summary-note { margin: 0; font-size: 12px; color: var(--text-muted); display: flex; align-items: flex-start; gap: 7px; line-height: 1.45; }
+.pf-summary-note i { color: var(--primary-400); margin-top: 1px; flex-shrink: 0; }
+
+@media (max-width: 900px) {
+  .pf-grid { grid-template-columns: 1fr; }
+  .pf-summary-card { position: static; }
+}
+@media (max-width: 640px) {
+  .pf-form-body, .pf-summary-body { padding: var(--sp-4); }
+  .pf-actions { flex-direction: column; align-items: stretch; }
+  .pf-actions-note { order: 2; justify-content: center; text-align: center; }
+  .pf-actions-btns { width: 100%; margin-left: 0; }
+  .pf-actions-btns .btn-pro { flex: 1; justify-content: center; }
+}
+@media (max-width: 420px) {
+  .pf-page { gap: var(--sp-4); }
+  .pf-back { width: 40px; height: 40px; }
+  .pf-actions-btns { flex-direction: column-reverse; }
+  .pf-actions-btns .btn-pro { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-back, .pf-form .input-pro { transition: none; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pf-page">
+    <div class="pf-head">
+        <a href="{{ cancel_url }}" class="pf-back" aria-label="Orqaga qaytish" title="Orqaga qaytish" data-spa-ignore>
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        </a>
+        <div class="pf-head-main">
+            <div class="pf-eyebrow">{% t "finance_section" %} · {% t "add_payment" %}</div>
+            <h1 class="pf-title">{% t "add_payment" %}</h1>
+            <p class="pf-sub">
+                <i class="bi bi-wallet2" aria-hidden="true"></i>
+                {% if debt_type == 'customer' %}{{ debt.customer_name }}{% else %}{{ debt.supplier_name }}{% endif %}
+                — {% t "payments" %}
+            </p>
         </div>
     </div>
+
+    <div class="pf-grid">
+        <section class="card-pro pf-form-card" aria-label="{% t 'add_payment' %}">
+            <div class="card-pro-header">
+                <h2 class="card-pro-title"><i class="bi bi-credit-card" aria-hidden="true"></i> {% t "payment_amount_label" %}</h2>
+            </div>
+            <div class="card-pro-body pf-form-body">
+                <form method="post" novalidate class="pf-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ next_url }}">
+
+                    {% if form.non_field_errors %}
+                    <div class="alert-pro alert-pro-danger pf-alert" role="alert" aria-live="polite">
+                        <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                        <div>{{ form.non_field_errors|striptags }}</div>
+                    </div>
+                    {% endif %}
+
+                    <div class="pf-field">
+                        <label class="pf-label" for="{{ form.amount.id_for_label }}">
+                            {% t "payment_amount_label" %} <span class="req">*</span>
+                        </label>
+                        <div class="pf-input-wrap">
+                            {{ form.amount }}
+                            <span class="pf-suffix">{% t "currency" %}</span>
+                        </div>
+                        <div class="pf-hint"><i class="bi bi-calculator" aria-hidden="true"></i> {% t "auto_format" %}</div>
+                        {% if form.amount.errors %}<div class="pf-error">{{ form.amount.errors|striptags }}</div>{% endif %}
+                    </div>
+
+                    <div class="pf-field">
+                        <label class="pf-label" for="{{ form.payment_date.id_for_label }}">
+                            {% t "payment_date_label" %} <span class="req">*</span>
+                        </label>
+                        {{ form.payment_date }}
+                        <div class="pf-hint"><i class="bi bi-clock-history" aria-hidden="true"></i> {% t "payment_date_hint" %}</div>
+                        {% if form.payment_date.errors %}<div class="pf-error">{{ form.payment_date.errors|striptags }}</div>{% endif %}
+                    </div>
+
+                    <div class="pf-field">
+                        <label class="pf-label" for="{{ form.notes.id_for_label }}">{% t "notes" %}</label>
+                        {{ form.notes }}
+                        {% if form.notes.errors %}<div class="pf-error">{{ form.notes.errors|striptags }}</div>{% endif %}
+                    </div>
+
+                    <div class="pf-actions">
+                        <p class="pf-actions-note"><i class="bi bi-shield-check" aria-hidden="true"></i><span>{% t "cancel_no_save_hint" %}</span></p>
+                        <div class="pf-actions-btns">
+                            <a href="{{ cancel_url }}" class="btn-pro btn-pro-secondary pf-cancel" data-spa-ignore>{% t "cancel" %}</a>
+                            <button type="submit" class="btn-pro btn-pro-success">
+                                <i class="bi bi-check2-circle" aria-hidden="true"></i> {% t "make_payment_btn" %}
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <aside class="card-pro pf-summary-card pf-summary" data-remaining="{{ debt.remaining_balance|stringformat:'d' }}" aria-label="{% t 'payment_summary' %}">
+            <div class="card-pro-header">
+                <h2 class="card-pro-title"><i class="bi bi-receipt-cutoff" aria-hidden="true"></i> {% t "payment_summary" %}</h2>
+            </div>
+            <div class="card-pro-body pf-summary-body">
+                <div class="pf-summary-hero">
+                    <div class="pf-k">{% t "remaining_balance" %}</div>
+                    <div class="pf-v">{{ debt.remaining_balance|uzs }}</div>
+                </div>
+
+                <dl class="pf-rows">
+                    <div class="pf-row">
+                        <dt>{% t "total_debt_label" %}</dt>
+                        <dd>{% if debt_type == 'customer' %}{{ debt.debt_amount|uzs }}{% else %}{{ debt.amount_owed|uzs }}{% endif %}</dd>
+                    </div>
+                    <div class="pf-row">
+                        <dt>{% t "paid_amount_label" %}</dt>
+                        <dd style="color:var(--success-500)">{{ debt.paid_amount|uzs }}</dd>
+                    </div>
+                </dl>
+
+                <div class="pf-preview">
+                    <div class="pf-preview-row"><span>{% t "new_payment" %}</span><strong id="pf-new-amount">0 so'm</strong></div>
+                    <div class="pf-preview-row is-after"><span>{% t "after_payment_remaining" %}</span><strong id="pf-after-remaining">{{ debt.remaining_balance|uzs }}</strong></div>
+                    <p id="pf-overpay" class="pf-overpay" hidden><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>{% t "payment_exceeds_remaining" %}</span></p>
+                </div>
+
+                <p class="pf-summary-note"><i class="bi bi-shield-lock" aria-hidden="true"></i><span>{% t "safe_saved" %}</span></p>
+            </div>
+        </aside>
+    </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var amount = document.getElementById('{{ form.amount.id_for_label }}');
+  var dateInput = document.getElementById('{{ form.payment_date.id_for_label }}');
+  var form = document.querySelector('.pf-form');
+  var summary = document.querySelector('.pf-summary');
+  var newAmtEl = document.getElementById('pf-new-amount');
+  var afterEl = document.getElementById('pf-after-remaining');
+  var overEl = document.getElementById('pf-overpay');
+  var remaining = summary ? (parseFloat(summary.getAttribute('data-remaining')) || 0) : 0;
+
+  function digits(raw) { return String(raw || '').replace(/[^\d]/g, ''); }
+
+  function formatAmount(raw) {
+    var d = digits(raw);
+    if (!d) return '';
+    return d.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  }
+
+  function money(n) {
+    var rounded = Math.round(Number(n) || 0);
+    return String(rounded).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + " so'm";
+  }
+
+  function updatePreview() {
+    var value = amount ? digits(amount.value) : '';
+    var paid = value ? parseInt(value, 10) : 0;
+    if (newAmtEl) newAmtEl.textContent = money(paid);
+    var left = remaining - paid;
+    if (afterEl) afterEl.textContent = money(Math.max(left, 0));
+    if (overEl) overEl.hidden = !(paid > 0 && left < 0);
+  }
+
+  if (amount) {
+    amount.value = formatAmount(amount.value);
+    amount.addEventListener('input', function () {
+      var old = amount.value;
+      var oldPos = amount.selectionStart || 0;
+      var digitsBefore = digits(old.slice(0, oldPos)).length;
+      var formatted = formatAmount(old);
+      amount.value = formatted;
+      var pos = 0, seen = 0;
+      while (pos < formatted.length && seen < digitsBefore) {
+        if (/\d/.test(formatted.charAt(pos))) seen += 1;
+        pos += 1;
+      }
+      try { amount.setSelectionRange(pos, pos); } catch (e) {}
+      updatePreview();
+    });
+    amount.addEventListener('blur', function () {
+      amount.value = formatAmount(amount.value);
+      updatePreview();
+    });
+    updatePreview();
+  }
+
+  if (dateInput && !dateInput.value) {
+    var now = new Date();
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    dateInput.value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) +
+      'T' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+  }
+
+  if (form) {
+    form.addEventListener('submit', function () {
+      if (amount) amount.value = digits(amount.value);
+    });
+  }
+
+  document.querySelectorAll('.pf-error').forEach(function (err) {
+    var group = err.closest('.pf-field');
+    if (!group) return;
+    var input = group.querySelector('.input-pro');
+    if (input) input.setAttribute('aria-invalid', 'true');
+  });
+})();
+</script>
 {% endblock %}

@@ -1,27 +1,45 @@
 {% extends 'base.html' %}
 {% load i18n_tags %}
 
-{% block title %}{% t "fin_profit_loss" %} — SKLAT PRO{% endblock %}
+{% block title %}{% t "fin_profit_loss" %} - SKLAT PRO{% endblock %}
 
 {% block content %}
 <div class="page-header">
-    <div class="page-header-content">
-        <h1 class="page-title">{% t "fin_profit_loss" %}</h1>
+    <div class="page-header-content pl-page-header">
+        <a href="{% url 'finance:reports_hub' %}" class="pl-back-btn" aria-label="{% t 'back' %}">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <div class="pl-page-heading">
+            <h1 class="page-title" style="margin-bottom:0">{% t "fin_profit_loss" %}</h1>
+            <div class="text-pro-sm text-pro-muted" style="margin-top:4px">{% t "fin_profit_loss_desc" %}</div>
+        </div>
     </div>
 </div>
 
 <div class="card-pro mb-6">
     <div class="card-pro-body">
-        <form method="get" class="d-flex gap-3" style="flex-wrap:wrap;align-items:flex-end">
-            <div class="input-pro-group" style="min-width:180px;margin-bottom:0">
+        <form method="get" class="d-flex gap-3 pl-filter-form" style="flex-wrap:wrap;align-items:flex-end">
+            <div class="input-pro-group pl-date-group" style="min-width:220px;margin-bottom:0">
                 <label class="input-pro-label">{% t "fin_date_from" %}</label>
-                <input class="form-control" type="date" name="date_from" value="{{ date_from }}">
+                <div class="pl-date-wrap">
+                    <input class="form-control pl-date-input" type="text" name="date_from" value="{{ date_from }}" placeholder="kk/oo/yyyy" inputmode="numeric" autocomplete="off" maxlength="10">
+                    <button type="button" class="pl-date-btn" aria-label="{% t 'fin_date_from' %}">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </button>
+                    <input type="date" class="pl-date-native" tabindex="-1" aria-hidden="true">
+                </div>
             </div>
-            <div class="input-pro-group" style="min-width:180px;margin-bottom:0">
+            <div class="input-pro-group pl-date-group" style="min-width:220px;margin-bottom:0">
                 <label class="input-pro-label">{% t "fin_date_to" %}</label>
-                <input class="form-control" type="date" name="date_to" value="{{ date_to }}">
+                <div class="pl-date-wrap">
+                    <input class="form-control pl-date-input" type="text" name="date_to" value="{{ date_to }}" placeholder="kk/oo/yyyy" inputmode="numeric" autocomplete="off" maxlength="10">
+                    <button type="button" class="pl-date-btn" aria-label="{% t 'fin_date_to' %}">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </button>
+                    <input type="date" class="pl-date-native" tabindex="-1" aria-hidden="true">
+                </div>
             </div>
-            <button class="btn-pro btn-pro-primary" type="submit"><i class="bi bi-funnel"></i> {% t "fin_apply_filter" %}</button>
+            <button class="btn-pro btn-pro-primary pl-filter-btn" type="submit"><i class="bi bi-funnel"></i> {% t "fin_apply_filter" %}</button>
         </form>
     </div>
 </div>
@@ -30,21 +48,21 @@
     <div class="stat-card">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "fin_total_income" %}</div>
-            <div class="stat-card-value" style="color:var(--success-600)">${{ total_income|floatformat:2 }}</div>
+            <div class="stat-card-value" style="color:var(--success-600)">{{ total_income|uzs }}</div>
         </div>
         <div class="stat-card-icon success"><i class="bi bi-arrow-down-circle"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "fin_total_expense" %}</div>
-            <div class="stat-card-value" style="color:var(--danger-500)">${{ total_expense|floatformat:2 }}</div>
+            <div class="stat-card-value" style="color:var(--danger-500)">{{ total_expense|uzs }}</div>
         </div>
         <div class="stat-card-icon danger"><i class="bi bi-arrow-up-circle"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "fin_net_profit" %}</div>
-            <div class="stat-card-value" style="color:{% if net_profit >= 0 %}var(--success-600){% else %}var(--danger-500){% endif %}">${{ net_profit|floatformat:2 }}</div>
+            <div class="stat-card-value" style="color:{% if net_profit >= 0 %}var(--success-600){% else %}var(--danger-500){% endif %}">{{ net_profit|uzs }}</div>
         </div>
         <div class="stat-card-icon {% if net_profit >= 0 %}success{% else %}danger{% endif %}"><i class="bi bi-{% if net_profit >= 0 %}trophy{% else %}exclamation-triangle{% endif %}"></i></div>
     </div>
@@ -66,7 +84,7 @@
             <tbody>
                 {% for row in breakdown %}
                 <tr>
-                    <td class="cell-primary fw-500">{{ row.category|default:"{% t 'fin_uncategorized' %}" }}</td>
+                    <td class="cell-primary fw-500">{% if row.category %}{{ row.category }}{% else %}{% t "fin_uncategorized" %}{% endif %}</td>
                     <td>
                         {% if row.direction == 'income' %}
                             <span class="badge-pro badge-pro-success">{% t "fin_direction_income" %}</span>
@@ -74,12 +92,12 @@
                             <span class="badge-pro badge-pro-danger">{% t "fin_direction_expense" %}</span>
                         {% endif %}
                     </td>
-                    <td class="fw-600">${{ row.total|floatformat:2 }}</td>
+                    <td class="fw-600">{{ row.total|uzs }}</td>
                 </tr>
                 {% empty %}
                 <tr>
                     <td colspan="3">
-                        <div class="empty-state" style="padding:var(--sp-6)">
+                        <div class="empty-state" style="padding:var(--sp-8) var(--sp-6)">
                             <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
                             <div class="empty-state-desc">{% t "fin_no_data_for_period" %}</div>
                         </div>
@@ -90,4 +108,134 @@
         </table>
     </div>
 </div>
+
+<style>
+.pl-page-header { display:flex; align-items:flex-start; gap:var(--sp-3); }
+.pl-page-header .pl-back-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+    border-radius: 12px;
+    border-width: 1px !important;
+    border-style: solid !important;
+    border-color: var(--border-color) !important;
+    background: var(--surface) !important;
+    color: var(--text-secondary) !important;
+    text-decoration: none !important;
+    box-shadow: var(--shadow-xs, 0 1px 2px rgba(15,23,42,.04));
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+.pl-page-header .pl-back-btn i { font-size: 1rem; line-height: 1; }
+.pl-page-header .pl-back-btn:hover {
+    background: var(--surface-hover, var(--surface-raised)) !important;
+    border-color: var(--primary-300, var(--border-color)) !important;
+    color: var(--text-primary) !important;
+    text-decoration: none !important;
+    transform: translateY(-1px);
+}
+.pl-page-header .pl-back-btn:focus-visible {
+    outline: 2px solid var(--primary-400);
+    outline-offset: 2px;
+}
+html[data-theme="dark"] .pl-page-header .pl-back-btn {
+    background: var(--surface-raised, #1a2235) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-secondary) !important;
+}
+html[data-theme="dark"] .pl-page-header .pl-back-btn:hover {
+    background: var(--surface-hover, #202a40) !important;
+    border-color: var(--gray-500, #64748b) !important;
+    color: var(--text-primary) !important;
+}
+.pl-page-heading { min-width: 0; }
+.pl-date-wrap { position: relative; display: flex; align-items: center; }
+.pl-date-input { padding-right: 42px !important; }
+.pl-date-btn {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 32px; height: 32px; border: none; background: transparent;
+    color: var(--text-muted); border-radius: 8px; display: inline-flex;
+    align-items: center; justify-content: center; cursor: pointer; z-index: 2;
+}
+.pl-date-btn:hover { background: var(--surface-hover, rgba(255,255,255,.06)); color: var(--primary-500); }
+.pl-date-native {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 32px; height: 32px; opacity: 0; pointer-events: none; border: 0; padding: 0;
+}
+.pl-date-group .form-control,
+.pl-date-group input[type="text"] {
+    background: var(--surface) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-color) !important;
+    box-shadow: none !important;
+}
+.pl-date-group .form-control::placeholder { color: var(--text-muted); opacity: .85; }
+.pl-date-group .form-control:focus {
+    border-color: var(--primary-400) !important;
+    box-shadow: 0 0 0 3px rgba(59,130,246,.12) !important;
+}
+html[data-theme="dark"] .pl-date-group .form-control,
+html[data-theme="dark"] .pl-date-group input[type="text"] {
+    background: var(--surface-raised, #1a2235) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-color) !important;
+    color-scheme: dark;
+}
+@media (max-width: 640px) {
+    .pl-filter-form { flex-direction: column; align-items: stretch !important; }
+    .pl-date-group { min-width: 0 !important; width: 100%; }
+    .pl-filter-btn { width: 100%; justify-content: center; }
+}
+</style>
+<script>
+(function() {
+    function maskDate(value) {
+        var digits = (value || '').replace(/\D/g, '').slice(0, 8);
+        var out = '';
+        if (digits.length > 0) out = digits.slice(0, 2);
+        if (digits.length >= 3) out += '/' + digits.slice(2, 4);
+        if (digits.length >= 5) out += '/' + digits.slice(4, 8);
+        return out;
+    }
+    function isoToDmy(iso) {
+        var m = (iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return m ? (m[3] + '/' + m[2] + '/' + m[1]) : '';
+    }
+    function dmyToIso(dmy) {
+        var m = (dmy || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (!m) return '';
+        var day = parseInt(m[1], 10), month = parseInt(m[2], 10), year = parseInt(m[3], 10);
+        var dt = new Date(year, month - 1, day);
+        if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) return '';
+        return year + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+    }
+    function bindDatePicker(wrap) {
+        var text = wrap.querySelector('.pl-date-input');
+        var btn = wrap.querySelector('.pl-date-btn');
+        var native = wrap.querySelector('.pl-date-native');
+        if (!text || !btn || !native) return;
+        function syncNative() { native.value = dmyToIso(text.value) || ''; }
+        text.addEventListener('input', function() {
+            var masked = maskDate(text.value);
+            if (text.value !== masked) text.value = masked;
+            syncNative();
+        });
+        text.addEventListener('blur', syncNative);
+        native.addEventListener('change', function() {
+            if (native.value) text.value = isoToDmy(native.value);
+        });
+        btn.addEventListener('click', function() {
+            syncNative();
+            if (typeof native.showPicker === 'function') native.showPicker();
+            else { native.style.pointerEvents = 'auto'; native.focus(); native.click(); native.style.pointerEvents = 'none'; }
+        });
+        syncNative();
+    }
+    document.querySelectorAll('.pl-date-wrap').forEach(bindDatePicker);
+})();
+</script>
 {% endblock %}

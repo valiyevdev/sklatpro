@@ -391,18 +391,94 @@ def verify_viewport(page: Page, width: int, height: int, exercise: bool) -> dict
     return {'viewport': f'{width}x{height}', 'product_cards': cards, 'console_errors': console_errors, 'failed_requests': failed_requests, 'failures': all_failures, 'exercise_error': '', 'screenshot': ', '.join(screenshots)}
 
 
+DEBT_PATH = os.environ.get("SKLAT_DEBT_PATH", "/finance/customer-debts/")
+DEBT_VIEWPORTS = ((1280, 720), (1024, 768), (390, 844))
+
+
+DEBT_AUDIT = r"""() => {
+    const root = document.querySelector('#main-content') || document;
+    const visible = (n) => { const s=getComputedStyle(n), b=n.getBoundingClientRect(); return s.display!=='none' && s.visibility!=='hidden' && Number(s.opacity)!==0 && b.width>0 && b.height>0; };
+    const label = (n) => n.getAttribute('aria-label') || n.innerText?.trim().slice(0,60) || n.tagName.toLowerCase();
+    const failures = [];
+    const add = (t,s,n) => failures.push({type:t,selector:s,numbers:n});
+    if (document.documentElement.scrollWidth > innerWidth + 1) add('page-horizontal-overflow','html',`scrollWidth=${document.documentElement.scrollWidth}, width=${innerWidth}`);
+    const interactive = [...root.querySelectorAll('a,button,input,select')].filter(visible);
+    for (const node of interactive) {
+        const box = node.getBoundingClientRect();
+        if (box.left < -1 || box.right > innerWidth + 1) add('viewport-boundary', label(node), `left=${box.left.toFixed(1)}, right=${box.right.toFixed(1)}, width=${innerWidth}`);
+    }
+    const isParent = (a,b)=>a.contains(b)||b.contains(a);
+    for (let i=0;i<interactive.length;i++) for (let j=i+1;j<interactive.length;j++) {
+        const a=interactive[i], b=interactive[j]; if (isParent(a,b)) continue;
+        const ar=a.getBoundingClientRect(), br=b.getBoundingClientRect();
+        const w=Math.min(ar.right,br.right)-Math.max(ar.left,br.left), h=Math.min(ar.bottom,br.bottom)-Math.max(ar.top,br.top);
+        if (w>2 && h>2) add('interactive-intersection', `${label(a)} <> ${label(b)}`, `intersection=${w.toFixed(1)}x${h.toFixed(1)}`);
+    }
+    for (const node of [...root.querySelectorAll('h1,h2,h3,p,span,td,th,a,button,label,.cdl-stat__value,.cdl-kv__value')].filter(visible)) {
+        if (node.closest('[data-allow-truncate]')) continue;
+        if (node.scrollWidth > node.clientWidth + 1) add('text-clipping', label(node), `scrollWidth=${node.scrollWidth}, clientWidth=${node.clientWidth}`);
+        if (/\bUZS\b|\d,\d{3}(?:,\d{3})*/.test(node.innerText || '')) add('money-format', label(node), node.innerText.trim().slice(0,100));
+    }
+    const table = root.querySelector('.cdl-table-wrap');
+    const mobile = root.querySelector('.cdl-mobile');
+    const empty = root.querySelector('.cdl-empty');
+    if (table && visible(table) && !empty) {
+        const t = root.querySelector('.cdl-table');
+        if (t && t.scrollWidth > t.clientWidth + 1) add('table-scroll-expected','table','ok'); // table-wrap scroll is allowed
+    }
+    if (innerWidth <= 768) {
+        if (table && visible(table)) add('mobile-table-visible','.cdl-table-wrap','table should be hidden on mobile');
+        if (mobile && !visible(mobile) && !empty) add('mobile-cards-hidden','.cdl-mobile','cards should be visible on mobile');
+    }
+    if (!root.querySelector('.cdl-stat')) add('missing-stats','.cdl-stats','no stats');
+    if (!root.querySelector('.cdl-filter__form')) add('missing-filter','.cdl-filter__form','no filter');
+    return {failures, cards: [...root.querySelectorAll('.cdl-card')].filter(visible).length, rows: root.querySelectorAll('.cdl-table tbody tr').length, hasEmpty: !!empty};
+}"""
+
+
+def verify_debt_viewport(page: Page, width: int, height: int) -> dict:
+    console_errors: list[str] = []
+    failed_requests: list[str] = []
+    page.on("console", lambda message: console_errors.append(message.text) if message.type == "error" else None)
+    page.on("pageerror", lambda error: console_errors.append(f"pageerror: {error}"))
+    page.on("response", lambda response: failed_requests.append(f"{response.status} {response.url}") if response.status >= 400 else None)
+    url = f"{BASE_URL}{DEBT_PATH}"
+    page.goto(url, wait_until="domcontentloaded")
+    login_if_needed(page)
+    page.goto(url, wait_until="domcontentloaded")
+    page.locator(".cdl-page").wait_for(state="visible", timeout=15000)
+    page.wait_for_timeout(400)
+    failures = page.evaluate(DEBT_AUDIT)
+    # filter out expected table scroll
+    failures["failures"] = [f for f in failures["failures"] if f.get("type") != "table-scroll-expected"]
+    shot = SCREEN_DIR / f"customer-debts-{width}x{height}.png"
+    page.screenshot(path=str(shot), full_page=True)
+    return {
+        "viewport": f"{width}x{height}",
+        "rows": failures.get("rows", 0),
+        "cards": failures.get("cards", 0),
+        "has_empty": failures.get("hasEmpty", False),
+        "failures": failures["failures"],
+        "console_errors": console_errors,
+        "failed_requests": failed_requests,
+        "screenshot": str(shot),
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Strict Playwright UI verification")
     parser.add_argument("--inventory-only", action="store_true", help="Skip the POS workspace checks")
+    parser.add_argument("--debt-only", action="store_true", help="Check customer debt page only")
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     SCREEN_DIR.mkdir(parents=True, exist_ok=True)
     results = []
     inventory_results = []
+    debt_results = []
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
-        if not args.inventory_only:
+        if not args.inventory_only and not args.debt_only:
             for index, (width, height) in enumerate(VIEWPORTS):
                 context = browser.new_context(viewport={'width': width, 'height': height})
                 page = context.new_page()
@@ -412,15 +488,26 @@ def main() -> int:
                     results.append({'viewport': f'{width}x{height}', 'product_cards': 0, 'console_errors': [str(exc)], 'failed_requests': [], 'failures': [{'type':'verifier-exception', 'selector':'page', 'numbers':str(exc)}], 'exercise_error':'', 'screenshot':''})
                 page.close()
                 context.close()
-        for width, height in INVENTORY_VIEWPORTS:
-            context = browser.new_context(viewport={'width': width, 'height': height})
-            page = context.new_page()
-            try:
-                inventory_results.append(verify_inventory_viewport(page, width, height))
-            except Exception as exc:
-                inventory_results.append({'viewport': f'{width}x{height}', 'table_visible': False, 'rows': 0, 'cards': 0, 'console_errors': [str(exc)], 'failed_requests': [], 'failures': [{'type':'verifier-exception', 'selector':'page', 'numbers':str(exc)}], 'screenshot':''})
-            page.close()
-            context.close()
+        if not args.debt_only:
+            for width, height in INVENTORY_VIEWPORTS:
+                context = browser.new_context(viewport={'width': width, 'height': height})
+                page = context.new_page()
+                try:
+                    inventory_results.append(verify_inventory_viewport(page, width, height))
+                except Exception as exc:
+                    inventory_results.append({'viewport': f'{width}x{height}', 'table_visible': False, 'rows': 0, 'cards': 0, 'console_errors': [str(exc)], 'failed_requests': [], 'failures': [{'type':'verifier-exception', 'selector':'page', 'numbers':str(exc)}], 'screenshot':''})
+                page.close()
+                context.close()
+        if args.debt_only or not args.inventory_only:
+            for width, height in DEBT_VIEWPORTS:
+                context = browser.new_context(viewport={'width': width, 'height': height})
+                page = context.new_page()
+                try:
+                    debt_results.append(verify_debt_viewport(page, width, height))
+                except Exception as exc:
+                    debt_results.append({'viewport': f'{width}x{height}', 'rows': 0, 'cards': 0, 'has_empty': False, 'console_errors': [str(exc)], 'failed_requests': [], 'failures': [{'type':'verifier-exception', 'selector':'page', 'numbers':str(exc)}], 'screenshot':''})
+                page.close()
+                context.close()
         browser.close()
     failed = False
     for result in results:
@@ -442,6 +529,15 @@ def main() -> int:
             print(f"FAIL | inventory {result['viewport']} | console | page | {error}")
         for response in result['failed_requests']:
             print(f"FAIL | inventory {result['viewport']} | http | page | {response}")
+        failed |= bool(result['failures'] or result['console_errors'] or result['failed_requests'])
+    for result in debt_results:
+        print(f"\n[customer-debts {result['viewport']}] rows={result['rows']} cards={result['cards']} empty={result['has_empty']} screenshot={result['screenshot']}")
+        for failure in result['failures']:
+            print(f"FAIL | customer-debts {result['viewport']} | {failure['type']} | {failure['selector']} | {failure['numbers']}")
+        for error in result['console_errors']:
+            print(f"FAIL | customer-debts {result['viewport']} | console | page | {error}")
+        for response in result['failed_requests']:
+            print(f"FAIL | customer-debts {result['viewport']} | http | page | {response}")
         failed |= bool(result['failures'] or result['console_errors'] or result['failed_requests'])
     return 1 if failed else 0
 

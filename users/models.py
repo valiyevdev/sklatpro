@@ -173,8 +173,15 @@ class User(AbstractUser):
         self.is_active = True
         self.save()
     
+    def save(self, *args, **kwargs):
+        if self.is_superuser:
+            self.role = 'SUPER_ADMIN'
+            if not self.is_staff:
+                self.is_staff = True
+        super().save(*args, **kwargs)
+
     def is_super_admin(self):
-        return self.role == 'SUPER_ADMIN'
+        return self.is_superuser or self.role == 'SUPER_ADMIN'
     
     def is_company_admin(self):
         return self.role == 'COMPANY_ADMIN'
