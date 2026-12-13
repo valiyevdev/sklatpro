@@ -1,81 +1,737 @@
 {% extends 'base.html' %}
 {% load i18n_tags %}
 
-{% block title %}{% t "fin_income" %} — SKLAT PRO{% endblock %}
+{% block title %}{% t "fin_income" %} - SKLAT PRO{% endblock %}
 
 {% block content %}
-<div class="page-header">
+<div class="page-header income-page-header">
     <div class="page-header-content">
         <h1 class="page-title">{% t "fin_income" %}</h1>
+        <p class="page-subtitle income-page-subtitle">{% t "fin_income_page_subtitle" %}</p>
+    </div>
+    <div class="page-actions income-page-actions">
+        <button type="button" class="btn-pro btn-pro-primary income-action-btn income-action-btn-primary" id="incomeAddBtn" data-modal-open="incomeCreateModal">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            <span>{% t "fin_create_income" %}</span>
+        </button>
+        <a href="{% url 'finance:income_category_list' %}" class="btn-pro btn-pro-ghost income-action-btn">
+            <i class="bi bi-tags" aria-hidden="true"></i>
+            <span>{% t "fin_income_categories" %}</span>
+        </a>
     </div>
 </div>
 
-<div class="grid grid-3 mb-6">
-    <div class="stat-card">
+<div class="income-summary-grid mb-6">
+    <div class="stat-card income-summary-card">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "fin_total_income" %}</div>
-            <div class="stat-card-value" style="color:var(--success-600)">${{ total_income|floatformat:0 }}</div>
+            <div class="stat-card-value income-summary-value {% if total_income == 0 %}is-zero{% endif %}">{{ total_income|uzs }}</div>
+            <div class="income-summary-meta">{% t "fin_income_all_time" %}</div>
         </div>
-        <div class="stat-card-icon success"><i class="bi bi-arrow-down-circle"></i></div>
+        <div class="stat-card-icon success" aria-hidden="true"><i class="bi bi-graph-up-arrow"></i></div>
+    </div>
+    <div class="stat-card income-summary-card">
+        <div class="stat-card-content">
+            <div class="stat-card-label">{% t "fin_income_current_month" %}</div>
+            <div class="stat-card-value income-summary-value {% if current_month_income == 0 %}is-zero{% endif %}">{{ current_month_income|uzs }}</div>
+            <div class="income-summary-meta">{% t "fin_income_this_month_meta" %}</div>
+        </div>
+        <div class="stat-card-icon primary" aria-hidden="true"><i class="bi bi-calendar3"></i></div>
+    </div>
+    <div class="stat-card income-summary-card">
+        <div class="stat-card-content">
+            <div class="stat-card-label">{% t "fin_income_count" %}</div>
+            <div class="stat-card-value income-summary-value income-summary-count {% if income_count == 0 %}is-zero{% endif %}">{{ income_count }}</div>
+            <div class="income-summary-meta">{% t "fin_income_entries_meta" %}</div>
+        </div>
+        <div class="stat-card-icon warning" aria-hidden="true"><i class="bi bi-receipt"></i></div>
     </div>
 </div>
 
-<div class="d-flex gap-3 mb-6">
-    <a href="{% url 'finance:income_create' %}" class="btn-pro btn-pro-primary"><i class="bi bi-plus-lg"></i> {% t "fin_create_income" %}</a>
-    <a href="{% url 'finance:income_category_list' %}" class="btn-pro btn-pro-ghost"><i class="bi bi-tags"></i> {% t "fin_income_categories" %}</a>
-</div>
+<div class="income-table-shell min-w-0">
+    <div class="card-pro income-table-card min-w-0">
+        {% if page_obj.object_list %}
+        <div class="income-table-wrap min-w-0" role="region" aria-label="{% t 'fin_income' %}" tabindex="0">
+            <table class="table-pro income-table">
+                <thead>
+                    <tr>
+                        <th>{% t "date" %}</th>
+                        <th>{% t "amount" %}</th>
+                        <th>{% t "fin_account" %}</th>
+                        <th>{% t "fin_category" %}</th>
+                        <th>{% t "description" %}</th>
+                        <th>{% t "fin_method" %}</th>
+                        <th>{% t "fin_reference" %}</th>
+                        <th class="income-col-actions">{% t "actions" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for txn in page_obj %}
+                    <tr>
+                        <td>{{ txn.date|date:"d.m.Y" }}</td>
+                        <td class="fw-600 income-amount">{{ txn.amount|uzs }}</td>
+                        <td>{{ txn.account|default:"-" }}</td>
+                        <td>{{ txn.category|default:"-" }}</td>
+                        <td class="text-pro-sm income-desc">{{ txn.description|truncatechars:40|default:"-" }}</td>
+                        <td>{{ txn.get_payment_method_display|default:"-" }}</td>
+                        <td>{{ txn.reference_number|default:"-" }}</td>
+                        <td class="income-actions-cell">
+                            <div class="income-row-actions">
+                                <button type="button"
+                                    class="btn-pro btn-pro-ghost income-icon-btn income-edit-btn"
+                                    data-income-edit
+                                    data-id="{{ txn.id }}"
+                                    data-date="{{ txn.date|date:'d/m/Y' }}"
+                                    data-amount="{{ txn.amount|floatformat:0 }}"
+                                    data-account="{{ txn.account_id|default:'' }}"
+                                    data-category-name="{{ txn.category|default:''|escape }}"
+                                    data-payment-method="{{ txn.payment_method|default:'' }}"
+                                    data-description="{{ txn.description|default:''|escape }}"
+                                    data-update-url="{% url 'finance:income_update' txn.pk %}"
+                                    aria-label="{% t 'edit' %}">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                </button>
+                                <button type="button"
+                                    class="btn-pro btn-pro-ghost income-icon-btn income-icon-btn-danger income-delete-btn"
+                                    data-income-delete
+                                    data-id="{{ txn.id }}"
+                                    data-label="{{ txn.date|date:'d.m.Y' }} - {{ txn.amount|uzs }}"
+                                    data-delete-url="{% url 'finance:income_delete' txn.pk %}"
+                                    aria-label="{% t 'delete' %}">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="income-empty-wrap">
+            <div class="empty-state income-empty-state" role="status" aria-live="polite">
+                <div class="empty-state-icon"><i class="bi bi-inbox" aria-hidden="true"></i></div>
+                <div class="empty-state-desc">{% t "fin_income_empty_hint" %}</div>
+            </div>
+        </div>
+        {% endif %}
 
-<div class="card-pro">
-    <div style="overflow-x:auto">
-        <table class="table-pro">
-            <thead>
-                <tr>
-                    <th>{% t "date" %}</th>
-                    <th>{% t "amount" %}</th>
-                    <th>{% t "fin_account" %}</th>
-                    <th>{% t "fin_category" %}</th>
-                    <th>{% t "description" %}</th>
-                    <th>{% t "fin_method" %}</th>
-                    <th>{% t "fin_reference" %}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for txn in page_obj %}
-                <tr>
-                    <td>{{ txn.date|date:"d.m.Y" }}</td>
-                    <td class="fw-600" style="color:var(--success-600)">${{ txn.amount|floatformat:2 }}</td>
-                    <td>{{ txn.account|default:"-" }}</td>
-                    <td>{{ txn.category|default:"-" }}</td>
-                    <td class="text-pro-sm">{{ txn.description|truncatechars:40|default:"-" }}</td>
-                    <td>{{ txn.get_payment_method_display|default:"-" }}</td>
-                    <td>{{ txn.reference_number|default:"-" }}</td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="7">
-                        <div class="empty-state" style="padding:var(--sp-6)">
-                            <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
-                            <div class="empty-state-desc">{% t "fin_no_income" %}</div>
-                        </div>
-                    </td>
-                </tr>
+        {% if page_obj.has_other_pages %}
+        <div class="card-pro-body d-flex justify-between align-center income-pagination">
+            <span class="text-pro-sm text-pro-muted">{% t "page" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            <div class="pagination-pro">
+                {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}" aria-label="{% t 'previous' %}"><i class="bi bi-chevron-left"></i></a>{% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}<span class="active">{{ num }}</span>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}<a href="?page={{ num }}">{{ num }}</a>{% endif %}
                 {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
-    {% if page_obj.has_other_pages %}
-    <div class="card-pro-body d-flex justify-between align-center" style="border-top:1px solid var(--gray-200)">
-        <span class="text-pro-sm text-pro-muted">{% t "page" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-        <div class="pagination-pro">
-            {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}"><i class="bi bi-chevron-left"></i></a>{% endif %}
-            {% for num in page_obj.paginator.page_range %}
-                {% if page_obj.number == num %}<span class="active">{{ num }}</span>
-                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}<a href="?page={{ num }}">{{ num }}</a>{% endif %}
-            {% endfor %}
-            {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}"><i class="bi bi-chevron-right"></i></a>{% endif %}
+                {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}" aria-label="{% t 'next' %}"><i class="bi bi-chevron-right"></i></a>{% endif %}
+            </div>
         </div>
+        {% endif %}
     </div>
-    {% endif %}
 </div>
+
+<style>
+.income-page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    margin-bottom: var(--sp-5);
+    flex-wrap: wrap;
+}
+.income-page-header .page-header-content {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+.income-page-header .page-title {
+    margin: 0;
+    font-size: clamp(1.75rem, 2.8vw, 2.25rem);
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+}
+.income-page-subtitle {
+    margin: var(--sp-1) 0 0;
+    color: var(--text-secondary);
+    max-width: 680px;
+    font-size: var(--text-base);
+}
+.income-page-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+.income-action-btn {
+    min-height: 44px;
+    padding: 10px var(--sp-4);
+    border: 1px solid var(--border-default);
+    box-shadow: var(--shadow-xs);
+    border-radius: var(--radius-md);
+    font-weight: 500;
+}
+.income-action-btn-primary {
+    box-shadow: var(--shadow-sm);
+}
+.income-action-btn.btn-pro-ghost {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+}
+.income-action-btn.btn-pro-ghost:hover {
+    background: var(--bg-surface-hover);
+    border-color: var(--primary-300);
+    color: var(--primary-600);
+}
+.income-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: var(--sp-4);
+    min-width: 0;
+}
+@media (min-width: 640px) {
+    .income-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+    .income-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.income-summary-card {
+    min-width: 0;
+    gap: var(--sp-4);
+    border: 1px solid var(--border-default);
+    box-shadow: var(--shadow-sm);
+    background: var(--bg-surface);
+    align-items: center;
+}
+.income-summary-card .stat-card-content {
+    min-width: 0;
+    flex: 1;
+    padding-right: var(--sp-2);
+}
+.income-summary-card .stat-card-icon {
+    align-self: center;
+    flex-shrink: 0;
+    margin-left: auto;
+}
+.income-summary-value {
+    color: var(--success-600);
+    line-height: 1.25;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    letter-spacing: -0.01em;
+    overflow-wrap: normal;
+    min-width: 0;
+    font-size: clamp(1.0625rem, 1.4vw, 1.3125rem);
+    font-weight: 600;
+}
+.income-summary-count {
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+}
+.income-summary-value.is-zero {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+.income-summary-count.is-zero {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+.income-summary-meta {
+    margin-top: var(--sp-2);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+.income-table-shell,
+.income-table-card {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+}
+.income-table-card {
+    border: 1px solid var(--border-default);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    background: var(--bg-surface);
+}
+.income-table-wrap {
+    display: block;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+.income-table {
+    width: 100%;
+    min-width: 860px;
+}
+.income-table th,
+.income-table td {
+    vertical-align: middle;
+    white-space: nowrap;
+}
+.income-col-actions,
+.income-actions-cell {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right;
+}
+.income-row-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--sp-2);
+}
+.income-icon-btn {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--border-default);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    box-shadow: var(--shadow-xs);
+}
+.income-icon-btn:hover {
+    background: var(--bg-surface-hover);
+    color: var(--primary-600);
+    border-color: var(--primary-300);
+}
+.income-icon-btn-danger:hover {
+    color: var(--danger-600);
+    border-color: rgba(239,68,68,0.35);
+    background: rgba(239,68,68,0.06);
+}
+.income-modal__dialog--sm { max-width: 480px; }
+.btn-pro-danger {
+    background: var(--danger-600);
+    color: #fff;
+    border: 1px solid var(--danger-600);
+}
+.btn-pro-danger:hover { background: var(--danger-700, #b91c1c); }
+.income-table .income-desc {
+    white-space: normal;
+    min-width: 180px;
+}
+.income-amount {
+    color: var(--success-600);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.income-empty-wrap {
+    width: 100%;
+    min-width: 0;
+    padding: var(--sp-6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.income-empty-state {
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
+    padding: var(--sp-8) var(--sp-4);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+.income-empty-state .empty-state-icon { margin-left: auto; margin-right: auto; }
+.income-empty-state .empty-state-desc { width: 100%; text-align: center; }
+.income-pagination {
+    gap: var(--sp-3);
+    flex-wrap: wrap;
+    border-top: 1px solid var(--border-subtle);
+}
+@media (max-width: 768px) {
+    .income-page-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--sp-3);
+        margin-bottom: var(--sp-4);
+        padding-bottom: 0;
+    }
+    .income-page-header .page-header-content {
+        flex: 0 0 auto;
+    }
+    .income-page-actions {
+        width: 100%;
+        margin-left: 0;
+        justify-content: flex-start;
+        gap: var(--sp-2);
+    }
+    .income-page-actions .income-action-btn {
+        flex: 1 1 220px;
+        justify-content: center;
+    }
+}
+/* Modal */
+.income-modal { position: fixed; inset: 0; z-index: 1200; display: none; }
+.income-modal.is-open { display: flex; align-items: center; justify-content: center; padding: var(--sp-4); }
+.income-modal__backdrop {
+    position: absolute; inset: 0;
+    background: rgba(2, 6, 23, 0.58);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+.income-modal__dialog {
+    position: relative;
+    width: min(720px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xl);
+    padding: var(--sp-6);
+}
+.income-modal__header {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3);
+    margin-bottom: var(--sp-5); padding-bottom: var(--sp-4); border-bottom: 1px solid var(--border-subtle);
+}
+.income-modal__title-wrap { min-width: 0; }
+.income-modal__title {
+    margin: 0; font-size: var(--text-xl); font-weight: 700; line-height: 1.2; color: var(--text-primary);
+}
+.income-modal__subtitle { margin: var(--sp-1) 0 0; font-size: var(--text-sm); color: var(--text-secondary); }
+.income-modal__close {
+    width: 40px; min-width: 40px; height: 40px; padding: 0;
+    border: 1px solid var(--border-default); background: var(--bg-surface);
+    color: var(--text-secondary); box-shadow: var(--shadow-xs); flex-shrink: 0;
+}
+.income-modal__close:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+.income-modal__form .input-pro-group { margin-bottom: var(--sp-4); }
+.income-modal__form .input-pro-label {
+    display: block; margin-bottom: var(--sp-2); color: var(--text-primary); font-size: var(--text-sm); font-weight: 500;
+}
+.income-modal__form .input-pro,
+.income-modal__form select.input-pro,
+.income-modal__form textarea.input-pro {
+    width: 100%; min-height: 44px; border: 1px solid var(--border-input); border-radius: var(--radius-md);
+    background: var(--bg-surface); color: var(--text-primary); box-shadow: none;
+}
+.income-modal__form .input-pro::placeholder { color: var(--text-muted); }
+.income-modal__form .input-pro:hover { border-color: var(--gray-400); }
+.income-modal__form .input-pro:focus { border-color: var(--border-focus); box-shadow: var(--shadow-focus); outline: none; }
+.income-modal__form textarea.input-pro { min-height: 110px; resize: vertical; }
+.income-field-hint { margin-top: var(--sp-1); font-size: var(--text-xs); color: var(--text-muted); }
+.income-modal__actions {
+    display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-3);
+    margin-top: var(--sp-5); padding-top: var(--sp-4); border-top: 1px solid var(--border-subtle);
+}
+@media (max-width: 768px) {
+    .income-modal__grid { grid-template-columns: 1fr; }
+    .income-modal__dialog { padding: var(--sp-5); }
+}
+@media (max-width: 480px) {
+    .income-page-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .income-page-actions .income-action-btn {
+        width: 100%;
+        flex: none;
+    }
+    .income-summary-value {
+        font-size: 1.0625rem;
+        line-height: 1.3;
+        white-space: normal;
+    }
+    .income-empty-wrap {
+        padding: var(--sp-5) var(--sp-3);
+    }
+    .income-modal.is-open { padding: var(--sp-2); align-items: flex-end; }
+    .income-modal__dialog {
+        width: 100%; max-height: calc(100vh - 16px); padding: var(--sp-4);
+        border-radius: var(--radius-lg);
+    }
+    .income-modal__actions { flex-direction: column-reverse; align-items: stretch; }
+    .income-modal__actions .income-action-btn { width: 100%; justify-content: center; }
+}
+</style>
+
+<div class="income-modal" id="incomeCreateModal" aria-hidden="true">
+    <div class="income-modal__backdrop" data-modal-close></div>
+    <div class="income-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="incomeCreateModalTitle">
+        <div class="income-modal__header">
+            <div class="income-modal__title-wrap">
+                <h2 class="income-modal__title" id="incomeCreateModalTitle">{% t "fin_new_income" %}</h2>
+                <p class="income-modal__subtitle">{% t "fin_income_modal_subtitle" %}</p>
+            </div>
+            <button type="button" class="btn-pro btn-pro-ghost income-modal__close" data-modal-close aria-label="{% t 'close' %}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+        <form method="post" action="{% url 'finance:income_create' %}" class="income-modal__form" id="incomeCreateForm" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="income_id" id="income-edit-id" value="">
+            <div class="grid grid-2 gap-4 income-modal__grid">
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="modal-income-date">{% t "date" %} *</label>
+                    <input class="form-control input-pro" id="modal-income-date" type="text" name="date" required
+                           placeholder="{% t 'fin_income_date_placeholder' %}" inputmode="numeric" autocomplete="off"
+                           value="{{ today|date:'d/m/Y' }}">
+                    <div class="income-field-hint">{% t "fin_date_format_hint" %}</div>
+                </div>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="modal-income-amount">{% t "amount" %} *</label>
+                    <input class="form-control input-pro" id="modal-income-amount" type="text" name="amount" required
+                           placeholder="0 so'm" inputmode="numeric" autocomplete="off">
+                </div>
+            </div>
+            <div class="grid grid-2 gap-4 income-modal__grid">
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="modal-income-account">{% t "fin_account" %}</label>
+                    <select class="form-control input-pro" id="modal-income-account" name="account">
+                        <option value="">{% t "fin_select_account" %}</option>
+                        {% for acc in accounts %}
+                        <option value="{{ acc.pk }}">{{ acc.name }} ({{ acc.get_account_type_display }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="modal-income-category">{% t "fin_category" %}</label>
+                    <select class="form-control input-pro" id="modal-income-category" name="category">
+                        <option value="">{% t "fin_select_category" %}</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.pk }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="input-pro-group">
+                <label class="input-pro-label" for="modal-income-method">{% t "fin_method" %}</label>
+                <select class="form-control input-pro" id="modal-income-method" name="payment_method">
+                    <option value="">{% t "fin_select_method" %}</option>
+                    <option value="cash">{% t "fin_method_cash" %}</option>
+                    <option value="card">{% t "fin_method_card" %}</option>
+                    <option value="transfer">{% t "fin_method_transfer" %}</option>
+                    <option value="terminal">{% t "fin_method_terminal" %}</option>
+                    <option value="other">{% t "fin_method_other" %}</option>
+                </select>
+            </div>
+            <div class="input-pro-group">
+                <label class="input-pro-label" for="modal-income-description">{% t "description" %}</label>
+                <textarea class="form-control input-pro" id="modal-income-description" name="description" rows="3" placeholder="{% t 'fin_transaction_note_placeholder' %}"></textarea>
+            </div>
+            <div class="income-modal__actions">
+                <button type="button" class="btn-pro btn-pro-secondary income-action-btn" data-modal-close>
+                    <i class="bi bi-x-circle" aria-hidden="true"></i>
+                    <span>{% t "cancel" %}</span>
+                </button>
+                <button type="submit" class="btn-pro btn-pro-primary income-action-btn income-action-btn-primary">
+                    <i class="bi bi-check-circle" aria-hidden="true"></i>
+                    <span>{% t "fin_create_income" %}</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="income-modal" id="incomeDeleteModal" aria-hidden="true">
+    <div class="income-modal__backdrop" data-delete-close></div>
+    <div class="income-modal__dialog income-modal__dialog--sm" role="dialog" aria-modal="true" aria-labelledby="incomeDeleteModalTitle">
+        <div class="income-modal__header">
+            <div class="income-modal__title-wrap">
+                <h2 class="income-modal__title" id="incomeDeleteModalTitle">{% t "fin_income_delete_title" %}</h2>
+                <p class="income-modal__subtitle" id="incomeDeleteModalText">{% t "fin_income_delete_subtitle" %}</p>
+            </div>
+            <button type="button" class="btn-pro btn-pro-ghost income-modal__close" data-delete-close aria-label="{% t 'close' %}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+        <form method="post" action="#" id="incomeDeleteForm">
+            {% csrf_token %}
+            <div class="income-modal__actions">
+                <button type="button" class="btn-pro btn-pro-secondary income-action-btn" data-delete-close>
+                    <span>{% t "cancel" %}</span>
+                </button>
+                <button type="submit" class="btn-pro btn-pro-danger income-action-btn">
+                    <i class="bi bi-trash" aria-hidden="true"></i>
+                    <span>{% t "delete" %}</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+(function () {
+    var modal = document.getElementById('incomeCreateModal');
+    var openBtn = document.getElementById('incomeAddBtn');
+    if (!modal || !openBtn) return;
+    var closeTargets = modal.querySelectorAll('[data-modal-close]');
+    var amountInput = document.getElementById('modal-income-amount');
+    var dateInput = document.getElementById('modal-income-date');
+    var form = document.getElementById('incomeCreateForm');
+    var titleEl = document.getElementById('incomeCreateModalTitle');
+    var submitLabel = form ? form.querySelector('button[type="submit"] span') : null;
+    var accountSelect = document.getElementById('modal-income-account');
+    var categorySelect = document.getElementById('modal-income-category');
+    var methodSelect = document.getElementById('modal-income-method');
+    var descInput = document.getElementById('modal-income-description');
+    var createAction = "{% url 'finance:income_create' %}";
+    var defaultDate = "{{ today|date:'d/m/Y' }}";
+
+    function formatAmount(raw) {
+        var digits = String(raw || '').replace(/[^\d]/g, '');
+        if (!digits) return '';
+        var parts = [];
+        while (digits.length > 3) {
+            parts.unshift(digits.slice(-3));
+            digits = digits.slice(0, -3);
+        }
+        parts.unshift(digits);
+        return parts.join(' ') + " so'm";
+    }
+    function normalizeAmount(value) {
+        return String(value || '').replace(/[^\d]/g, '');
+    }
+    function formatAmountForInput(raw) {
+        var digits = normalizeAmount(raw);
+        if (!digits) return '';
+        return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    }
+
+    function openModal() {
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        window.requestAnimationFrame(function () {
+            if (dateInput) dateInput.focus({ preventScroll: true });
+        });
+    }
+    function closeModal() {
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        openBtn.focus({ preventScroll: true });
+    }
+
+    function setCreateMode() {
+        if (form) form.action = createAction;
+        if (titleEl) titleEl.textContent = "{% t 'fin_new_income' %}";
+        if (submitLabel) submitLabel.textContent = "{% t 'fin_create_income' %}";
+        if (dateInput) dateInput.value = defaultDate;
+        if (amountInput) amountInput.value = '';
+        if (accountSelect) accountSelect.value = '';
+        if (categorySelect) categorySelect.value = '';
+        if (methodSelect) methodSelect.value = '';
+        if (descInput) descInput.value = '';
+    }
+
+    function selectCategoryByName(name) {
+        if (!categorySelect) return;
+        var target = String(name || '').trim().toLowerCase();
+        categorySelect.value = '';
+        if (!target) return;
+        for (var i = 0; i < categorySelect.options.length; i++) {
+            var opt = categorySelect.options[i];
+            if (String(opt.text || '').trim().toLowerCase() === target) {
+                categorySelect.value = opt.value;
+                return;
+            }
+        }
+    }
+
+    function setEditMode(btn) {
+        if (form) form.action = btn.getAttribute('data-update-url') || createAction;
+        if (titleEl) titleEl.textContent = "{% t 'fin_income_edit_title' %}";
+        if (submitLabel) submitLabel.textContent = "{% t 'save' %}";
+        if (dateInput) dateInput.value = btn.getAttribute('data-date') || defaultDate;
+        if (amountInput) amountInput.value = formatAmount(btn.getAttribute('data-amount') || '');
+        if (accountSelect) accountSelect.value = btn.getAttribute('data-account') || '';
+        selectCategoryByName(btn.getAttribute('data-category-name') || '');
+        if (methodSelect) methodSelect.value = btn.getAttribute('data-payment-method') || '';
+        if (descInput) descInput.value = btn.getAttribute('data-description') || '';
+    }
+
+    openBtn.addEventListener('click', function () {
+        setCreateMode();
+        openModal();
+    });
+    closeTargets.forEach(function (el) { el.addEventListener('click', closeModal); });
+    modal.addEventListener('click', function (e) {
+        if (e.target && e.target.matches('.income-modal__backdrop')) closeModal();
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
+    });
+
+    document.addEventListener('click', function (e) {
+        var editBtn = e.target.closest('[data-income-edit]');
+        if (editBtn) {
+            setEditMode(editBtn);
+            openModal();
+            return;
+        }
+        var delBtn = e.target.closest('[data-income-delete]');
+        if (delBtn) {
+            openDeleteModal(delBtn);
+        }
+    });
+
+    if (amountInput) {
+        amountInput.addEventListener('focus', function () {
+            if (!amountInput.value) return;
+            amountInput.value = formatAmountForInput(amountInput.value);
+        });
+        amountInput.addEventListener('input', function () {
+            var digits = normalizeAmount(amountInput.value);
+            amountInput.value = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+        });
+        amountInput.addEventListener('blur', function () {
+            amountInput.value = formatAmount(amountInput.value);
+        });
+    }
+
+    if (form) {
+        form.addEventListener('submit', function () {
+            if (amountInput) amountInput.value = normalizeAmount(amountInput.value);
+        });
+    }
+
+    var deleteModal = document.getElementById('incomeDeleteModal');
+    var deleteForm = document.getElementById('incomeDeleteForm');
+    var deleteText = document.getElementById('incomeDeleteModalText');
+    var deleteCloseTargets = deleteModal ? deleteModal.querySelectorAll('[data-delete-close]') : [];
+
+    function openDeleteModal(btn) {
+        if (!deleteModal || !deleteForm) return;
+        deleteForm.action = btn.getAttribute('data-delete-url') || '#';
+        if (deleteText) {
+            var label = btn.getAttribute('data-label') || '';
+            var suffix = "{% t 'fin_income_delete_suffix' %}";
+            var fallback = "{% t 'fin_income_delete_confirm' %}";
+            deleteText.textContent = label ? ('"' + label + '"' + suffix) : fallback;
+        }
+        deleteModal.classList.add('is-open');
+        deleteModal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeDeleteModal() {
+        if (!deleteModal) return;
+        deleteModal.classList.remove('is-open');
+        deleteModal.setAttribute('aria-hidden', 'true');
+        if (!modal.classList.contains('is-open')) document.body.style.overflow = '';
+    }
+    deleteCloseTargets.forEach(function (el) { el.addEventListener('click', closeDeleteModal); });
+    if (deleteModal) {
+        deleteModal.addEventListener('click', function (e) {
+            if (e.target && e.target.matches('.income-modal__backdrop')) closeDeleteModal();
+        });
+    }
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && deleteModal && deleteModal.classList.contains('is-open')) closeDeleteModal();
+    });
+})();
+</script>
 {% endblock %}

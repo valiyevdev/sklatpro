@@ -224,24 +224,25 @@
 {% endblock %}
 
 {% block content %}
+{% t "fin_supplier_form_subtitle" as supplier_form_subtitle %}
 <div class="cdf-page">
   <div class="cdf-shell">
     <div class="cdf-head">
       <div class="cdf-head-left">
         <div style="min-width:0;">
-          <div class="cdf-eyebrow">Moliya</div>
+          <div class="cdf-eyebrow">{% t "finance_section" %}</div>
           <div class="cdf-title-row">
-            <a href="{{ cancel_url|default:'/finance/supplier-debts/' }}" class="cdf-back" aria-label="Taminotchi qarzlariga qaytish" title="Taminotchi qarzlariga qaytish" data-spa-ignore>
+            <a href="{{ cancel_url|default:'/finance/supplier-debts/' }}" class="cdf-back" aria-label="{% t 'fin_supplier_back' %}" title="{% t 'fin_supplier_back' %}" data-spa-ignore>
               <i class="bi bi-arrow-left"></i>
             </a>
             <h1 class="cdf-title">{{ title }}</h1>
           </div>
-          <p class="cdf-sub">{{ subtitle|default:"Taminotchidan olingan mahsulot yoki xizmat uchun qarzni yozib qoldiring. To'lov keyin alohida qayd etiladi." }}</p>
+          <p class="cdf-sub">{{ subtitle|default:supplier_form_subtitle }}</p>
         </div>
       </div>
       <div class="cdf-head-meta">
-        <span class="cdf-badge"><i class="bi bi-shield-check"></i> Xavfsiz saqlanadi</span>
-        <span class="cdf-badge"><i class="bi bi-calculator"></i> Avto format</span>
+        <span class="cdf-badge"><i class="bi bi-shield-check"></i> {% t "safe_saved" %}</span>
+        <span class="cdf-badge"><i class="bi bi-calculator"></i> {% t "auto_format" %}</span>
       </div>
     </div>
 
@@ -261,20 +262,20 @@
           <div class="cdf-section-head">
             <span class="cdf-step" aria-hidden="true">1</span>
             <div>
-              <h2 class="cdf-section-title" id="sdf-sec-1">Taminotchi ma'lumotlari</h2>
-              <p class="cdf-section-sub">Qarz qaysi taminotchiga tegishli ekanini kiriting.</p>
+              <h2 class="cdf-section-title" id="sdf-sec-1">{% t "fin_supplier_section_info" %}</h2>
+              <p class="cdf-section-sub">{% t "fin_supplier_section_info_sub" %}</p>
             </div>
           </div>
           <div class="cdf-grid">
             <div class="cdf-field">
-              <label class="cdf-label" for="{{ form.supplier_name.id_for_label }}">Taminotchi nomi <span class="req">*</span></label>
+              <label class="cdf-label" for="{{ form.supplier_name.id_for_label }}">{% t "fin_supplier_name_label" %} <span class="req">*</span></label>
               {{ form.supplier_name }}
               {% if form.supplier_name.errors %}<div class="cdf-error">{{ form.supplier_name.errors|striptags }}</div>{% endif %}
             </div>
             <div class="cdf-field">
-              <label class="cdf-label" for="{{ form.phone_number.id_for_label }}">Telefon raqami</label>
+              <label class="cdf-label" for="{{ form.phone_number.id_for_label }}">{% t "fin_supplier_phone" %}</label>
               {{ form.phone_number }}
-              <div class="cdf-hint">Masalan: +998 90 123 45 67</div>
+              <div class="cdf-hint">{% t "fin_supplier_phone_hint" %}</div>
               {% if form.phone_number.errors %}<div class="cdf-error">{{ form.phone_number.errors|striptags }}</div>{% endif %}
             </div>
           </div>
@@ -284,24 +285,24 @@
           <div class="cdf-section-head">
             <span class="cdf-step" aria-hidden="true">2</span>
             <div>
-              <h2 class="cdf-section-title" id="sdf-sec-2">Qarz va olingan mahsulot / xizmat</h2>
-              <p class="cdf-section-sub">Taminotchidan nima olinganini va qancha qarz bo'lganini yozing.</p>
+              <h2 class="cdf-section-title" id="sdf-sec-2">{% t "fin_supplier_section_debt" %}</h2>
+              <p class="cdf-section-sub">{% t "fin_supplier_section_debt_sub" %}</p>
             </div>
           </div>
           <div class="cdf-grid">
             <div class="cdf-field">
-              <label class="cdf-label" for="{{ form.amount_owed.id_for_label }}">Qarz miqdori <span class="req">*</span></label>
+              <label class="cdf-label" for="{{ form.amount_owed.id_for_label }}">{% t "fin_supplier_debt_amount" %} <span class="req">*</span></label>
               <div class="cdf-input-wrap">
                 {{ form.amount_owed }}
-                <span class="cdf-suffix">so'm</span>
+                <span class="cdf-suffix">{% t "currency" %}</span>
               </div>
-              <div class="cdf-hint">Miqdor avtomatik formatlanadi. Masalan: 1 500 000</div>
+              <div class="cdf-hint">{% t "fin_supplier_amount_hint" %}</div>
               {% if form.amount_owed.errors %}<div class="cdf-error">{{ form.amount_owed.errors|striptags }}</div>{% endif %}
             </div>
             <div class="cdf-field">
-              <label class="cdf-label" for="{{ form.item_description.id_for_label }}">Olingan mahsulot / xizmat <span class="req">*</span></label>
+              <label class="cdf-label" for="{{ form.item_description.id_for_label }}">{% t "fin_supplier_item" %} <span class="req">*</span></label>
               {{ form.item_description }}
-              <div class="cdf-hint">Masalan: 10 ta un qop, yetkazib berish xizmati</div>
+              <div class="cdf-hint">{% t "fin_supplier_item_hint" %}</div>
               {% if form.item_description.errors %}<div class="cdf-error">{{ form.item_description.errors|striptags }}</div>{% endif %}
             </div>
           </div>
@@ -311,51 +312,51 @@
           <div class="cdf-section-head">
             <span class="cdf-step" aria-hidden="true">3</span>
             <div>
-              <h2 class="cdf-section-title" id="sdf-sec-3">Sanalar va eslatma</h2>
-              <p class="cdf-section-sub">Qarz sanasi, to'lov muddati va qo'shimcha izohni kiriting.</p>
+              <h2 class="cdf-section-title" id="sdf-sec-3">{% t "fin_supplier_section_dates" %}</h2>
+              <p class="cdf-section-sub">{% t "fin_supplier_section_dates_sub" %}</p>
             </div>
           </div>
           <div class="cdf-grid">
             <div class="cdf-field">
-              <label class="cdf-label" for="{{ form.debt_date.id_for_label }}">Qarz olingan sana</label>
+              <label class="cdf-label" for="{{ form.debt_date.id_for_label }}">{% t "fin_supplier_debt_date" %}</label>
               <div class="cdf-input-wrap cdf-date-wrap">
                 {{ form.debt_date }}
-                <button type="button" class="cdf-date-btn" data-date-btn="{{ form.debt_date.id_for_label }}" aria-label="Kalendarni ochish" title="Kalendarni ochish">
+                <button type="button" class="cdf-date-btn" data-date-btn="{{ form.debt_date.id_for_label }}" aria-label="{% t 'fin_open_calendar' %}" title="{% t 'fin_open_calendar' %}">
                   <i class="bi bi-calendar3" aria-hidden="true"></i>
                 </button>
                 <input type="date" class="cdf-date-native" data-date-native="{{ form.debt_date.id_for_label }}" tabindex="-1" aria-hidden="true">
               </div>
-              <div class="cdf-hint">Format: kk/oo/yyyy</div>
+              <div class="cdf-hint">{% t "fin_date_format_hint" %}</div>
               {% if form.debt_date.errors %}<div class="cdf-error">{{ form.debt_date.errors|striptags }}</div>{% endif %}
             </div>
             <div class="cdf-field">
-              <label class="cdf-label" for="{{ form.due_date.id_for_label }}">To'lov muddati <span class="req">*</span></label>
+              <label class="cdf-label" for="{{ form.due_date.id_for_label }}">{% t "fin_supplier_due_date" %} <span class="req">*</span></label>
               <div class="cdf-input-wrap cdf-date-wrap">
                 {{ form.due_date }}
-                <button type="button" class="cdf-date-btn" data-date-btn="{{ form.due_date.id_for_label }}" aria-label="Kalendarni ochish" title="Kalendarni ochish">
+                <button type="button" class="cdf-date-btn" data-date-btn="{{ form.due_date.id_for_label }}" aria-label="{% t 'fin_open_calendar' %}" title="{% t 'fin_open_calendar' %}">
                   <i class="bi bi-calendar3" aria-hidden="true"></i>
                 </button>
                 <input type="date" class="cdf-date-native" data-date-native="{{ form.due_date.id_for_label }}" tabindex="-1" aria-hidden="true">
               </div>
-              <div class="cdf-hint">Format: kk/oo/yyyy</div>
+              <div class="cdf-hint">{% t "fin_date_format_hint" %}</div>
               {% if form.due_date.errors %}<div class="cdf-error">{{ form.due_date.errors|striptags }}</div>{% endif %}
             </div>
             <div class="cdf-field cdf-field--full">
-              <label class="cdf-label" for="{{ form.notes.id_for_label }}">Eslatmalar</label>
+              <label class="cdf-label" for="{{ form.notes.id_for_label }}">{% t "fin_supplier_notes" %}</label>
               {{ form.notes }}
-              <div class="cdf-hint">Kerak bo'lsa kelishuv tafsilotini yozib qoldiring.</div>
+              <div class="cdf-hint">{% t "fin_supplier_notes_hint" %}</div>
               {% if form.notes.errors %}<div class="cdf-error">{{ form.notes.errors|striptags }}</div>{% endif %}
             </div>
           </div>
         </section>
 
         <div class="cdf-actions">
-          <p class="cdf-actions-note"><i class="bi bi-info-circle"></i><span><span class="req" style="color:var(--danger-500); font-weight:700;">*</span> Majburiy maydonlar to'ldirilishi kerak.</span></p>
+          <p class="cdf-actions-note"><i class="bi bi-info-circle"></i><span><span class="req" style="color:var(--danger-500); font-weight:700;">*</span> {% t "fin_supplier_required_note" %}</span></p>
           <div class="cdf-actions-btns">
-            <a href="{{ cancel_url|default:'/finance/supplier-debts/' }}" class="cdf-btn cdf-btn-secondary" data-spa-ignore>Bekor qilish</a>
+            <a href="{{ cancel_url|default:'/finance/supplier-debts/' }}" class="cdf-btn cdf-btn-secondary" data-spa-ignore>{% t "cancel" %}</a>
             <button type="submit" class="cdf-btn cdf-btn-primary">
               <i class="bi bi-check2-circle" aria-hidden="true"></i>
-              {% if debt %}Saqlash{% else %}Saqlash{% endif %}
+              {% t "save_debt" %}
             </button>
           </div>
         </div>
@@ -462,7 +463,7 @@
 
   [debtDateInput, dueDateInput].forEach(function (el) {
     if (!el) return;
-    el.setAttribute('placeholder', 'kk/oo/yyyy');
+    el.setAttribute('placeholder', "{% t 'fin_income_date_placeholder' %}");
     el.setAttribute('inputmode', 'numeric');
     setDateValue(el, el.value);
     el.addEventListener('input', function () { setDateValue(el, el.value); });
@@ -470,11 +471,11 @@
       var v = String(el.value || '').trim();
       if (!v) { el.setCustomValidity(''); return; }
       var m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-      if (!m) { el.setCustomValidity("Sana noto'g'ri. Format: kk/oo/yyyy"); return; }
+      if (!m) { el.setCustomValidity("{% t 'fin_invalid_date_format' %}"); return; }
       var d = parseInt(m[1], 10), mo = parseInt(m[2], 10), y = parseInt(m[3], 10);
       var dt = new Date(y, mo - 1, d);
       if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) {
-        el.setCustomValidity("Sana noto'g'ri. Format: kk/oo/yyyy");
+        el.setCustomValidity("{% t 'fin_invalid_date_format' %}");
       } else {
         el.setCustomValidity('');
       }

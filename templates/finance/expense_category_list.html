@@ -1,44 +1,348 @@
 {% extends 'base.html' %}
 {% load i18n_tags %}
 
-{% block title %}{% t "fin_expense_categories" %} — SKLAT PRO{% endblock %}
+{% block title %}{% t "fin_expense_categories" %} | SKLAT PRO{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <div class="page-header-content">
-        <h1 class="page-title">{% t "fin_expense_categories" %}</h1>
+<div class="animate-fade-in">
+    <div class="excat-page-header">
+        <div class="excat-header-left">
+            <a href="{% url 'finance:expense_list' %}" class="btn-pro btn-pro-ghost btn-pro-sm excat-back-btn" aria-label="{% t 'back' %}" title="{% t 'back' %}">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            </a>
+            <div class="excat-header-text">
+                <h1 class="excat-title">{% t "fin_expense_categories" %}</h1>
+                <p class="excat-subtitle">{% t "fin_expense_categories_subtitle" %}</p>
+            </div>
+        </div>
+        <button type="button" id="openExpenseCategoryModal" class="btn-pro btn-pro-primary excat-add-btn">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            {% t "fin_add_category" %}
+        </button>
+    </div>
+
+    <div class="excat-modal" id="expenseCategoryModal" aria-hidden="true"
+         data-create-title="{% t 'fin_new_expense_category' %}"
+         data-create-subtitle="{% t 'fin_new_expense_category_subtitle' %}"
+         data-edit-title="{% t 'fin_edit_expense_category' %}"
+         data-edit-subtitle="{% t 'fin_edit_expense_category_subtitle' %}">
+        <div class="excat-modal__backdrop" data-modal-close></div>
+        <div class="excat-modal__dialog card-pro" role="dialog" aria-modal="true" aria-labelledby="expenseCategoryModalTitle">
+            <div class="excat-modal__header">
+                <div>
+                    <h2 id="expenseCategoryModalTitle" class="excat-modal__title">{% t "fin_new_expense_category" %}</h2>
+                    <p class="excat-modal__subtitle">{% t "fin_new_expense_category_subtitle" %}</p>
+                </div>
+                <button type="button" class="btn-pro btn-pro-ghost btn-pro-sm excat-modal__close" id="closeExpenseCategoryModal" aria-label="{% t 'close' %}">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form method="post" action="{% url 'finance:expense_category_list' %}" id="expenseCategoryForm" class="excat-modal__form">
+                {% csrf_token %}
+                <input type="hidden" name="category_id" id="expenseCategoryId" value="">
+                <div class="form-group-pro">
+                    <label class="label-pro">{% t "fin_name" %} <span class="text-danger-600">*</span></label>
+                    <input type="text" name="name" id="expenseCategoryName" class="input-pro" placeholder="{% t 'fin_expense_category_name_placeholder' %}" required>
+                </div>
+                <div class="form-group-pro">
+                    <label class="label-pro">{% t "fin_code" %}</label>
+                    <input type="text" name="code" id="expenseCategoryCode" class="input-pro" placeholder="{% t 'fin_category_code_placeholder' %}">
+                </div>
+                <div class="form-group-pro">
+                    <label class="label-pro">{% t "description" %}</label>
+                    <textarea name="description" id="expenseCategoryDescription" rows="3" class="input-pro" placeholder="{% t 'fin_expense_note_placeholder' %}"></textarea>
+                </div>
+                <div class="excat-modal__actions">
+                    <button type="button" class="btn-pro btn-pro-secondary" id="cancelExpenseCategoryModal">{% t "cancel" %}</button>
+                    <button type="submit" class="btn-pro btn-pro-primary" id="expenseCategorySubmitBtn">{% t "save" %}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="excat-modal" id="expenseCategoryDeleteModal" aria-hidden="true">
+        <div class="excat-modal__backdrop" data-delete-modal-close></div>
+        <div class="excat-modal__dialog excat-modal__dialog--sm card-pro" role="dialog" aria-modal="true" aria-labelledby="expenseCategoryDeleteTitle">
+            <div class="excat-modal__header">
+                <div>
+                    <h2 id="expenseCategoryDeleteTitle" class="excat-modal__title">{% t "fin_delete_expense_category" %}</h2>
+                    <p class="excat-modal__subtitle">{% t "fin_expense_category_delete_subtitle" %}</p>
+                </div>
+                <button type="button" class="btn-pro btn-pro-ghost btn-pro-sm excat-modal__close" id="closeExpenseCategoryDeleteModal" aria-label="{% t 'close' %}">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="excat-delete-body">
+                <p class="excat-delete-text"><span>{% t "fin_category_delete_prefix" %}</span> <strong id="expenseCategoryDeleteName"></strong><span>{% t "fin_category_delete_suffix" %}</span></p>
+            </div>
+            <form method="post" id="expenseCategoryDeleteForm" class="excat-modal__actions excat-delete-actions">
+                {% csrf_token %}
+                <button type="button" class="btn-pro btn-pro-secondary" id="cancelExpenseCategoryDeleteModal">{% t "cancel" %}</button>
+                <button type="submit" class="btn-pro btn-pro-danger">{% t "delete" %}</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card-pro p-0 min-w-0" style="overflow:hidden;">
+        <div class="min-w-0" style="width:100%; max-width:100%;">
+            <div class="excat-table-wrap" style="overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%;">
+                <table class="table-pro excat-table">
+                <thead>
+                    <tr>
+                        <th>{% t "fin_name" %}</th>
+                        <th>{% t "fin_code" %}</th>
+                        <th>{% t "description" %}</th>
+                        {% if categories %}<th class="excat-col-actions">{% t "actions" %}</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cat in categories %}
+                    <tr>
+                        <td class="text-primary-900 font-semibold">{{ cat.name }}</td>
+                        <td class="text-secondary-500">{{ cat.code|default:"-" }}</td>
+                        <td class="text-secondary-500">{{ cat.description|default:"-" }}</td>
+                        <td class="excat-actions-cell">
+                            <div class="excat-row-actions">
+                                <button type="button" class="btn-pro btn-pro-sm excat-icon-btn" data-category-edit
+                                    data-update-url="{% url 'finance:expense_category_update' cat.pk %}"
+                                    data-name="{{ cat.name|escape }}"
+                                    data-code="{{ cat.code|default:''|escape }}"
+                                    data-description="{{ cat.description|default:''|escape }}"
+                                    aria-label="{% t 'edit' %}" title="{% t 'edit' %}">
+                                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                </button>
+                                <button type="button" class="btn-pro btn-pro-sm excat-icon-btn excat-icon-btn-danger" data-category-delete
+                                    data-delete-url="{% url 'finance:expense_category_delete' cat.pk %}"
+                                    data-name="{{ cat.name|escape }}"
+                                    aria-label="{% t 'delete' %}" title="{% t 'delete' %}">
+                                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" class="excat-empty-cell">
+                            <div class="excat-empty">
+                                <div class="excat-empty__icon">
+                                    <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 7h.01M7 3h5l7 7-7 7-7-7V3z"/></svg>
+                                </div>
+                                <p class="excat-empty__title">{% t "fin_no_expense_categories" %}</p>
+                                <p class="excat-empty__text">{% t "fin_expense_category_empty_hint" %}</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+        </div>
     </div>
 </div>
 
-<div class="card-pro">
-    <div style="overflow-x:auto">
-        <table class="table-pro">
-            <thead>
-                <tr>
-                    <th>{% t "fin_name" %}</th>
-                    <th>{% t "fin_code" %}</th>
-                    <th>{% t "description" %}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for cat in categories %}
-                <tr>
-                    <td class="cell-primary fw-500">{{ cat.name }}</td>
-                    <td>{{ cat.code|default:"-" }}</td>
-                    <td class="text-pro-sm">{{ cat.description|default:"-"|truncatechars:60 }}</td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="3">
-                        <div class="empty-state" style="padding:var(--sp-6)">
-                            <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
-                            <div class="empty-state-desc">{% t "fin_no_expense_categories" %}</div>
-                        </div>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</div>
+<style>
+.excat-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.excat-header-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    min-width: 0;
+    flex: 1 1 260px;
+}
+.excat-header-text { min-width: 0; }
+.excat-title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--text-primary);
+}
+.excat-subtitle {
+    margin: 4px 0 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+.excat-back-btn {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--border-default);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    flex-shrink: 0;
+}
+.excat-back-btn:hover { color: var(--primary-600); border-color: var(--primary-300); background: var(--bg-surface-hover); }
+.excat-add-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    padding: 10px 18px;
+    margin-top: 2px;
+    white-space: nowrap;
+}
+.excat-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+    max-width: 100%;
+}
+.excat-table { min-width: 760px; width: 100%; }
+.excat-table th, .excat-table td { vertical-align: middle; white-space: nowrap; }
+.excat-table td:nth-child(3) { white-space: normal; min-width: 220px; }
+.excat-col-actions, .excat-actions-cell { width: 1%; white-space: nowrap; text-align: right; }
+.excat-row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); }
+.excat-icon-btn {
+    width: 36px; min-width: 36px; height: 36px; padding: 0;
+    border: 1px solid var(--border-default); background: var(--bg-surface); color: var(--text-secondary);
+    box-shadow: var(--shadow-xs);
+}
+.excat-icon-btn:hover { background: var(--bg-surface-hover); color: var(--primary-600); border-color: var(--primary-300); }
+.excat-icon-btn-danger:hover { color: var(--danger-600); border-color: rgba(239,68,68,0.35); background: rgba(239,68,68,0.06); }
+.excat-empty-cell { padding: var(--sp-8) var(--sp-4) !important; }
+.excat-empty { min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); text-align: center; }
+.excat-empty__icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: var(--bg-surface-hover); color: var(--text-muted); border: 1px solid var(--border-default); margin-bottom: var(--sp-2); }
+.excat-empty__title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+.excat-empty__text { font-size: 13px; color: var(--text-muted); max-width: 360px; line-height: 1.6; }
+.excat-modal { position: fixed; inset: 0; z-index: 999; display: none; }
+.excat-modal.is-open { display: flex; align-items: center; justify-content: center; padding: var(--sp-4); }
+.excat-modal__backdrop { position: absolute; inset: 0; background-color: rgba(2, 6, 23, 0.72); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.excat-modal__dialog { position: relative; z-index: 1; width: min(100%, 560px); max-height: calc(100vh - 2rem); overflow-y: auto; padding: var(--sp-6); box-shadow: var(--shadow-lg); }
+.excat-modal__dialog--sm { max-width: 460px; }
+.excat-modal__header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-4); margin-bottom: var(--sp-5); }
+.excat-modal__title { font-size: 20px; font-weight: 700; color: var(--text-primary); line-height: 1.25; }
+.excat-modal__subtitle { margin-top: 4px; font-size: 13px; color: var(--text-muted); }
+.excat-modal__close { width: 36px; min-width: 36px; height: 36px; padding: 0; border: 1px solid var(--border-default); background: var(--bg-surface); flex-shrink: 0; }
+.excat-modal__form { display: flex; flex-direction: column; gap: var(--sp-4); }
+.excat-modal__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-3); margin-top: var(--sp-2); flex-wrap: wrap; }
+.excat-delete-body { padding: var(--sp-1) 0 var(--sp-4); }
+.excat-delete-text { font-size: 14px; color: var(--text-secondary); line-height: 1.7; }
+.excat-delete-text strong { color: var(--text-primary); }
+.excat-delete-actions { margin-top: 0; }
+.btn-pro-danger { background: var(--danger-600); color: #fff; border: 1px solid var(--danger-600); }
+.btn-pro-danger:hover { background: var(--danger-700, #b91c1c); }
+@media (max-width: 640px) {
+    .excat-page-header { gap: 14px; }
+    .excat-header-left { align-items: center; }
+    .excat-add-btn { width: 100%; justify-content: center; align-self: stretch; margin-top: 0; }
+    .excat-modal.is-open { padding: var(--sp-3); align-items: flex-end; }
+    .excat-modal__dialog { width: 100%; max-width: 100%; padding: var(--sp-4); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    .excat-modal__actions { flex-direction: column-reverse; align-items: stretch; }
+    .excat-modal__actions .btn-pro { width: 100%; justify-content: center; }
+}
+</style>
+<script>
+(function () {
+    const modal = document.getElementById('expenseCategoryModal');
+    const openBtn = document.getElementById('openExpenseCategoryModal');
+    const closeBtn = document.getElementById('closeExpenseCategoryModal');
+    const cancelBtn = document.getElementById('cancelExpenseCategoryModal');
+    const form = document.getElementById('expenseCategoryForm');
+    const title = document.getElementById('expenseCategoryModalTitle');
+    const subtitle = modal ? modal.querySelector('.excat-modal__subtitle') : null;
+    const idInput = document.getElementById('expenseCategoryId');
+    const nameInput = document.getElementById('expenseCategoryName');
+    const codeInput = document.getElementById('expenseCategoryCode');
+    const descInput = document.getElementById('expenseCategoryDescription');
+    const createUrl = "{% url 'finance:expense_category_list' %}";
+    const i18n = (modal && modal.dataset) ? modal.dataset : {};
+    const createTitle = i18n.createTitle || '';
+    const createSubtitle = i18n.createSubtitle || '';
+    const editTitle = i18n.editTitle || '';
+    const editSubtitle = i18n.editSubtitle || '';
+
+    const deleteModal = document.getElementById('expenseCategoryDeleteModal');
+    const deleteForm = document.getElementById('expenseCategoryDeleteForm');
+    const deleteName = document.getElementById('expenseCategoryDeleteName');
+    const closeDeleteBtn = document.getElementById('closeExpenseCategoryDeleteModal');
+    const cancelDeleteBtn = document.getElementById('cancelExpenseCategoryDeleteModal');
+
+    if (!modal || !openBtn || !closeBtn || !cancelBtn || !form) return;
+
+    function setCreateMode() {
+        form.action = createUrl;
+        if (idInput) idInput.value = '';
+        if (nameInput) nameInput.value = '';
+        if (codeInput) codeInput.value = '';
+        if (descInput) descInput.value = '';
+        if (title) title.textContent = createTitle;
+        if (subtitle) subtitle.textContent = createSubtitle;
+    }
+
+    function setEditMode(btn) {
+        form.action = btn.getAttribute('data-update-url') || createUrl;
+        if (idInput) idInput.value = '';
+        if (nameInput) nameInput.value = btn.getAttribute('data-name') || '';
+        if (codeInput) codeInput.value = btn.getAttribute('data-code') || '';
+        if (descInput) descInput.value = btn.getAttribute('data-description') || '';
+        if (title) title.textContent = editTitle;
+        if (subtitle) subtitle.textContent = editSubtitle;
+    }
+
+    function openModal(modeBtn) {
+        if (modeBtn) { setEditMode(modeBtn); } else { setCreateMode(); }
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        if (nameInput) nameInput.focus();
+    }
+
+    function closeModal() {
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        if ((!deleteModal || !deleteModal.classList.contains('is-open'))) document.body.style.overflow = '';
+    }
+
+    function openDeleteModal(btn) {
+        if (!deleteModal || !deleteForm) return;
+        deleteForm.action = btn.getAttribute('data-delete-url') || '';
+        if (deleteName) deleteName.textContent = btn.getAttribute('data-name') || '';
+        deleteModal.classList.add('is-open');
+        deleteModal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeDeleteModal() {
+        if (!deleteModal) return;
+        deleteModal.classList.remove('is-open');
+        deleteModal.setAttribute('aria-hidden', 'true');
+        if (!modal.classList.contains('is-open')) document.body.style.overflow = '';
+    }
+
+    openBtn.addEventListener('click', function () { openModal(null); });
+    closeBtn.addEventListener('click', closeModal);
+    cancelBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', function (event) {
+        if (event.target && event.target.closest('[data-modal-close]')) closeModal();
+    });
+    document.addEventListener('click', function (event) {
+        const editBtn = event.target.closest('[data-category-edit]');
+        if (editBtn) { openModal(editBtn); return; }
+        const delBtn = event.target.closest('[data-category-delete]');
+        if (delBtn) { openDeleteModal(delBtn); }
+    });
+    if (closeDeleteBtn) closeDeleteBtn.addEventListener('click', closeDeleteModal);
+    if (cancelDeleteBtn) cancelDeleteBtn.addEventListener('click', closeDeleteModal);
+    if (deleteModal) {
+        deleteModal.addEventListener('click', function (event) {
+            if (event.target && event.target.closest('[data-delete-modal-close]')) closeDeleteModal();
+        });
+    }
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            if (deleteModal && deleteModal.classList.contains('is-open')) { closeDeleteModal(); return; }
+            if (modal.classList.contains('is-open')) closeModal();
+        }
+    });
+})();
+</script>
 {% endblock %}

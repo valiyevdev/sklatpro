@@ -22,7 +22,7 @@
             <div class="input-pro-group pl-date-group" style="min-width:220px;margin-bottom:0">
                 <label class="input-pro-label">{% t "fin_date_from" %}</label>
                 <div class="pl-date-wrap">
-                    <input class="form-control pl-date-input" type="text" name="date_from" value="{{ date_from }}" placeholder="kk/oo/yyyy" inputmode="numeric" autocomplete="off" maxlength="10">
+                    <input class="form-control pl-date-input" type="text" name="date_from" value="{{ date_from }}" placeholder="{% t 'fin_income_date_placeholder' %}" inputmode="numeric" autocomplete="off" maxlength="10">
                     <button type="button" class="pl-date-btn" aria-label="{% t 'fin_date_from' %}">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                     </button>
@@ -32,7 +32,7 @@
             <div class="input-pro-group pl-date-group" style="min-width:220px;margin-bottom:0">
                 <label class="input-pro-label">{% t "fin_date_to" %}</label>
                 <div class="pl-date-wrap">
-                    <input class="form-control pl-date-input" type="text" name="date_to" value="{{ date_to }}" placeholder="kk/oo/yyyy" inputmode="numeric" autocomplete="off" maxlength="10">
+                    <input class="form-control pl-date-input" type="text" name="date_to" value="{{ date_to }}" placeholder="{% t 'fin_income_date_placeholder' %}" inputmode="numeric" autocomplete="off" maxlength="10">
                     <button type="button" class="pl-date-btn" aria-label="{% t 'fin_date_to' %}">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                     </button>
@@ -68,8 +68,8 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="4">
-                        <div class="empty-state" style="padding:var(--sp-8) var(--sp-6)">
+                    <td colspan="4" class="cf-empty-cell">
+                        <div class="empty-state cf-empty" style="padding:var(--sp-8) var(--sp-6)">
                             <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
                             <div class="empty-state-desc">{% t "fin_no_data_for_period" %}</div>
                         </div>
@@ -82,7 +82,7 @@
 </div>
 
 <style>
-.pl-page-header { display:flex; align-items:flex-start; gap:var(--sp-3); }
+.page-header-content.pl-page-header { display:flex; flex-direction:row; align-items:flex-start; flex-wrap:nowrap; gap:var(--sp-3); }
 .pl-page-header .pl-back-btn {
     width: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
     flex-shrink: 0; margin-top: 2px; border-radius: 12px; border-width: 1px !important; border-style: solid !important;
@@ -95,7 +95,7 @@
 .pl-page-header .pl-back-btn:focus-visible { outline: 2px solid var(--primary-400); outline-offset: 2px; }
 html[data-theme="dark"] .pl-page-header .pl-back-btn { background: var(--surface-raised, #1a2235) !important; border-color: var(--border-color) !important; color: var(--text-secondary) !important; }
 html[data-theme="dark"] .pl-page-header .pl-back-btn:hover { background: var(--surface-hover, #202a40) !important; border-color: var(--gray-500, #64748b) !important; color: var(--text-primary) !important; }
-.pl-page-heading { min-width: 0; }
+.pl-page-heading { min-width: 0; flex: 1; }
 .pl-date-wrap { position: relative; display: flex; align-items: center; }
 .pl-date-input { padding-right: 42px !important; }
 .pl-date-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: none; background: transparent; color: var(--text-muted); border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; }
@@ -105,7 +105,29 @@ html[data-theme="dark"] .pl-page-header .pl-back-btn:hover { background: var(--s
 .pl-date-group .form-control::placeholder { color: var(--text-muted); opacity: .85; }
 .pl-date-group .form-control:focus { border-color: var(--primary-400) !important; box-shadow: 0 0 0 3px rgba(59,130,246,.12) !important; }
 html[data-theme="dark"] .pl-date-group .form-control, html[data-theme="dark"] .pl-date-group input[type="text"] { background: var(--surface-raised, #1a2235) !important; color: var(--text-primary) !important; border-color: var(--border-color) !important; color-scheme: dark; }
-@media (max-width: 640px) { .pl-filter-form { flex-direction: column; align-items: stretch !important; } .pl-date-group { min-width: 0 !important; width: 100%; } .pl-filter-btn { width: 100%; justify-content: center; } }
+.cf-empty-cell { padding: 0 !important; }
+.cf-empty {
+    border: 1px dashed var(--border-default);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--bg-surface) 94%, var(--bg-page));
+    margin: var(--sp-4);
+}
+.cf-empty .empty-state-desc { margin-bottom: 0; }
+html[data-theme="dark"] .cf-empty {
+    border-color: color-mix(in srgb, var(--border-default) 82%, transparent);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg-surface) 90%, var(--bg-page)) 0%, var(--bg-surface) 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.03);
+}
+html[data-theme="dark"] .cf-empty .empty-state-icon { box-shadow: 0 12px 20px -14px rgba(0,0,0,.65); }
+html[data-theme="dark"] .cf-empty .empty-state-desc { color: var(--text-secondary); }
+@media (max-width: 640px) {
+    .page-header-content.pl-page-header { gap: var(--sp-2); align-items: flex-start; flex-wrap: nowrap; }
+    .page-header-content.pl-page-header .pl-back-btn { width: 38px; height: 38px; margin-top: 2px; }
+    .pl-page-heading .page-title { font-size: clamp(1.35rem, 7vw, 1.75rem); line-height: 1.2; }
+    .pl-filter-form { flex-direction: column; align-items: stretch !important; }
+    .pl-date-group { min-width: 0 !important; width: 100%; }
+    .pl-filter-btn { width: 100%; justify-content: center; }
+}
 </style>
 <script>
 (function() {

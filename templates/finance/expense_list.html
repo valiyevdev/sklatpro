@@ -1,81 +1,475 @@
 {% extends 'base.html' %}
 {% load i18n_tags %}
 
-{% block title %}{% t "fin_expenses" %} — SKLAT PRO{% endblock %}
+{% block title %}{% t "fin_expenses" %} | SKLAT PRO{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <div class="page-header-content">
-        <h1 class="page-title">{% t "fin_expenses" %}</h1>
-    </div>
-</div>
-
-<div class="grid grid-3 mb-6">
-    <div class="stat-card">
-        <div class="stat-card-content">
-            <div class="stat-card-label">{% t "fin_total_expenses" %}</div>
-            <div class="stat-card-value" style="color:var(--danger-500)">${{ total_expenses|floatformat:0 }}</div>
+<div class="animate-fade-in">
+    <div class="exp-page-header" style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px;">
+        <div style="min-width:0; flex:1 1 260px;">
+            <h1 class="text-2xl font-bold text-primary-900 tracking-tight" style="margin:0;">{% t "fin_expenses" %}</h1>
+            <p class="text-sm text-secondary-400" style="margin:6px 0 0 0;">{% t "fin_expense_page_subtitle" %}</p>
         </div>
-        <div class="stat-card-icon danger"><i class="bi bi-arrow-up-circle"></i></div>
+        <div class="exp-header-actions" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <a href="{% url 'finance:expense_category_list' %}" class="btn-pro btn-pro-secondary exp-header-btn">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5l7 7-7 7-7-7V3z"/></svg>
+                {% t "fin_expense_categories" %}
+            </a>
+            <button type="button" id="openExpenseModal" class="btn-pro btn-pro-primary exp-header-btn">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                {% t "fin_create_expense" %}
+            </button>
+        </div>
     </div>
-</div>
 
-<div class="d-flex gap-3 mb-6">
-    <a href="{% url 'finance:expense_create' %}" class="btn-pro btn-pro-primary"><i class="bi bi-plus-lg"></i> {% t "fin_create_expense" %}</a>
-    <a href="{% url 'finance:expense_category_list' %}" class="btn-pro btn-pro-ghost"><i class="bi bi-tags"></i> {% t "fin_expense_categories" %}</a>
-</div>
+    <div class="exp-summary-grid mb-6">
+        <div class="stat-card exp-summary-card">
+            <div class="stat-card-content">
+                <div class="stat-card-label">{% t "fin_total_expenses" %}</div>
+                <div class="stat-card-value exp-summary-value is-expense{% if total_expenses == 0 %} is-zero{% endif %}">{{ total_expenses|uzs }}</div>
+                <div class="exp-summary-meta">{% t "fin_expense_all_time" %}</div>
+            </div>
+            <div class="stat-card-icon danger" aria-hidden="true"><i class="bi bi-wallet2"></i></div>
+        </div>
+        <div class="stat-card exp-summary-card">
+            <div class="stat-card-content">
+                <div class="stat-card-label">{% t "fin_expense_current_month" %}</div>
+                <div class="stat-card-value exp-summary-value is-expense{% if current_month_expenses == 0 %} is-zero{% endif %}">{{ current_month_expenses|uzs }}</div>
+                <div class="exp-summary-meta">{% t "fin_expense_this_month_meta" %}</div>
+            </div>
+            <div class="stat-card-icon warning" aria-hidden="true"><i class="bi bi-calendar3"></i></div>
+        </div>
+        <div class="stat-card exp-summary-card">
+            <div class="stat-card-content">
+                <div class="stat-card-label">{% t "fin_expense_count" %}</div>
+                <div class="stat-card-value exp-summary-value exp-summary-count{% if expense_count == 0 %} is-zero{% endif %}">{{ expense_count }}</div>
+                <div class="exp-summary-meta">{% t "fin_expense_entries_meta" %}</div>
+            </div>
+            <div class="stat-card-icon primary" aria-hidden="true"><i class="bi bi-receipt"></i></div>
+        </div>
+        <div class="stat-card exp-summary-card">
+            <div class="stat-card-content">
+                <div class="stat-card-label">{% t "fin_expense_average" %}</div>
+                <div class="stat-card-value exp-summary-value is-expense{% if average_expense == 0 %} is-zero{% endif %}">{{ average_expense|uzs }}</div>
+                <div class="exp-summary-meta">{% t "fin_expense_average_meta" %}</div>
+            </div>
+            <div class="stat-card-icon info" aria-hidden="true"><i class="bi bi-calculator"></i></div>
+        </div>
+    </div>
 
-<div class="card-pro">
-    <div style="overflow-x:auto">
-        <table class="table-pro">
-            <thead>
-                <tr>
-                    <th>{% t "date" %}</th>
-                    <th>{% t "amount" %}</th>
-                    <th>{% t "fin_account" %}</th>
-                    <th>{% t "fin_category" %}</th>
-                    <th>{% t "description" %}</th>
-                    <th>{% t "fin_method" %}</th>
-                    <th>{% t "fin_reference" %}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for txn in page_obj %}
-                <tr>
-                    <td>{{ txn.date|date:"d.m.Y" }}</td>
-                    <td class="fw-600" style="color:var(--danger-500)">${{ txn.amount|floatformat:2 }}</td>
-                    <td>{{ txn.account|default:"-" }}</td>
-                    <td>{{ txn.category|default:"-" }}</td>
-                    <td class="text-pro-sm">{{ txn.description|truncatechars:40|default:"-" }}</td>
-                    <td>{{ txn.get_payment_method_display|default:"-" }}</td>
-                    <td>{{ txn.reference_number|default:"-" }}</td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="7">
-                        <div class="empty-state" style="padding:var(--sp-6)">
-                            <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
-                            <div class="empty-state-desc">{% t "fin_no_expenses" %}</div>
-                        </div>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <div class="exp-modal" id="expenseModal" aria-hidden="true"
+         data-create-title="{% t 'fin_create_expense' %}"
+         data-create-subtitle="{% t 'fin_expense_modal_subtitle' %}"
+         data-edit-title="{% t 'fin_expense_edit_title' %}"
+         data-edit-subtitle="{% t 'fin_expense_edit_subtitle' %}">
+        <div class="exp-modal__backdrop" data-modal-close></div>
+        <div class="exp-modal__dialog card-pro" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle">
+            <div class="exp-modal__header">
+                <div>
+                    <h2 id="expenseModalTitle" class="exp-modal__title">{% t "fin_create_expense" %}</h2>
+                    <p class="exp-modal__subtitle">{% t "fin_expense_modal_subtitle" %}</p>
+                </div>
+                <button type="button" class="btn-pro btn-pro-ghost btn-pro-sm exp-modal__close" id="closeExpenseModal" aria-label="{% t 'close' %}">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form method="post" action="{% url 'finance:expense_create' %}" id="expenseForm" class="exp-modal__form">
+                {% csrf_token %}
+                <input type="hidden" name="expense_id" id="expenseId" value="">
+                <div class="form-group-pro">
+                    <label class="label-pro">{% t "date" %} <span class="text-danger-600">*</span></label>
+                    <input type="text" name="date" id="expenseDate" class="input-pro" value="{{ today }}" placeholder="{% t 'fin_expense_date_placeholder' %}" inputmode="numeric" autocomplete="off" required>
+                </div>
+                <div class="form-group-pro">
+                    <label class="label-pro">{% t "amount" %} <span class="text-danger-600">*</span></label>
+                    <input type="text" name="amount" id="expenseAmount" class="input-pro" placeholder="0" inputmode="numeric" autocomplete="off" required>
+                    <p class="exp-field-hint">{% t "fin_expense_amount_hint" %}</p>
+                </div>
+                <div class="form-group-pro">
+                    <label class="label-pro">{% t "fin_account" %}</label>
+                    <select name="account" id="expenseAccount" class="select-pro">
+                        <option value="">---------</option>
+                        {% for acc in accounts %}
+                        <option value="{{ acc.pk }}">{{ acc.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group-pro">
+                    <label class="label-pro">{% t "fin_category" %}</label>
+                    <select name="category" id="expenseCategory" class="select-pro">
+                        <option value="">---------</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.pk }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group-pro">
+                    <label class="label-pro">{% t "fin_method" %}</label>
+                    <select name="payment_method" id="expenseMethod" class="select-pro">
+                        <option value="cash">{% t "fin_method_cash" %}</option>
+                        <option value="transfer">{% t "fin_method_transfer" %}</option>
+                        <option value="card">{% t "fin_method_card" %}</option>
+                    </select>
+                </div>
+                <div class="form-group-pro">
+                    <label class="label-pro">{% t "fin_reference" %}</label>
+                    <input type="text" name="reference_number" id="expenseReference" class="input-pro" placeholder="{% t 'fin_reference' %}">
+                </div>
+                <div class="form-group-pro exp-form-full">
+                    <label class="label-pro">{% t "description" %}</label>
+                    <textarea name="description" id="expenseDescription" rows="2" class="input-pro" placeholder="{% t 'fin_expense_note_placeholder' %}"></textarea>
+                </div>
+                <div class="exp-modal__actions">
+                    <button type="button" class="btn-pro btn-pro-secondary" id="cancelExpenseModal">{% t "cancel" %}</button>
+                    <button type="submit" class="btn-pro btn-pro-primary" id="expenseSubmitBtn">{% t "save" %}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="exp-modal" id="expenseDeleteModal" aria-hidden="true">
+        <div class="exp-modal__backdrop" data-delete-modal-close></div>
+        <div class="exp-modal__dialog exp-modal__dialog--sm card-pro" role="dialog" aria-modal="true" aria-labelledby="expenseDeleteTitle">
+            <div class="exp-modal__header">
+                <div>
+                    <h2 id="expenseDeleteTitle" class="exp-modal__title">{% t "fin_expense_delete_title" %}</h2>
+                    <p class="exp-modal__subtitle">{% t "fin_expense_delete_subtitle" %}</p>
+                </div>
+                <button type="button" class="btn-pro btn-pro-ghost btn-pro-sm exp-modal__close" id="closeExpenseDeleteModal" aria-label="{% t 'close' %}">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="exp-delete-body">
+                <p class="exp-delete-text"><span>{% t "fin_expense_delete_prefix" %}</span> <strong id="expenseDeleteName"></strong><span>{% t "fin_expense_delete_suffix" %}</span></p>
+            </div>
+            <form method="post" id="expenseDeleteForm" class="exp-modal__actions exp-delete-actions">
+                {% csrf_token %}
+                <button type="button" class="btn-pro btn-pro-secondary" id="cancelExpenseDeleteModal">{% t "cancel" %}</button>
+                <button type="submit" class="btn-pro btn-pro-danger">{% t "delete" %}</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card-pro p-0 min-w-0" style="overflow:hidden;">
+        <div class="min-w-0" style="width:100%; max-width:100%;">
+            <div class="exp-table-wrap" style="overflow-x:auto; -webkit-overflow-scrolling:touch; width:100%; max-width:100%;">
+                <table class="table-pro exp-table">
+                    <thead>
+                        <tr>
+                            <th>{% t "date" %}</th>
+                            <th>{% t "amount" %}</th>
+                            <th>{% t "fin_account" %}</th>
+                            <th>{% t "fin_category" %}</th>
+                            <th>{% t "description" %}</th>
+                            <th>{% t "fin_method" %}</th>
+                            <th>{% t "fin_reference" %}</th>
+                            {% if page_obj %}<th class="exp-col-actions">{% t "actions" %}</th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for txn in page_obj %}
+                        <tr>
+                            <td class="text-secondary-500">{{ txn.date|date:"d/m/Y" }}</td>
+                            <td class="font-semibold exp-amount-cell">{{ txn.amount|uzs }}</td>
+                            <td class="text-secondary-500">{{ txn.account|default:"-" }}</td>
+                            <td class="text-secondary-500">{{ txn.category|default:"-" }}</td>
+                            <td class="text-secondary-500">{{ txn.description|truncatechars:40|default:"-" }}</td>
+                            <td class="text-secondary-500">{% if txn.payment_method == 'cash' %}{% t "fin_method_cash" %}{% elif txn.payment_method == 'card' %}{% t "fin_method_card" %}{% elif txn.payment_method == 'transfer' %}{% t "fin_method_transfer" %}{% elif txn.payment_method == 'terminal' %}{% t "fin_method_terminal" %}{% elif txn.payment_method == 'online' %}{% t "fin_method_online" %}{% elif txn.payment_method == 'other' %}{% t "fin_method_other" %}{% else %}{{ txn.get_payment_method_display|default:"-" }}{% endif %}</td>
+                            <td class="text-secondary-500">{{ txn.reference_number|default:"-" }}</td>
+                            <td class="exp-actions-cell">
+                                <div class="exp-row-actions">
+                                    <button type="button" class="btn-pro btn-pro-sm exp-icon-btn" data-expense-edit
+                                        data-update-url="{% url 'finance:expense_update' txn.pk %}"
+                                        data-date="{{ txn.date|date:'d/m/Y' }}"
+                                        data-amount="{{ txn.amount|floatformat:0 }}"
+                                        data-account-id="{{ txn.account_id|default:'' }}"
+                                        data-category-name="{{ txn.category|default:''|escape }}"
+                                        data-payment-method="{{ txn.payment_method|default:'cash' }}"
+                                        data-reference="{{ txn.reference_number|default:''|escape }}"
+                                        data-description="{{ txn.description|default:''|escape }}"
+                                        aria-label="{% t 'edit' %}" title="{% t 'edit' %}">
+                                        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                    </button>
+                                    <button type="button" class="btn-pro btn-pro-sm exp-icon-btn exp-icon-btn-danger" data-expense-delete
+                                        data-delete-url="{% url 'finance:expense_delete' txn.pk %}"
+                                        data-name="{{ txn.amount|uzs }}"
+                                        aria-label="{% t 'delete' %}" title="{% t 'delete' %}">
+                                        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="exp-empty-cell">
+                                <div class="exp-empty">
+                                    <div class="exp-empty__icon">
+                                        <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10h18M7 15h1m4 0h5M6 19h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                                    </div>
+                                    <p class="exp-empty__title">{% t "fin_no_expenses" %}</p>
+                                    <p class="exp-empty__text">{% t "fin_expense_empty_hint" %}</p>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 
     {% if page_obj.has_other_pages %}
-    <div class="card-pro-body d-flex justify-between align-center" style="border-top:1px solid var(--gray-200)">
-        <span class="text-pro-sm text-pro-muted">{% t "page" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-        <div class="pagination-pro">
-            {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}"><i class="bi bi-chevron-left"></i></a>{% endif %}
-            {% for num in page_obj.paginator.page_range %}
-                {% if page_obj.number == num %}<span class="active">{{ num }}</span>
-                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}<a href="?page={{ num }}">{{ num }}</a>{% endif %}
-            {% endfor %}
-            {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}"><i class="bi bi-chevron-right"></i></a>{% endif %}
-        </div>
+    <div class="card-footer-pro flex items-center justify-center gap-2" style="padding:var(--sp-4) 0 0 0;">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}" class="btn-pro btn-pro-ghost btn-pro-sm"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></a>
+        {% endif %}
+        <span class="text-sm text-secondary-500">{% t "page" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}" class="btn-pro btn-pro-ghost btn-pro-sm"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></a>
+        {% endif %}
     </div>
     {% endif %}
 </div>
+
+<style>
+.exp-summary-grid {
+    display:grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: var(--sp-4);
+    min-width: 0;
+}
+@media (min-width: 640px) {
+    .exp-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1280px) {
+    .exp-summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.exp-summary-card {
+    min-width: 0;
+    gap: var(--sp-3);
+    border: 1px solid var(--border-default);
+    box-shadow: var(--shadow-sm);
+    background: var(--bg-surface);
+    align-items: center;
+}
+.exp-summary-card .stat-card-content { min-width: 0; flex: 1; padding-right: var(--sp-2); }
+.exp-summary-card .stat-card-icon { align-self: center; flex-shrink: 0; margin-left: auto; }
+.exp-summary-value {
+    font-size: clamp(1.0625rem, 1.4vw, 1.3125rem);
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--danger-600);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    min-width: 0;
+}
+.exp-summary-count { color: var(--text-primary); }
+.exp-summary-value.is-zero { color: var(--text-muted); }
+.exp-summary-meta { margin-top: var(--sp-2); font-size: var(--text-xs); color: var(--text-muted); line-height: 1.4; }
+.exp-header-btn { white-space: nowrap; }
+.exp-table { min-width: 980px; width:100%; }
+.exp-table th, .exp-table td { vertical-align: middle; white-space: nowrap; }
+.exp-table td:nth-child(5) { white-space: normal; min-width: 180px; }
+.exp-amount-cell { color: var(--danger-600); font-variant-numeric: tabular-nums; }
+.exp-col-actions, .exp-actions-cell { width: 1%; white-space: nowrap; text-align: right; }
+.exp-row-actions { display:inline-flex; align-items:center; justify-content:flex-end; gap: var(--sp-2); }
+.exp-icon-btn { width:36px; min-width:36px; height:36px; padding:0; border:1px solid var(--border-default); background:var(--bg-surface); color:var(--text-secondary); box-shadow:var(--shadow-xs); }
+.exp-icon-btn:hover { background:var(--bg-surface-hover); color:var(--primary-600); border-color:var(--primary-300); }
+.exp-icon-btn-danger:hover { color:var(--danger-600); border-color:rgba(239,68,68,0.35); background:rgba(239,68,68,0.06); }
+.exp-empty-cell { padding: var(--sp-8) var(--sp-4) !important; }
+.exp-empty { min-height: 180px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--sp-2); text-align:center; }
+.exp-empty__icon { width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; background:var(--bg-surface-hover); color:var(--text-muted); border:1px solid var(--border-default); margin-bottom:var(--sp-2); }
+.exp-empty__title { font-size:15px; font-weight:700; color:var(--text-primary); }
+.exp-empty__text { font-size:13px; color:var(--text-muted); max-width:360px; line-height:1.6; }
+
+.exp-modal { position:fixed; inset:0; z-index:999; display:none; }
+.exp-modal.is-open { display:flex; align-items:center; justify-content:center; padding:var(--sp-4); }
+.exp-modal__backdrop { position:absolute; inset:0; background-color: rgba(2, 6, 23, 0.72); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.exp-modal__dialog {
+    position:relative; z-index:1;
+    width:min(100%, 560px);
+    max-height:90vh;
+    overflow-y:auto;
+    padding:var(--sp-5) var(--sp-6);
+    box-shadow:var(--shadow-lg);
+    scrollbar-width:thin;
+    scrollbar-color: var(--gray-300) var(--bg-page);
+}
+.exp-modal__dialog::-webkit-scrollbar { width:6px; height:6px; }
+.exp-modal__dialog::-webkit-scrollbar-track { background:var(--bg-page); border-radius:var(--radius-full); }
+.exp-modal__dialog::-webkit-scrollbar-thumb { background:var(--gray-300); border-radius:var(--radius-full); }
+.exp-modal__dialog::-webkit-scrollbar-thumb:hover { background:var(--gray-400); }
+.exp-modal__dialog--sm { max-width: 460px; }
+.exp-modal__header { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--sp-4); margin-bottom:var(--sp-3); }
+.exp-modal__title { font-size:20px; font-weight:700; color:var(--text-primary); line-height:1.25; }
+.exp-modal__subtitle { margin-top:4px; font-size:13px; color:var(--text-muted); }
+.exp-modal__close { width:36px; min-width:36px; height:36px; padding:0; border:1px solid var(--border-default); background:var(--bg-surface); flex-shrink:0; }
+.exp-modal__form { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-4); }
+.exp-modal__form .form-group-pro { display:flex; flex-direction:column; gap:var(--sp-1); min-width:0; }
+.exp-modal__form .label-pro { margin:0; font-size:var(--text-sm); font-weight:600; color:var(--text-secondary); line-height:1.35; }
+.exp-modal__form .exp-form-full, .exp-modal__form .exp-modal__actions { grid-column: 1 / -1; }
+.exp-modal__form #expenseDescription { min-height:68px; }
+.exp-modal__actions { display:flex; align-items:center; justify-content:flex-end; gap:var(--sp-3); margin-top:var(--sp-1); flex-wrap:wrap; }
+.exp-field-hint { margin-top:0; font-size:12px; color:var(--text-muted); }
+.exp-delete-body { padding: var(--sp-1) 0 var(--sp-4); }
+.exp-delete-text { font-size:14px; color:var(--text-secondary); line-height:1.7; }
+.exp-delete-text strong { color:var(--text-primary); }
+.exp-delete-actions { margin-top:0; }
+.btn-pro-danger { background: var(--danger-600); color: #fff; border: 1px solid var(--danger-600); }
+.btn-pro-danger:hover { background: var(--danger-700, #b91c1c); }
+
+@media (max-width: 640px) {
+    .exp-page-header { margin-bottom: 14px !important; gap: 12px !important; }
+    .exp-header-actions { width:100%; flex-direction:column; align-items:stretch; }
+    .exp-header-btn { width:100%; justify-content:center; }
+    .exp-summary-card { padding: var(--sp-4); }
+    .exp-modal.is-open { padding: var(--sp-3); align-items:flex-end; }
+    .exp-modal__dialog { width:100%; max-width:100%; padding: var(--sp-3) var(--sp-4); border-bottom-left-radius:0; border-bottom-right-radius:0; }
+    .exp-modal__header { margin-bottom: var(--sp-2); }
+    .exp-modal__form { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
+    .exp-modal__form #expenseDescription { min-height: 60px; }
+    .exp-modal__actions { flex-direction:column-reverse; align-items:stretch; }
+    .exp-modal__actions .btn-pro { width:100%; justify-content:center; }
+}
+
+@media (max-width: 480px) {
+    .exp-summary-value { font-size: 1.0625rem; line-height: 1.3; white-space: normal; }
+}
+</style>
+
+<script>
+(function () {
+    const modal = document.getElementById('expenseModal');
+    const openBtn = document.getElementById('openExpenseModal');
+    const closeBtn = document.getElementById('closeExpenseModal');
+    const cancelBtn = document.getElementById('cancelExpenseModal');
+    const form = document.getElementById('expenseForm');
+    const amountInput = document.getElementById('expenseAmount');
+    const dateInput = document.getElementById('expenseDate');
+    const title = document.getElementById('expenseModalTitle');
+    const subtitle = modal ? modal.querySelector('.exp-modal__subtitle') : null;
+    const accountInput = document.getElementById('expenseAccount');
+    const categoryInput = document.getElementById('expenseCategory');
+    const methodInput = document.getElementById('expenseMethod');
+    const referenceInput = document.getElementById('expenseReference');
+    const descriptionInput = document.getElementById('expenseDescription');
+    const idInput = document.getElementById('expenseId');
+    const createUrl = "{% url 'finance:expense_create' %}";
+    const i18n = (modal && modal.dataset) ? modal.dataset : {};
+    const createTitle = i18n.createTitle || '';
+    const createSubtitle = i18n.createSubtitle || '';
+    const editTitle = i18n.editTitle || '';
+    const editSubtitle = i18n.editSubtitle || '';
+
+    const deleteModal = document.getElementById('expenseDeleteModal');
+    const deleteForm = document.getElementById('expenseDeleteForm');
+    const deleteName = document.getElementById('expenseDeleteName');
+    const closeDeleteBtn = document.getElementById('closeExpenseDeleteModal');
+    const cancelDeleteBtn = document.getElementById('cancelExpenseDeleteModal');
+
+    if (!modal || !openBtn || !closeBtn || !cancelBtn || !form || !amountInput) return;
+
+    function onlyDigits(value) { return (value || '').replace(/[^\d]/g, ''); }
+    function formatAmount(value) {
+        const digits = onlyDigits(value);
+        if (!digits) return '';
+        return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    }
+    function normalizeAmountValue() { amountInput.value = onlyDigits(amountInput.value); }
+    function formatAmountValue() { amountInput.value = formatAmount(amountInput.value); }
+
+    function setCreateMode() {
+        form.action = createUrl;
+        if (idInput) idInput.value = '';
+        if (dateInput) dateInput.value = "{{ today }}";
+        amountInput.value = '';
+        if (accountInput) accountInput.value = '';
+        if (categoryInput) categoryInput.value = '';
+        if (methodInput) methodInput.value = 'cash';
+        if (referenceInput) referenceInput.value = '';
+        if (descriptionInput) descriptionInput.value = '';
+        if (title) title.textContent = createTitle;
+        if (subtitle) subtitle.textContent = createSubtitle;
+    }
+
+    function setEditMode(btn) {
+        form.action = btn.getAttribute('data-update-url') || createUrl;
+        if (idInput) idInput.value = btn.getAttribute('data-expense-id') || '';
+        if (dateInput) dateInput.value = btn.getAttribute('data-date') || "{{ today }}";
+        amountInput.value = formatAmount(btn.getAttribute('data-amount') || '');
+        if (accountInput) accountInput.value = btn.getAttribute('data-account-id') || '';
+        if (categoryInput) {
+            const catName = (btn.getAttribute('data-category-name') || '').trim();
+            let matched = '';
+            Array.from(categoryInput.options).forEach(function (opt) {
+                if (opt.textContent.trim() === catName) matched = opt.value;
+            });
+            categoryInput.value = matched;
+        }
+        if (methodInput) methodInput.value = btn.getAttribute('data-payment-method') || 'cash';
+        if (referenceInput) referenceInput.value = btn.getAttribute('data-reference') || '';
+        if (descriptionInput) descriptionInput.value = btn.getAttribute('data-description') || '';
+        if (title) title.textContent = editTitle;
+        if (subtitle) subtitle.textContent = editSubtitle;
+    }
+
+    function openModal(modeBtn) {
+        if (modeBtn) { setEditMode(modeBtn); } else { setCreateMode(); }
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        if (dateInput) dateInput.focus();
+    }
+    function closeModal() {
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        if (!deleteModal || !deleteModal.classList.contains('is-open')) document.body.style.overflow = '';
+    }
+    function openDeleteModal(btn) {
+        if (!deleteModal || !deleteForm) return;
+        deleteForm.action = btn.getAttribute('data-delete-url') || '';
+        if (deleteName) deleteName.textContent = btn.getAttribute('data-name') || '';
+        deleteModal.classList.add('is-open');
+        deleteModal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeDeleteModal() {
+        if (!deleteModal) return;
+        deleteModal.classList.remove('is-open');
+        deleteModal.setAttribute('aria-hidden', 'true');
+        if (!modal.classList.contains('is-open')) document.body.style.overflow = '';
+    }
+
+    openBtn.addEventListener('click', function () { openModal(null); });
+    closeBtn.addEventListener('click', closeModal);
+    cancelBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', function (event) { if (event.target && event.target.closest('[data-modal-close]')) closeModal(); });
+    document.addEventListener('click', function (event) {
+        const editBtn = event.target.closest('[data-expense-edit]');
+        if (editBtn) { openModal(editBtn); return; }
+        const delBtn = event.target.closest('[data-expense-delete]');
+        if (delBtn) { openDeleteModal(delBtn); }
+    });
+    if (closeDeleteBtn) closeDeleteBtn.addEventListener('click', closeDeleteModal);
+    if (cancelDeleteBtn) cancelDeleteBtn.addEventListener('click', closeDeleteModal);
+    if (deleteModal) {
+        deleteModal.addEventListener('click', function (event) { if (event.target && event.target.closest('[data-delete-modal-close]')) closeDeleteModal(); });
+    }
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            if (deleteModal && deleteModal.classList.contains('is-open')) { closeDeleteModal(); return; }
+            if (modal.classList.contains('is-open')) closeModal();
+        }
+    });
+
+    amountInput.addEventListener('input', formatAmountValue);
+    amountInput.addEventListener('blur', formatAmountValue);
+    form.addEventListener('submit', function () {
+        normalizeAmountValue();
+        if (dateInput && !dateInput.value) dateInput.value = "{{ today }}";
+    });
+})();
+</script>
 {% endblock %}

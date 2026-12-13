@@ -4,82 +4,787 @@
 {% block title %}{% t "fin_accounts" %} — SKLAT PRO{% endblock %}
 
 {% block content %}
-<div class="page-header">
+<div class="page-header acc-page-header">
     <div class="page-header-content">
         <h1 class="page-title">{% t "fin_accounts" %}</h1>
+        <p class="page-subtitle acc-page-subtitle">{% t "fin_accounts_subtitle" %}</p>
+    </div>
+    <div class="page-actions acc-page-actions">
+        <button type="button" class="btn-pro btn-pro-primary acc-action-btn" id="accCreateBtn">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            <span>{% t "fin_create_account" %}</span>
+        </button>
+        <button type="button" class="btn-pro btn-pro-ghost acc-action-btn acc-action-btn-ghost" id="accTransferBtn">
+            <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+            <span>{% t "fin_new_transfer" %}</span>
+        </button>
     </div>
 </div>
 
-<div class="grid grid-2 mb-6">
-    <div class="stat-card">
+<div class="acc-summary-grid mb-6">
+    <div class="stat-card acc-summary-card">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "fin_total_accounts" %}</div>
-            <div class="stat-card-value">{{ accounts.count }}</div>
+            <div class="stat-card-value acc-summary-value acc-summary-count {% if account_count == 0 %}is-zero{% endif %}">{{ account_count }}</div>
+            <div class="acc-summary-meta">{% t "fin_accounts_total_meta" %}</div>
         </div>
-        <div class="stat-card-icon primary"><i class="bi bi-wallet2"></i></div>
+        <div class="stat-card-icon primary" aria-hidden="true"><i class="bi bi-wallet2"></i></div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card acc-summary-card">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "fin_total_balance" %}</div>
-            <div class="stat-card-value">${{ total_balance|floatformat:0 }}</div>
+            <div class="stat-card-value acc-summary-value acc-summary-balance {% if total_balance == 0 %}is-zero{% endif %}">{{ total_balance|uzs }}</div>
+            <div class="acc-summary-meta">{% t "fin_accounts_balance_meta" %}</div>
         </div>
-        <div class="stat-card-icon success"><i class="bi bi-cash-stack"></i></div>
+        <div class="stat-card-icon success" aria-hidden="true"><i class="bi bi-cash-stack"></i></div>
     </div>
 </div>
 
-<div class="d-flex gap-3 mb-6">
-    <a href="{% url 'finance:account_create' %}" class="btn-pro btn-pro-primary"><i class="bi bi-plus-lg"></i> {% t "fin_create_account" %}</a>
-    <a href="{% url 'finance:transfer_create' %}" class="btn-pro btn-pro-secondary"><i class="bi bi-arrow-left-right"></i> {% t "fin_new_transfer" %}</a>
-</div>
-
-<div class="card-pro">
-    <div style="overflow-x:auto">
-        <table class="table-pro">
-            <thead>
-                <tr>
-                    <th>{% t "fin_name" %}</th>
-                    <th>{% t "fin_code" %}</th>
-                    <th>{% t "fin_type" %}</th>
-                    <th>{% t "fin_currency" %}</th>
-                    <th>{% t "fin_balance" %}</th>
-                    <th>{% t "status" %}</th>
-                    <th>{% t "actions" %}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for acc in accounts %}
-                <tr>
-                    <td class="cell-primary fw-500">{{ acc.name }}</td>
-                    <td>{{ acc.code|default:"-" }}</td>
-                    <td>{{ acc.get_account_type_display }}</td>
-                    <td>{{ acc.currency }}</td>
-                    <td class="fw-600" style="color:{% if acc.current_balance >= 0 %}var(--success-600){% else %}var(--danger-500){% endif %}">${{ acc.current_balance|floatformat:2 }}</td>
-                    <td>
-                        {% if acc.is_active %}
-                            <span class="badge-pro badge-pro-success">{% t "active" %}</span>
-                        {% else %}
-                            <span class="badge-pro badge-pro-danger">{% t "inactive" %}</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        <div class="d-flex gap-1">
-                            <a href="{% url 'finance:account_detail' pk=acc.pk %}" class="btn-pro btn-pro-ghost btn-pro-sm"><i class="bi bi-eye"></i></a>
-                            <a href="{% url 'finance:account_edit' pk=acc.pk %}" class="btn-pro btn-pro-ghost btn-pro-sm"><i class="bi bi-pencil"></i></a>
-                        </div>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="7">
-                        <div class="empty-state" style="padding:var(--sp-6)">
-                            <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
-                            <div class="empty-state-desc">{% t "fin_no_accounts" %}</div>
-                        </div>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+<div class="acc-table-shell min-w-0">
+    <div class="card-pro acc-table-card min-w-0">
+        {% if accounts %}
+        <div class="acc-table-wrap min-w-0" role="region" aria-label="{% t 'fin_accounts' %}" tabindex="0" style="overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%;">
+            <table class="table-pro acc-table">
+                <thead>
+                    <tr>
+                        <th>{% t "fin_name" %}</th>
+                        <th>{% t "fin_code" %}</th>
+                        <th>{% t "fin_type" %}</th>
+                        <th>{% t "fin_currency" %}</th>
+                        <th>{% t "fin_balance" %}</th>
+                        <th>{% t "status" %}</th>
+                        <th class="acc-col-actions">{% t "actions" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for acc in accounts %}
+                    <tr>
+                        <td class="acc-name">{{ acc.name }}</td>
+                        <td>{{ acc.code|default:"-" }}</td>
+                        <td>{{ acc.account_type|fin_account_type_label }}</td>
+                        <td>{{ acc.currency }}</td>
+                        <td class="acc-balance {% if acc.current_balance < 0 %}is-negative{% endif %}">{{ acc.current_balance|uzs }}</td>
+                        <td>
+                            {% if acc.is_active %}
+                                <span class="badge-pro badge-pro-success">{% t "active" %}</span>
+                            {% else %}
+                                <span class="badge-pro badge-pro-danger">{% t "inactive" %}</span>
+                            {% endif %}
+                        </td>
+                        <td class="acc-actions-cell">
+                            <div class="acc-row-actions">
+                                <a href="{% url 'finance:account_detail' pk=acc.pk %}" class="btn-pro btn-pro-ghost acc-icon-btn" aria-label="{% t 'view' %}" title="{% t 'view' %}">
+                                    <i class="bi bi-eye" aria-hidden="true"></i>
+                                </a>
+                                <button type="button"
+                                    class="btn-pro btn-pro-ghost acc-icon-btn"
+                                    data-acc-edit
+                                    data-name="{{ acc.name|escape }}"
+                                    data-code="{{ acc.code|escape }}"
+                                    data-type="{{ acc.account_type }}"
+                                    data-currency="{{ acc.currency }}"
+                                    data-opening="{{ acc.opening_balance }}"
+                                    data-active="{{ acc.is_active|yesno:'1,0' }}"
+                                    data-notes="{{ acc.notes|default:''|escape }}"
+                                    data-update-url="{% url 'finance:account_edit' pk=acc.pk %}"
+                                    aria-label="{% t 'edit' %}" title="{% t 'edit' %}">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                </button>
+                                <button type="button"
+                                    class="btn-pro btn-pro-ghost acc-icon-btn acc-icon-btn-danger"
+                                    data-acc-delete
+                                    data-label="{{ acc.name|escape }}"
+                                    data-delete-url="{% url 'finance:account_delete' pk=acc.pk %}"
+                                    aria-label="{% t 'delete' %}" title="{% t 'delete' %}">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="acc-empty-wrap">
+            <div class="empty-state acc-empty-state" role="status" aria-live="polite">
+                <div class="empty-state-icon"><i class="bi bi-inbox" aria-hidden="true"></i></div>
+                <div class="empty-state-desc acc-empty-title">{% t "fin_no_accounts" %}</div>
+                <div class="empty-state-desc acc-empty-hint">{% t "fin_accounts_empty_hint" %}</div>
+            </div>
+        </div>
+        {% endif %}
     </div>
 </div>
+
+<div class="acc-modal" id="accAccountModal" aria-hidden="true">
+    <div class="acc-modal__backdrop" data-acc-close></div>
+    <div class="acc-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="accAccountModalTitle">
+        <div class="acc-modal__header">
+            <div class="acc-modal__title-wrap">
+                <h2 class="acc-modal__title" id="accAccountModalTitle">{% t "fin_create_account" %}</h2>
+                <p class="acc-modal__subtitle" id="accAccountModalSubtitle">{% t "fin_account_modal_subtitle" %}</p>
+            </div>
+            <button type="button" class="btn-pro btn-pro-ghost acc-modal__close" data-acc-close aria-label="{% t 'close' %}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+        <form method="post" action="{% url 'finance:account_create' %}" class="acc-modal__form" id="accAccountForm" novalidate>
+            {% csrf_token %}
+            <div class="grid grid-2 gap-4 acc-modal__grid">
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="acc-name">{% t "fin_name" %} *</label>
+                    <input class="form-control input-pro" id="acc-name" type="text" name="name" required autocomplete="off" placeholder="{% t 'fin_account_name_placeholder' %}">
+                </div>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="acc-code">{% t "fin_code" %}</label>
+                    <input class="form-control input-pro" id="acc-code" type="text" name="code" autocomplete="off" placeholder="ACC-001">
+                </div>
+            </div>
+            <div class="grid grid-2 gap-4 acc-modal__grid">
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="acc-type">{% t "fin_type" %} *</label>
+                    <select class="form-control input-pro" id="acc-type" name="account_type" required>
+                        <option value="cash">{% t "fin_account_type_cash" %}</option>
+                        <option value="bank">{% t "fin_account_type_bank" %}</option>
+                        <option value="mobile">{% t "fin_account_type_mobile" %}</option>
+                    </select>
+                </div>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="acc-currency">{% t "fin_currency" %}</label>
+                    <select class="form-control input-pro" id="acc-currency" name="currency">
+                        <option value="UZS">UZS</option>
+                        <option value="USD">USD</option>
+                        <option value="EUR">EUR</option>
+                        <option value="RUB">RUB</option>
+                    </select>
+                </div>
+            </div>
+            <div class="input-pro-group">
+                <label class="input-pro-label" for="acc-opening">{% t "fin_opening_balance" %}</label>
+                <input class="form-control input-pro" id="acc-opening" type="number" name="opening_balance" step="0.01" value="0">
+            </div>
+            <div class="input-pro-group">
+                <label class="acc-check" for="acc-active">
+                    <input type="checkbox" id="acc-active" name="is_active" value="1" checked>
+                    <span>{% t "fin_active" %}</span>
+                </label>
+            </div>
+            <div class="input-pro-group">
+                <label class="input-pro-label" for="acc-notes">{% t "notes" %}</label>
+                <textarea class="form-control input-pro" id="acc-notes" name="notes" rows="3" placeholder="{% t 'notes' %}"></textarea>
+            </div>
+            <div class="acc-modal__actions">
+                <button type="button" class="btn-pro btn-pro-secondary acc-action-btn" data-acc-close>
+                    <span>{% t "cancel" %}</span>
+                </button>
+                <button type="submit" class="btn-pro btn-pro-primary acc-action-btn" id="accAccountSubmit">
+                    <i class="bi bi-check-circle" aria-hidden="true"></i>
+                    <span>{% t "fin_create_account" %}</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="acc-modal" id="accDeleteModal" aria-hidden="true">
+    <div class="acc-modal__backdrop" data-acc-delete-close></div>
+    <div class="acc-modal__dialog acc-modal__dialog--sm" role="dialog" aria-modal="true" aria-labelledby="accDeleteModalTitle">
+        <div class="acc-modal__header">
+            <div class="acc-modal__title-wrap">
+                <h2 class="acc-modal__title" id="accDeleteModalTitle">{% t "fin_account_delete_title" %}</h2>
+                <p class="acc-modal__subtitle" id="accDeleteModalText">{% t "fin_account_delete_subtitle" %}</p>
+            </div>
+            <button type="button" class="btn-pro btn-pro-ghost acc-modal__close" data-acc-delete-close aria-label="{% t 'close' %}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+        <form method="post" action="#" id="accDeleteForm">
+            {% csrf_token %}
+            <div class="acc-modal__actions">
+                <button type="button" class="btn-pro btn-pro-secondary acc-action-btn" data-acc-delete-close>
+                    <span>{% t "cancel" %}</span>
+                </button>
+                <button type="submit" class="btn-pro btn-pro-danger acc-action-btn">
+                    <i class="bi bi-trash" aria-hidden="true"></i>
+                    <span>{% t "delete" %}</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="acc-modal" id="accTransferModal" aria-hidden="true">
+    <div class="acc-modal__backdrop" data-acc-transfer-close></div>
+    <div class="acc-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="accTransferModalTitle">
+        <div class="acc-modal__header">
+            <div class="acc-modal__title-wrap">
+                <h2 class="acc-modal__title" id="accTransferModalTitle">{% t "fin_new_transfer" %}</h2>
+                <p class="acc-modal__subtitle">{% t "fin_transfer_modal_subtitle" %}</p>
+            </div>
+            <button type="button" class="btn-pro btn-pro-ghost acc-modal__close" data-acc-transfer-close aria-label="{% t 'close' %}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+        <form method="post" action="{% url 'finance:transfer_create' %}" class="acc-modal__form" id="accTransferForm" novalidate>
+            {% csrf_token %}
+            <div class="input-pro-group">
+                <label class="input-pro-label" for="acc-from">{% t "fin_from_account" %} *</label>
+                <select class="form-control input-pro" id="acc-from" name="from_account" required>
+                    <option value="">{% t "fin_select_account" %}</option>
+                    {% for acc in accounts %}
+                    <option value="{{ acc.pk }}">{{ acc.name }} ({{ acc.account_type|fin_account_type_label }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="acc-transfer-arrow" aria-hidden="true"><i class="bi bi-arrow-down"></i></div>
+            <div class="input-pro-group">
+                <label class="input-pro-label" for="acc-to">{% t "fin_to_account" %} *</label>
+                <select class="form-control input-pro" id="acc-to" name="to_account" required>
+                    <option value="">{% t "fin_select_account" %}</option>
+                    {% for acc in accounts %}
+                    <option value="{{ acc.pk }}">{{ acc.name }} ({{ acc.account_type|fin_account_type_label }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="grid grid-2 gap-4 acc-modal__grid">
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="acc-transfer-amount">{% t "amount" %} *</label>
+                    <input class="form-control input-pro" id="acc-transfer-amount" type="number" name="amount" step="0.01" min="0.01" required placeholder="0">
+                </div>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="acc-transfer-date">{% t "date" %} *</label>
+                    <input class="form-control input-pro" id="acc-transfer-date" type="date" name="date" required value="{{ today|date:'Y-m-d' }}">
+                </div>
+            </div>
+            <div class="input-pro-group">
+                <label class="input-pro-label" for="acc-transfer-notes">{% t "notes" %}</label>
+                <textarea class="form-control input-pro" id="acc-transfer-notes" name="notes" rows="2" placeholder="{% t 'fin_transfer_notes_placeholder' %}"></textarea>
+            </div>
+            <div class="acc-modal__actions">
+                <button type="button" class="btn-pro btn-pro-secondary acc-action-btn" data-acc-transfer-close>
+                    <span>{% t "cancel" %}</span>
+                </button>
+                <button type="submit" class="btn-pro btn-pro-primary acc-action-btn">
+                    <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+                    <span>{% t "fin_create_transfer" %}</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.acc-page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    margin-bottom: var(--sp-5);
+    flex-wrap: wrap;
+}
+.acc-page-header .page-header-content {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+.acc-page-header .page-title {
+    margin: 0;
+    font-size: clamp(1.75rem, 2.8vw, 2.25rem);
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+}
+.acc-page-subtitle {
+    margin: var(--sp-1) 0 0;
+    color: var(--text-secondary);
+    max-width: 680px;
+    font-size: var(--text-base);
+}
+.acc-page-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+.acc-action-btn {
+    min-height: 44px;
+    padding: 10px var(--sp-4);
+    border: 1px solid var(--border-default);
+    box-shadow: var(--shadow-xs);
+    border-radius: var(--radius-md);
+    font-weight: 500;
+}
+.acc-action-btn-ghost.btn-pro-ghost {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+}
+.acc-action-btn-ghost.btn-pro-ghost:hover {
+    background: var(--bg-surface-hover);
+    border-color: var(--primary-300);
+    color: var(--primary-600);
+}
+.btn-pro-danger {
+    background: var(--danger-600);
+    color: #fff;
+    border: 1px solid var(--danger-600);
+}
+.btn-pro-danger:hover { background: var(--danger-700, #b91c1c); }
+.acc-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: var(--sp-4);
+    min-width: 0;
+}
+@media (min-width: 640px) {
+    .acc-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.acc-summary-card {
+    min-width: 0;
+    gap: var(--sp-4);
+    border: 1px solid var(--border-default);
+    box-shadow: var(--shadow-sm);
+    background: var(--bg-surface);
+    align-items: center;
+}
+.acc-summary-card .stat-card-content {
+    min-width: 0;
+    flex: 1;
+    padding-right: var(--sp-2);
+}
+.acc-summary-card .stat-card-icon {
+    align-self: center;
+    flex-shrink: 0;
+    margin-left: auto;
+}
+.acc-summary-value {
+    line-height: 1.25;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    letter-spacing: -0.01em;
+    overflow-wrap: normal;
+    min-width: 0;
+    font-size: clamp(1.0625rem, 1.4vw, 1.3125rem);
+    font-weight: 600;
+}
+.acc-summary-balance { color: var(--success-600); }
+.acc-summary-count { color: var(--text-primary); }
+.acc-summary-value.is-zero {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+.acc-summary-meta {
+    margin-top: var(--sp-2);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+.acc-table-shell,
+.acc-table-card {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+}
+.acc-table-card {
+    border: 1px solid var(--border-default);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    background: var(--bg-surface);
+}
+.acc-table-wrap {
+    display: block;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+.acc-table {
+    width: 100%;
+    min-width: 820px;
+}
+.acc-table th,
+.acc-table td {
+    vertical-align: middle;
+    white-space: nowrap;
+}
+.acc-col-actions,
+.acc-actions-cell {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right;
+}
+.acc-row-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--sp-2);
+}
+.acc-icon-btn {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--border-default);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    box-shadow: var(--shadow-xs);
+}
+.acc-icon-btn:hover {
+    background: var(--bg-surface-hover);
+    color: var(--primary-600);
+    border-color: var(--primary-300);
+}
+.acc-icon-btn-danger:hover {
+    color: var(--danger-600);
+    border-color: rgba(239,68,68,0.35);
+    background: rgba(239,68,68,0.06);
+}
+.acc-name {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+.acc-balance {
+    font-weight: 600;
+    color: var(--success-600);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.acc-balance.is-negative { color: var(--danger-500); }
+.acc-empty-wrap {
+    width: 100%;
+    min-width: 0;
+    padding: var(--sp-6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.acc-empty-state {
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: var(--sp-8) var(--sp-4);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+.acc-empty-state .empty-state-icon { margin-left: auto; margin-right: auto; }
+.acc-empty-title { width: 100%; text-align: center; font-weight: 600; color: var(--text-primary); }
+.acc-empty-hint { width: 100%; text-align: center; margin-top: var(--sp-2); }
+.acc-transfer-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--sp-2) 0;
+    color: var(--primary-500);
+    font-size: 1.35rem;
+}
+.acc-check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    font-size: var(--text-sm);
+    color: var(--text-primary);
+    cursor: pointer;
+}
+.acc-check input { width: 16px; height: 16px; accent-color: var(--primary-500); }
+/* Modals: instant, no entrance animation */
+.acc-modal { position: fixed; inset: 0; z-index: 999; display: none; }
+.acc-modal.is-open { display: flex; align-items: center; justify-content: center; padding: var(--sp-4); }
+.acc-modal__backdrop {
+    position: absolute; inset: 0;
+    background-color: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+.acc-modal__dialog {
+    position: relative;
+    width: min(640px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xl);
+    padding: var(--sp-6);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148,163,184,0.45) transparent;
+}
+.acc-modal__dialog::-webkit-scrollbar { width: 8px; height: 8px; }
+.acc-modal__dialog::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.4); border-radius: 999px; }
+.acc-modal__dialog::-webkit-scrollbar-track { background: transparent; }
+.acc-modal__dialog--sm { max-width: 460px; }
+.acc-modal__header {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3);
+    margin-bottom: var(--sp-5); padding-bottom: var(--sp-4); border-bottom: 1px solid var(--border-subtle);
+}
+.acc-modal__title-wrap { min-width: 0; }
+.acc-modal__title {
+    margin: 0; font-size: var(--text-xl); font-weight: 700; line-height: 1.2; color: var(--text-primary);
+}
+.acc-modal__subtitle { margin: var(--sp-1) 0 0; font-size: var(--text-sm); color: var(--text-secondary); }
+.acc-modal__close {
+    width: 40px; min-width: 40px; height: 40px; padding: 0;
+    border: 1px solid var(--border-default); background: var(--bg-surface);
+    color: var(--text-secondary); box-shadow: var(--shadow-xs); flex-shrink: 0;
+}
+.acc-modal__close:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+.acc-modal__form .input-pro-group { margin-bottom: var(--sp-4); }
+.acc-modal__form .input-pro-label {
+    display: block; margin-bottom: var(--sp-2); color: var(--text-primary); font-size: var(--text-sm); font-weight: 500;
+}
+.acc-modal__form .input-pro,
+.acc-modal__form select.input-pro,
+.acc-modal__form textarea.input-pro {
+    width: 100%; min-height: 44px; border: 1px solid var(--border-input); border-radius: var(--radius-md);
+    background: var(--bg-surface); color: var(--text-primary); box-shadow: none;
+}
+.acc-modal__form .input-pro::placeholder { color: var(--text-muted); }
+.acc-modal__form .input-pro:hover { border-color: var(--gray-400); }
+.acc-modal__form .input-pro:focus { border-color: var(--border-focus); box-shadow: var(--shadow-focus); outline: none; }
+.acc-modal__form textarea.input-pro { min-height: 92px; resize: vertical; }
+.acc-modal__actions {
+    display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-3);
+    margin-top: var(--sp-5); padding-top: var(--sp-4); border-top: 1px solid var(--border-subtle);
+}
+@media (max-width: 768px) {
+    .acc-page-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--sp-3);
+        margin-bottom: var(--sp-4);
+        padding-bottom: 0;
+    }
+    .acc-page-header .page-header-content { flex: 0 0 auto; }
+    .acc-page-actions {
+        width: 100%;
+        margin-left: 0;
+        justify-content: flex-start;
+        gap: var(--sp-2);
+    }
+    .acc-page-actions .acc-action-btn { flex: 1 1 200px; justify-content: center; }
+    .acc-modal__grid { grid-template-columns: 1fr; }
+    .acc-modal__dialog { padding: var(--sp-5); }
+}
+@media (max-width: 480px) {
+    .acc-page-actions { flex-direction: column; align-items: stretch; }
+    .acc-page-actions .acc-action-btn { width: 100%; flex: none; }
+    .acc-summary-value { font-size: 1.0625rem; line-height: 1.3; white-space: normal; }
+    .acc-empty-wrap { padding: var(--sp-5) var(--sp-3); }
+    .acc-modal.is-open { padding: var(--sp-2); align-items: flex-end; }
+    .acc-modal__dialog {
+        width: 100%; max-height: calc(100vh - 16px); padding: var(--sp-4);
+        border-radius: var(--radius-lg);
+    }
+    .acc-modal__actions { flex-direction: column-reverse; align-items: stretch; }
+    .acc-modal__actions .acc-action-btn { width: 100%; justify-content: center; }
+}
+</style>
+
+<script>
+(function () {
+    var accountModal = document.getElementById('accAccountModal');
+    var createBtn = document.getElementById('accCreateBtn');
+    var transferBtn = document.getElementById('accTransferBtn');
+    if (!accountModal || !createBtn || !transferBtn) return;
+
+    var accountForm = document.getElementById('accAccountForm');
+    var accountTitle = document.getElementById('accAccountModalTitle');
+    var accountSubtitle = document.getElementById('accAccountModalSubtitle');
+    var accountSubmit = document.getElementById('accAccountSubmit');
+    var accountSubmitLabel = accountSubmit ? accountSubmit.querySelector('span') : null;
+    var nameInput = document.getElementById('acc-name');
+    var codeInput = document.getElementById('acc-code');
+    var typeSelect = document.getElementById('acc-type');
+    var currencySelect = document.getElementById('acc-currency');
+    var openingInput = document.getElementById('acc-opening');
+    var activeInput = document.getElementById('acc-active');
+    var notesInput = document.getElementById('acc-notes');
+
+    var deleteModal = document.getElementById('accDeleteModal');
+    var deleteForm = document.getElementById('accDeleteForm');
+    var deleteText = document.getElementById('accDeleteModalText');
+
+    var transferModal = document.getElementById('accTransferModal');
+    var transferForm = document.getElementById('accTransferForm');
+    var fromSelect = document.getElementById('acc-from');
+    var toSelect = document.getElementById('acc-to');
+    var transferAmount = document.getElementById('acc-transfer-amount');
+    var transferDate = document.getElementById('acc-transfer-date');
+    var transferNotes = document.getElementById('acc-transfer-notes');
+
+    var tx = {
+        createAction: "{% url 'finance:account_create' %}",
+        createTitle: "{% t 'fin_create_account' %}",
+        createSubtitle: "{% t 'fin_account_modal_subtitle' %}",
+        createSubmit: "{% t 'fin_create_account' %}",
+        editTitle: "{% t 'fin_edit_account' %}",
+        editSubtitle: "{% t 'fin_account_edit_subtitle' %}",
+        editSubmit: "{% t 'fin_update_account' %}",
+        deleteSuffix: "{% t 'fin_account_delete_suffix' %}",
+        deleteFallback: "{% t 'fin_account_delete_confirm' %}",
+        defaultDate: "{{ today|date:'Y-m-d' }}"
+    };
+
+    function openModal(modal) {
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeModal(modal) {
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        if (!document.querySelector('.acc-modal.is-open')) {
+            document.body.style.overflow = '';
+        }
+    }
+    function closeAll() {
+        [accountModal, deleteModal, transferModal].forEach(function (modal) {
+            if (modal) closeModal(modal);
+        });
+    }
+    function focusFirst(modal) {
+        var target = modal.querySelector('input, select, textarea, button');
+        if (target) {
+            try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
+        }
+    }
+
+    function resetAccountForm() {
+        if (accountForm) accountForm.action = tx.createAction;
+        if (accountTitle) accountTitle.textContent = tx.createTitle;
+        if (accountSubtitle) accountSubtitle.textContent = tx.createSubtitle;
+        if (accountSubmitLabel) accountSubmitLabel.textContent = tx.createSubmit;
+        if (nameInput) nameInput.value = '';
+        if (codeInput) codeInput.value = '';
+        if (typeSelect) typeSelect.value = 'cash';
+        if (currencySelect) currencySelect.value = 'UZS';
+        if (openingInput) openingInput.value = '0';
+        if (activeInput) activeInput.checked = true;
+        if (notesInput) notesInput.value = '';
+    }
+
+    function fillAccountForm(btn) {
+        if (accountForm) accountForm.action = btn.getAttribute('data-update-url') || tx.createAction;
+        if (accountTitle) accountTitle.textContent = tx.editTitle;
+        if (accountSubtitle) accountSubtitle.textContent = tx.editSubtitle;
+        if (accountSubmitLabel) accountSubmitLabel.textContent = tx.editSubmit;
+        if (nameInput) nameInput.value = btn.getAttribute('data-name') || '';
+        if (codeInput) codeInput.value = btn.getAttribute('data-code') || '';
+        if (typeSelect) typeSelect.value = btn.getAttribute('data-type') || 'cash';
+        if (currencySelect) currencySelect.value = btn.getAttribute('data-currency') || 'UZS';
+        if (openingInput) openingInput.value = btn.getAttribute('data-opening') || '0';
+        if (activeInput) activeInput.checked = btn.getAttribute('data-active') === '1';
+        if (notesInput) notesInput.value = btn.getAttribute('data-notes') || '';
+    }
+
+    function resetTransferForm() {
+        if (transferForm) transferForm.reset();
+        if (fromSelect) fromSelect.value = '';
+        if (toSelect) toSelect.value = '';
+        if (transferAmount) transferAmount.value = '';
+        if (transferDate) transferDate.value = tx.defaultDate;
+        if (transferNotes) transferNotes.value = '';
+    }
+
+    createBtn.addEventListener('click', function () {
+        resetAccountForm();
+        openModal(accountModal);
+        if (nameInput) nameInput.focus({ preventScroll: true });
+    });
+    transferBtn.addEventListener('click', function () {
+        resetTransferForm();
+        openModal(transferModal);
+        if (fromSelect) fromSelect.focus({ preventScroll: true });
+    });
+
+    accountModal.querySelectorAll('[data-acc-close]').forEach(function (el) {
+        el.addEventListener('click', function () { closeModal(accountModal); });
+    });
+    if (deleteModal) {
+        deleteModal.querySelectorAll('[data-acc-delete-close]').forEach(function (el) {
+            el.addEventListener('click', function () { closeModal(deleteModal); });
+        });
+    }
+    if (transferModal) {
+        transferModal.querySelectorAll('[data-acc-transfer-close]').forEach(function (el) {
+            el.addEventListener('click', function () { closeModal(transferModal); });
+        });
+    }
+
+    document.addEventListener('click', function (event) {
+        var editBtn = event.target.closest('[data-acc-edit]');
+        if (editBtn) {
+            fillAccountForm(editBtn);
+            openModal(accountModal);
+            if (nameInput) nameInput.focus({ preventScroll: true });
+            return;
+        }
+        var deleteBtn = event.target.closest('[data-acc-delete]');
+        if (deleteBtn && deleteModal && deleteForm) {
+            deleteForm.action = deleteBtn.getAttribute('data-delete-url') || '#';
+            if (deleteText) {
+                var label = deleteBtn.getAttribute('data-label') || '';
+                deleteText.textContent = label ? ('"' + label + '"' + tx.deleteSuffix) : tx.deleteFallback;
+            }
+            openModal(deleteModal);
+            focusFirst(deleteModal);
+        }
+    });
+
+    [accountModal, deleteModal, transferModal].forEach(function (modal) {
+        if (!modal) return;
+        modal.addEventListener('click', function (event) {
+            if (event.target && event.target.matches('.acc-modal__backdrop')) closeModal(modal);
+        });
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') return;
+        if (deleteModal && deleteModal.classList.contains('is-open')) {
+            closeModal(deleteModal);
+        } else if (transferModal && transferModal.classList.contains('is-open')) {
+            closeModal(transferModal);
+        } else if (accountModal.classList.contains('is-open')) {
+            closeModal(accountModal);
+        }
+    });
+
+    if (accountForm) {
+        accountForm.addEventListener('submit', function (event) {
+            if (nameInput && !String(nameInput.value || '').trim()) {
+                event.preventDefault();
+                nameInput.focus();
+                return false;
+            }
+            return true;
+        });
+    }
+
+    if (transferForm) {
+        transferForm.addEventListener('submit', function (event) {
+            var sameAccount = fromSelect && toSelect && fromSelect.value && fromSelect.value === toSelect.value;
+            var amountValue = transferAmount ? parseFloat(transferAmount.value) : 0;
+            if (sameAccount || !(amountValue > 0)) {
+                event.preventDefault();
+                if (sameAccount && toSelect) {
+                    toSelect.setCustomValidity("{% t 'fin_transfer_same_account' %}");
+                    toSelect.reportValidity();
+                    setTimeout(function () { toSelect.setCustomValidity(''); }, 2500);
+                } else if (transferAmount) {
+                    transferAmount.focus();
+                }
+                return false;
+            }
+            return true;
+        });
+    }
+})();
+</script>
 {% endblock %}

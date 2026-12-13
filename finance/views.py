@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 
 from django.contrib import messages
 
+from django.db import transaction as db_transaction
 from django.db.models import Sum, Q
 
 from django.core.paginator import Paginator
@@ -13,6 +14,7 @@ from django.utils import timezone
 from django.db.models.functions import TruncMonth
 
 from datetime import timedelta, date, datetime
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from django.views.decorators.cache import never_cache
 
@@ -740,8 +742,8 @@ def supplier_debt_create(request):
 
         'form': form,
 
-        'title': 'Taminotchi qarzi qo\'shish',
-        'subtitle': "Taminotchidan olingan mahsulot yoki xizmat uchun qarzni yozib qoldiring. To'lov keyin alohida qayd etiladi.",
+        'title': get_translation('fin_supplier_add_title', lang),
+        'subtitle': get_translation('fin_supplier_form_subtitle', lang),
 
         'company': company,
         'next_url': next_url,
@@ -816,8 +818,8 @@ def supplier_debt_update(request, pk):
 
         'debt': debt,
 
-        'title': 'Taminotchi qarzini tahrirlash',
-        'subtitle': "Taminotchidan olingan qarz ma'lumotlarini yangilang. To'lovlar tarixi saqlanib qoladi.",
+        'title': get_translation('fin_supplier_edit_title', lang),
+        'subtitle': get_translation('fin_supplier_edit_subtitle', lang),
 
         'company': request.user.company,
         'next_url': next_url,
@@ -1278,6 +1280,58 @@ def _require_company(request, lang):
 
 
 
+TRANSACTION_TYPES = (
+    'sale', 'purchase', 'customer_payment', 'supplier_payment',
+    'customer_refund', 'supplier_refund', 'income', 'expense',
+    'transfer_in', 'transfer_out', 'adjustment',
+)
+TRANSACTION_DIRECTIONS = ('income', 'expense')
+
+
+def _parse_transaction_date(raw_date):
+    """Parse a dd/mm/yyyy (or ISO) date, returning None when invalid."""
+    raw_date = (raw_date or '').strip()
+    if not raw_date:
+        return None
+    for fmt in ('%d/%m/%Y', '%d.%m.%Y', '%Y-%m-%d'):
+        try:
+            return datetime.strptime(raw_date, fmt).date()
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def _parse_transaction_amount(raw_amount):
+    """Parse a human amount like "1 250 000 so'm" into a positive Decimal."""
+    normalized = (raw_amount or '').strip().replace('\xa0', ' ').replace('\u2009', ' ')
+    for token in ("so'm", 'so‘m', 'so`m', 'som'):
+        normalized = normalized.replace(token, '')
+    normalized = normalized.replace(' ', '').replace(',', '').replace("'", '').replace('`', '')
+    if not normalized:
+        return None
+    try:
+        amount = Decimal(normalized)
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    if amount <= 0:
+        return None
+    return amount
+
+
+def _transaction_form_error(request, key, fallback):
+    msg = get_translation(key, request.session.get('language', 'uz'))
+    if msg == key:
+        msg = fallback
+    messages.error(request, msg)
+
+
+def _scoped_transactions(company):
+    qs = FinancialTransaction.objects.all()
+    if company:
+        qs = qs.filter(company=company)
+    return qs
+
+
 @login_required
 @never_cache
 def transaction_list(request):
@@ -1288,33 +1342,38 @@ def transaction_list(request):
 
     if company:
         txns = FinancialTransaction.objects.filter(company=company)
+        accounts = FinancialAccount.objects.filter(company=company, is_active=True)
     else:
         txns = FinancialTransaction.objects.all()
+        accounts = FinancialAccount.objects.filter(is_active=True)
 
-    search_query = request.GET.get('search', '')
+    search_query = request.GET.get('search', '').strip()
     if search_query:
         txns = txns.filter(
             Q(description__icontains=search_query) |
-            Q(reference_number__icontains=search_query)
+            Q(reference_number__icontains=search_query) |
+            Q(category__icontains=search_query)
         )
 
-    type_filter = request.GET.get('type', '')
-    if type_filter:
+    type_filter = request.GET.get('type', '').strip()
+    if type_filter in TRANSACTION_TYPES:
         txns = txns.filter(txn_type=type_filter)
 
-    direction_filter = request.GET.get('direction', '')
-    if direction_filter:
+    direction_filter = request.GET.get('direction', '').strip()
+    if direction_filter in TRANSACTION_DIRECTIONS:
         txns = txns.filter(direction=direction_filter)
 
-    date_from = request.GET.get('date_from', '')
+    date_from_raw = request.GET.get('date_from', '').strip()
+    date_from = _parse_transaction_date(date_from_raw)
     if date_from:
         txns = txns.filter(date__gte=date_from)
 
-    date_to = request.GET.get('date_to', '')
+    date_to_raw = request.GET.get('date_to', '').strip()
+    date_to = _parse_transaction_date(date_to_raw)
     if date_to:
         txns = txns.filter(date__lte=date_to)
 
-    txns = txns.order_by('-date', '-created_at')
+    txns = txns.select_related('account').order_by('-date', '-created_at')
 
     paginator = Paginator(txns, 20)
     page_number = request.GET.get('page')
@@ -1325,9 +1384,11 @@ def transaction_list(request):
         'search_query': search_query,
         'type_filter': type_filter,
         'direction_filter': direction_filter,
-        'date_from': date_from,
-        'date_to': date_to,
+        'date_from': date_from_raw,
+        'date_to': date_to_raw,
+        'accounts': accounts,
         'company': company,
+        'today': timezone.now().date().strftime('%d/%m/%Y'),
     }
     return render(request, 'finance/transaction_list.html', context)
 
@@ -1341,23 +1402,59 @@ def transaction_create(request):
     if resp:
         return resp
 
+    if company is None:
+        messages.error(request, get_translation('no_company_assigned', lang))
+        return redirect('finance:transaction_list')
+
     if request.method == 'POST':
-        txn = FinancialTransaction(
-            company=company,
-            created_by=request.user,
-            date=request.POST.get('date', timezone.now().date()),
-            txn_type=request.POST.get('txn_type', ''),
-            direction=request.POST.get('direction', ''),
-            amount=request.POST.get('amount', 0),
-            category=request.POST.get('category', ''),
-            description=request.POST.get('description', ''),
-            payment_method=request.POST.get('payment_method', ''),
-            reference_number=request.POST.get('reference_number', ''),
-        )
-        account_id = request.POST.get('account')
+        txn_date = _parse_transaction_date(request.POST.get('date'))
+        if txn_date is None:
+            _transaction_form_error(request, 'invalid_date', "Noto'g'ri sana.")
+            return redirect('finance:transaction_list')
+
+        amount = _parse_transaction_amount(request.POST.get('amount', '0'))
+        if amount is None:
+            _transaction_form_error(request, 'invalid_amount', "Noto'g'ri summa.")
+            return redirect('finance:transaction_list')
+
+        txn_type = (request.POST.get('txn_type') or '').strip()
+        if txn_type not in TRANSACTION_TYPES:
+            _transaction_form_error(request, 'invalid_input', "Noto'g'ri ma'lumot.")
+            return redirect('finance:transaction_list')
+
+        direction = (request.POST.get('direction') or '').strip()
+        if direction not in TRANSACTION_DIRECTIONS:
+            _transaction_form_error(request, 'invalid_input', "Noto'g'ri ma'lumot.")
+            return redirect('finance:transaction_list')
+
+        account = None
+        account_id = (request.POST.get('account') or '').strip()
         if account_id:
-            txn.account = FinancialAccount.objects.filter(pk=account_id, company=company).first()
-        txn.save()
+            account_qs = FinancialAccount.objects.filter(pk=account_id)
+            if company:
+                account_qs = account_qs.filter(company=company)
+            account = account_qs.first()
+
+        category = (request.POST.get('category') or '').strip()
+        description = (request.POST.get('description') or '').strip()
+        payment_method = (request.POST.get('payment_method') or '').strip()
+        reference_number = (request.POST.get('reference_number') or '').strip()
+
+        with db_transaction.atomic():
+            txn = FinancialTransaction.objects.create(
+                company=company,
+                created_by=request.user,
+                date=txn_date,
+                txn_type=txn_type,
+                direction=direction,
+                amount=amount,
+                account=account,
+                category=category,
+                description=description,
+                payment_method=payment_method,
+                reference_number=reference_number,
+                status='completed',
+            )
 
         Activity.log_activity(
             activity_type='transaction_created',
@@ -1381,6 +1478,105 @@ def transaction_create(request):
     return render(request, 'finance/transaction_form.html', context)
 
 
+@login_required
+@never_cache
+def transaction_update(request, pk):
+    lang = request.session.get('language', 'uz')
+    company, resp = _require_company(request, lang)
+    if resp:
+        return resp
+
+    txn = get_object_or_404(_scoped_transactions(company), pk=pk)
+
+    if request.method == 'POST':
+        txn_date = _parse_transaction_date(request.POST.get('date'))
+        if txn_date is None:
+            _transaction_form_error(request, 'invalid_date', "Noto'g'ri sana.")
+            return redirect('finance:transaction_list')
+
+        amount = _parse_transaction_amount(request.POST.get('amount', '0'))
+        if amount is None:
+            _transaction_form_error(request, 'invalid_amount', "Noto'g'ri summa.")
+            return redirect('finance:transaction_list')
+
+        txn_type = (request.POST.get('txn_type') or '').strip()
+        if txn_type not in TRANSACTION_TYPES:
+            _transaction_form_error(request, 'invalid_input', "Noto'g'ri ma'lumot.")
+            return redirect('finance:transaction_list')
+
+        direction = (request.POST.get('direction') or '').strip()
+        if direction not in TRANSACTION_DIRECTIONS:
+            _transaction_form_error(request, 'invalid_input', "Noto'g'ri ma'lumot.")
+            return redirect('finance:transaction_list')
+
+        account = None
+        account_id = (request.POST.get('account') or '').strip()
+        if account_id:
+            account_qs = FinancialAccount.objects.filter(pk=account_id)
+            if company:
+                account_qs = account_qs.filter(company=company)
+            account = account_qs.first()
+
+        with db_transaction.atomic():
+            txn.date = txn_date
+            txn.txn_type = txn_type
+            txn.direction = direction
+            txn.amount = amount
+            txn.account = account
+            txn.category = (request.POST.get('category') or '').strip()
+            txn.description = (request.POST.get('description') or '').strip()
+            txn.payment_method = (request.POST.get('payment_method') or '').strip()
+            txn.reference_number = (request.POST.get('reference_number') or '').strip()
+            txn.save(update_fields=[
+                'date', 'txn_type', 'direction', 'amount', 'account', 'category',
+                'description', 'payment_method', 'reference_number',
+            ])
+
+        Activity.log_activity(
+            activity_type='transaction_updated',
+            description=f'Financial transaction updated: {txn.get_txn_type_display()} {txn.amount}',
+            user=request.user,
+            related_object_type='FinancialTransaction',
+            related_object_id=txn.id
+        )
+        msg = get_translation('transaction_updated', lang)
+        if msg == 'transaction_updated':
+            msg = "Operatsiya yangilandi."
+        messages.success(request, msg)
+
+    return redirect('finance:transaction_list')
+
+
+@login_required
+@never_cache
+def transaction_delete(request, pk):
+    lang = request.session.get('language', 'uz')
+    company, resp = _require_company(request, lang)
+    if resp:
+        return resp
+
+    txn = get_object_or_404(_scoped_transactions(company), pk=pk)
+
+    if request.method == 'POST':
+        txn_id = txn.id
+        txn_label = f'{txn.get_txn_type_display()} {txn.amount}'
+        with db_transaction.atomic():
+            txn.delete()
+        Activity.log_activity(
+            activity_type='transaction_deleted',
+            description=f'Financial transaction deleted: {txn_label}',
+            user=request.user,
+            related_object_type='FinancialTransaction',
+            related_object_id=txn_id
+        )
+        msg = get_translation('transaction_deleted', lang)
+        if msg == 'transaction_deleted':
+            msg = "Operatsiya o'chirildi."
+        messages.success(request, msg)
+
+    return redirect('finance:transaction_list')
+
+
 
 @login_required
 @never_cache
@@ -1391,16 +1587,41 @@ def account_list(request):
         return resp
 
     if company:
-        accounts = FinancialAccount.objects.filter(company=company)
+        accounts_qs = FinancialAccount.objects.filter(company=company)
     else:
-        accounts = FinancialAccount.objects.all()
+        accounts_qs = FinancialAccount.objects.all()
+    accounts = list(accounts_qs)
+    total_balance = sum((account.current_balance for account in accounts), Decimal('0'))
 
     context = {
         'accounts': accounts,
+        'account_count': len(accounts),
+        'total_balance': total_balance,
         'company': company,
+        'today': timezone.now().date(),
     }
     return render(request, 'finance/account_list.html', context)
 
+
+
+def _generate_account_code(company):
+    existing = set(
+        FinancialAccount.objects.filter(company=company).values_list('code', flat=True)
+    )
+    index = 1
+    while True:
+        code = 'ACC-%03d' % index
+        if code not in existing:
+            return code
+        index += 1
+
+
+def _parse_account_amount(raw):
+    raw = str(raw or '').strip().replace(' ', '').replace(',', '.')
+    try:
+        return Decimal(raw)
+    except (InvalidOperation, TypeError, ValueError):
+        return None
 
 
 @login_required
@@ -1412,13 +1633,35 @@ def account_create(request):
         return resp
 
     if request.method == 'POST':
+        name = (request.POST.get('name') or '').strip()
+        code = (request.POST.get('code') or '').strip()
+        account_type = request.POST.get('account_type', 'cash')
+        if account_type not in dict(FinancialAccount.ACCOUNT_TYPE_CHOICES):
+            account_type = 'cash'
+        currency = (request.POST.get('currency') or 'UZS').upper()
+        if currency not in ('UZS', 'USD', 'EUR', 'RUB'):
+            currency = 'UZS'
+        opening_balance = _parse_account_amount(request.POST.get('opening_balance'))
+
+        if not name:
+            messages.error(request, get_translation('fin_account_name_required', lang))
+            return redirect('finance:account_list')
+        if opening_balance is None:
+            opening_balance = Decimal('0')
+        if code:
+            if FinancialAccount.objects.filter(company=company, code=code).exists():
+                messages.error(request, get_translation('fin_account_code_exists', lang))
+                return redirect('finance:account_list')
+        else:
+            code = _generate_account_code(company)
+
         account = FinancialAccount(
             company=company,
-            name=request.POST.get('name', ''),
-            code=request.POST.get('code', ''),
-            account_type=request.POST.get('account_type', 'cash'),
-            currency=request.POST.get('currency', 'UZS'),
-            opening_balance=request.POST.get('opening_balance', 0),
+            name=name,
+            code=code,
+            account_type=account_type,
+            currency=currency,
+            opening_balance=opening_balance,
             notes=request.POST.get('notes', ''),
         )
         is_active = request.POST.get('is_active')
@@ -1482,11 +1725,34 @@ def account_edit(request, pk):
             return redirect('finance:account_list')
 
     if request.method == 'POST':
-        account.name = request.POST.get('name', account.name)
-        account.code = request.POST.get('code', account.code)
-        account.account_type = request.POST.get('account_type', account.account_type)
-        account.currency = request.POST.get('currency', account.currency)
-        account.opening_balance = request.POST.get('opening_balance', account.opening_balance)
+        name = (request.POST.get('name') or '').strip()
+        code = (request.POST.get('code') or '').strip()
+        account_type = request.POST.get('account_type', account.account_type)
+        if account_type not in dict(FinancialAccount.ACCOUNT_TYPE_CHOICES):
+            account_type = account.account_type
+        currency = (request.POST.get('currency') or account.currency).upper()
+        if currency not in ('UZS', 'USD', 'EUR', 'RUB'):
+            currency = account.currency
+        opening_balance = _parse_account_amount(request.POST.get('opening_balance'))
+
+        if not name:
+            messages.error(request, get_translation('fin_account_name_required', lang))
+            return redirect('finance:account_list')
+        if opening_balance is None:
+            opening_balance = account.opening_balance
+        if code:
+            duplicate = FinancialAccount.objects.filter(company=account.company, code=code).exclude(pk=account.pk)
+            if duplicate.exists():
+                messages.error(request, get_translation('fin_account_code_exists', lang))
+                return redirect('finance:account_list')
+        else:
+            code = _generate_account_code(account.company)
+
+        account.name = name
+        account.code = code
+        account.account_type = account_type
+        account.currency = currency
+        account.opening_balance = opening_balance
         account.notes = request.POST.get('notes', account.notes)
         is_active = request.POST.get('is_active')
         account.is_active = is_active is not None
@@ -1512,6 +1778,45 @@ def account_edit(request, pk):
 
 @login_required
 @never_cache
+def account_delete(request, pk):
+    lang = request.session.get('language', 'uz')
+    company, resp = _require_company(request, lang)
+    if resp:
+        return resp
+
+    if request.method != 'POST':
+        return redirect('finance:account_list')
+
+    account = get_object_or_404(FinancialAccount, pk=pk)
+    if not request.user.is_superuser:
+        if not company or account.company != company:
+            messages.error(request, get_translation('permission_denied', lang))
+            return redirect('finance:account_list')
+
+    has_transactions = FinancialTransaction.objects.filter(account=account).exists()
+    has_transfers = AccountTransfer.objects.filter(
+        Q(from_account=account) | Q(to_account=account)
+    ).exists()
+    if has_transactions or has_transfers:
+        messages.error(request, get_translation('fin_account_delete_blocked', lang))
+        return redirect('finance:account_list')
+
+    account_name = account.name
+    account.delete()
+    Activity.log_activity(
+        activity_type='account_deleted',
+        description=f'Financial account "{account_name}" deleted.',
+        user=request.user,
+        related_object_type='FinancialAccount',
+        related_object_id=pk
+    )
+    messages.success(request, get_translation('account_deleted', lang))
+    return redirect('finance:account_list')
+
+
+
+@login_required
+@never_cache
 def transfer_create(request):
     lang = request.session.get('language', 'uz')
     company, resp = _require_company(request, lang)
@@ -1519,59 +1824,74 @@ def transfer_create(request):
         return resp
 
     if request.method == 'POST':
-        from_account = get_object_or_404(FinancialAccount, pk=request.POST.get('from_account'))
-        to_account = get_object_or_404(FinancialAccount, pk=request.POST.get('to_account'))
-        amount = request.POST.get('amount', 0)
-        transfer_date = request.POST.get('date', timezone.now().date())
+        if company:
+            accounts_qs = FinancialAccount.objects.filter(company=company)
+        else:
+            accounts_qs = FinancialAccount.objects.all()
+        from_account = get_object_or_404(accounts_qs, pk=request.POST.get('from_account'))
+        to_account = get_object_or_404(accounts_qs, pk=request.POST.get('to_account'))
+        if from_account.pk == to_account.pk:
+            messages.error(request, get_translation('fin_transfer_same_account', lang))
+            return redirect('finance:account_list')
+
+        amount = _parse_account_amount(request.POST.get('amount'))
+        if amount is None or amount <= 0:
+            messages.error(request, get_translation('fin_transfer_invalid_amount', lang))
+            return redirect('finance:account_list')
+
+        transfer_date = _parse_expense_date(request.POST.get('date'))
+        if transfer_date is None:
+            transfer_date = timezone.now().date()
         notes = request.POST.get('notes', '')
 
-        transfer = AccountTransfer(
-            company=company,
-            date=transfer_date,
-            from_account=from_account,
-            to_account=to_account,
-            amount=amount,
-            currency=from_account.currency,
-            notes=notes,
-            created_by=request.user,
-        )
-        transfer.save()
+        with db_transaction.atomic():
+            transfer = AccountTransfer(
+                company=company,
+                date=transfer_date,
+                from_account=from_account,
+                to_account=to_account,
+                amount=amount,
+                currency=from_account.currency,
+                notes=notes,
+                created_by=request.user,
+            )
+            transfer.save()
 
-        FinancialTransaction.objects.create(
-            company=company,
-            date=transfer_date,
-            txn_type='transfer_out',
-            direction='expense',
-            amount=amount,
-            currency=from_account.currency,
-            account=from_account,
-            description=f'Transfer to {to_account.name}. {notes}',
-            reference_number=f'TRF-{transfer.pk}',
-            status='completed',
-            created_by=request.user,
-        )
+            FinancialTransaction.objects.create(
+                company=company,
+                date=transfer_date,
+                txn_type='transfer_out',
+                direction='expense',
+                amount=amount,
+                currency=from_account.currency,
+                account=from_account,
+                description=f'Transfer to {to_account.name}. {notes}',
+                reference_number=f'TRF-{transfer.pk}',
+                status='completed',
+                created_by=request.user,
+            )
 
-        FinancialTransaction.objects.create(
-            company=company,
-            date=transfer_date,
-            txn_type='transfer_in',
-            direction='income',
-            amount=amount,
-            currency=to_account.currency,
-            account=to_account,
-            description=f'Transfer from {from_account.name}. {notes}',
-            reference_number=f'TRF-{transfer.pk}',
-            status='completed',
-            created_by=request.user,
-        )
+            FinancialTransaction.objects.create(
+                company=company,
+                date=transfer_date,
+                txn_type='transfer_in',
+                direction='income',
+                amount=amount,
+                currency=to_account.currency,
+                account=to_account,
+                description=f'Transfer from {from_account.name}. {notes}',
+                reference_number=f'TRF-{transfer.pk}',
+                status='completed',
+                created_by=request.user,
+            )
 
-        Activity.log_activity(
-            activity_type='transfer_created',
-            description=f'Transfer of {amount} from "{from_account.name}" to "{to_account.name}".',
-            user=request.user,
-            related_object_type='AccountTransfer',
-            related_object_id=transfer.id
-        )
+            Activity.log_activity(
+                activity_type='transfer_created',
+                description=f'Transfer of {amount} from "{from_account.name}" to "{to_account.name}".',
+                user=request.user,
+                related_object_type='AccountTransfer',
+                related_object_id=transfer.id
+            )
         messages.success(request, get_translation('transfer_created', lang))
         return redirect('finance:account_list')
 
@@ -1583,9 +1903,37 @@ def transfer_create(request):
     context = {
         'accounts': accounts,
         'company': company,
+        'today': timezone.now().date(),
     }
     return render(request, 'finance/transfer_form.html', context)
 
+
+
+def _parse_expense_date(raw_date):
+    raw_date = (raw_date or '').strip()
+    if not raw_date:
+        return timezone.now().date()
+    for fmt in ('%d/%m/%Y', '%Y-%m-%d', '%d.%m.%Y'):
+        try:
+            return datetime.strptime(raw_date, fmt).date()
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def _parse_expense_amount(raw_amount):
+    normalized = (raw_amount or '').strip().replace('\xa0', ' ')
+    normalized = normalized.replace("so'm", '').replace("so`m", '').replace('som', '')
+    normalized = normalized.replace(' ', '').replace(',', '').replace("'", '')
+    if not normalized:
+        return None
+    try:
+        amount = Decimal(normalized)
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    if amount <= 0:
+        return None
+    return amount
 
 
 @login_required
@@ -1598,10 +1946,28 @@ def expense_list(request):
 
     if company:
         expenses = FinancialTransaction.objects.filter(company=company, direction='expense')
+        accounts = FinancialAccount.objects.filter(company=company, is_active=True)
+        categories = ExpenseCategory.objects.filter(company=company)
     else:
         expenses = FinancialTransaction.objects.filter(direction='expense')
+        accounts = FinancialAccount.objects.filter(is_active=True)
+        categories = ExpenseCategory.objects.all()
 
-    expenses = expenses.order_by('-date', '-created_at')
+    total_expenses = expenses.aggregate(total=Sum('amount'))['total'] or Decimal('0')
+    expense_count = expenses.count()
+    today = timezone.now().date()
+    month_start = today.replace(day=1)
+    current_month_expenses = (
+        expenses.filter(date__gte=month_start, date__lte=today)
+        .aggregate(total=Sum('amount'))['total']
+        or Decimal('0')
+    )
+    average_expense = Decimal('0')
+    if expense_count:
+        average_expense = (total_expenses / expense_count).quantize(
+            Decimal('1'), rounding=ROUND_HALF_UP
+        )
+    expenses = expenses.select_related('account').order_by('-date', '-created_at')
 
     paginator = Paginator(expenses, 20)
     page_number = request.GET.get('page')
@@ -1610,6 +1976,13 @@ def expense_list(request):
     context = {
         'page_obj': page_obj,
         'company': company,
+        'accounts': accounts,
+        'categories': categories,
+        'total_expenses': total_expenses,
+        'current_month_expenses': current_month_expenses,
+        'expense_count': expense_count,
+        'average_expense': average_expense,
+        'today': today.strftime('%d/%m/%Y'),
     }
     return render(request, 'finance/expense_list.html', context)
 
@@ -1623,51 +1996,177 @@ def expense_create(request):
     if resp:
         return resp
 
-    if request.method == 'POST':
-        txn = FinancialTransaction(
-            company=company,
-            created_by=request.user,
-            date=request.POST.get('date', timezone.now().date()),
-            txn_type='expense',
-            direction='expense',
-            amount=request.POST.get('amount', 0),
-            description=request.POST.get('description', ''),
-            payment_method=request.POST.get('payment_method', ''),
-            status='completed',
-        )
-        account_id = request.POST.get('account')
-        if account_id:
-            txn.account = FinancialAccount.objects.filter(pk=account_id, company=company).first()
-        category_id = request.POST.get('category')
-        if category_id:
-            cat = ExpenseCategory.objects.filter(pk=category_id, company=company).first()
-            if cat:
-                txn.category = cat.name
-        txn.save()
-
-        Activity.log_activity(
-            activity_type='expense_created',
-            description=f'Expense of {txn.amount} created.',
-            user=request.user,
-            related_object_type='FinancialTransaction',
-            related_object_id=txn.id
-        )
-        messages.success(request, get_translation('expense_created', lang))
-        return redirect('finance:expense_list')
-
     if company:
         accounts = FinancialAccount.objects.filter(company=company, is_active=True)
-        categories = ExpenseCategory.objects.filter(company=company, is_active=True)
+        categories = ExpenseCategory.objects.filter(company=company)
     else:
         accounts = FinancialAccount.objects.filter(is_active=True)
-        categories = ExpenseCategory.objects.filter(is_active=True)
+        categories = ExpenseCategory.objects.all()
+
+    if request.method == 'POST':
+        account_id = (request.POST.get('account') or '').strip()
+        category_id = (request.POST.get('category') or '').strip()
+        amount = _parse_expense_amount(request.POST.get('amount', '0'))
+        payment_method = (request.POST.get('payment_method') or 'cash').strip()
+        description = (request.POST.get('description') or '').strip()
+        reference_number = (request.POST.get('reference_number') or '').strip()
+        txn_date = _parse_expense_date(request.POST.get('date', ''))
+
+        if amount is None:
+            msg = get_translation('invalid_amount', lang)
+            if msg == 'invalid_amount':
+                msg = "Noto'g'ri summa."
+            messages.error(request, msg)
+            return redirect('finance:expense_list')
+        if txn_date is None:
+            msg = get_translation('invalid_date', lang)
+            if msg == 'invalid_date':
+                msg = "Noto'g'ri sana."
+            messages.error(request, msg)
+            return redirect('finance:expense_list')
+
+        account = None
+        if account_id:
+            account = accounts.filter(pk=account_id).first()
+        category_name = ''
+        if category_id:
+            cat = categories.filter(pk=category_id).first()
+            if cat:
+                category_name = cat.name
+
+        with db_transaction.atomic():
+            txn = FinancialTransaction.objects.create(
+                company=company,
+                direction='expense',
+                txn_type='expense',
+                amount=amount,
+                account=account,
+                category=category_name,
+                payment_method=payment_method,
+                description=description,
+                reference_number=reference_number,
+                date=txn_date,
+                created_by=request.user,
+            )
+            if account:
+                account.balance = (account.balance or Decimal('0')) - amount
+                account.save(update_fields=['balance', 'updated_at'])
+
+        Activity.log_activity(activity_type='expense_created', description=f"Xarajat yaratildi: {amount}", user=request.user, related_object_type='FinancialTransaction', related_object_id=txn.id)
+        msg = get_translation('expense_created', lang)
+        if msg == 'expense_created':
+            msg = "Xarajat saqlandi."
+        messages.success(request, msg)
+        return redirect('finance:expense_list')
 
     context = {
         'accounts': accounts,
         'categories': categories,
         'company': company,
+        'today': timezone.now().date().strftime('%d/%m/%Y'),
     }
     return render(request, 'finance/expense_form.html', context)
+
+
+@login_required
+@never_cache
+def expense_update(request, pk):
+    lang = request.session.get('language', 'uz')
+    company, resp = _require_company(request, lang)
+    if resp:
+        return resp
+
+    qs = FinancialTransaction.objects.filter(pk=pk, direction='expense', txn_type='expense')
+    if company:
+        qs = qs.filter(company=company)
+    txn = get_object_or_404(qs)
+
+    if company:
+        accounts = FinancialAccount.objects.filter(company=company, is_active=True)
+        categories = ExpenseCategory.objects.filter(company=company)
+    else:
+        accounts = FinancialAccount.objects.filter(is_active=True)
+        categories = ExpenseCategory.objects.all()
+
+    if request.method == 'POST':
+        amount = _parse_expense_amount(request.POST.get('amount', '0'))
+        txn_date = _parse_expense_date(request.POST.get('date', ''))
+        if amount is None or txn_date is None:
+            msg = get_translation('invalid_amount', lang) if amount is None else get_translation('invalid_date', lang)
+            if msg in ('invalid_amount', 'invalid_date'):
+                msg = "Noto'g'ri summa." if amount is None else "Noto'g'ri sana."
+            messages.error(request, msg)
+            return redirect('finance:expense_list')
+
+        account_id = (request.POST.get('account') or '').strip()
+        category_id = (request.POST.get('category') or '').strip()
+        payment_method = (request.POST.get('payment_method') or 'cash').strip()
+        description = (request.POST.get('description') or '').strip()
+        reference_number = (request.POST.get('reference_number') or '').strip()
+
+        new_account = accounts.filter(pk=account_id).first() if account_id else None
+        category_name = ''
+        if category_id:
+            cat = categories.filter(pk=category_id).first()
+            if cat:
+                category_name = cat.name
+
+        with db_transaction.atomic():
+            old_account = txn.account
+            old_amount = txn.amount or Decimal('0')
+            if old_account_id := (old_account.pk if old_account else None):
+                old_acc = FinancialAccount.objects.filter(pk=old_account_id).first()
+                if old_acc:
+                    old_acc.balance = (old_acc.balance or Decimal('0')) + old_amount
+                    old_acc.save(update_fields=['balance', 'updated_at'])
+            if new_account:
+                new_account.balance = (new_account.balance or Decimal('0')) - amount
+                new_account.save(update_fields=['balance', 'updated_at'])
+
+            txn.date = txn_date
+            txn.amount = amount
+            txn.account = new_account
+            txn.category = category_name
+            txn.payment_method = payment_method
+            txn.description = description
+            txn.reference_number = reference_number
+            txn.save()
+
+        Activity.log_activity(activity_type='expense_updated', description=f"Xarajat yangilandi: {amount}", user=request.user, related_object_type='FinancialTransaction', related_object_id=txn.id)
+        msg = get_translation('expense_updated', lang)
+        if msg == 'expense_updated':
+            msg = "Xarajat yangilandi."
+        messages.success(request, msg)
+    return redirect('finance:expense_list')
+
+
+@login_required
+@never_cache
+def expense_delete(request, pk):
+    lang = request.session.get('language', 'uz')
+    company, resp = _require_company(request, lang)
+    if resp:
+        return resp
+
+    qs = FinancialTransaction.objects.filter(pk=pk, direction='expense', txn_type='expense')
+    if company:
+        qs = qs.filter(company=company)
+    txn = get_object_or_404(qs)
+
+    if request.method == 'POST':
+        amount = txn.amount or Decimal('0')
+        account = txn.account
+        with db_transaction.atomic():
+            if account:
+                account.balance = (account.balance or Decimal('0')) + amount
+                account.save(update_fields=['balance', 'updated_at'])
+            txn.delete()
+        Activity.log_activity(activity_type='expense_deleted', description=f"Xarajat o'chirildi: {amount}", user=request.user, related_object_type='FinancialTransaction', related_object_id=pk)
+        msg = get_translation('expense_deleted', lang)
+        if msg == 'expense_deleted':
+            msg = "Xarajat o'chirildi."
+        messages.success(request, msg)
+    return redirect('finance:expense_list')
 
 
 
@@ -1678,6 +2177,28 @@ def expense_category_list(request):
     company, resp = _require_company(request, lang)
     if resp:
         return resp
+
+    if request.method == 'POST':
+        name = (request.POST.get('name') or '').strip()
+        code = (request.POST.get('code') or '').strip()
+        description = (request.POST.get('description') or '').strip()
+        if name:
+            ExpenseCategory.objects.create(
+                company=company,
+                name=name,
+                code=code,
+                description=description,
+            )
+            msg = get_translation('expense_category_created', lang)
+            if msg == 'expense_category_created':
+                msg = "Xarajat turi qo'shildi."
+            messages.success(request, msg)
+        else:
+            msg = get_translation('fin_category_name_required', lang)
+            if msg == 'fin_category_name_required':
+                msg = "Kategoriya nomini kiriting."
+            messages.error(request, msg)
+        return redirect('finance:expense_category_list')
 
     if company:
         categories = ExpenseCategory.objects.filter(company=company)
@@ -1691,6 +2212,62 @@ def expense_category_list(request):
     return render(request, 'finance/expense_category_list.html', context)
 
 
+@login_required
+@never_cache
+def expense_category_update(request, pk):
+    lang = request.session.get('language', 'uz')
+    company, resp = _require_company(request, lang)
+    if resp:
+        return resp
+
+    qs = ExpenseCategory.objects.filter(pk=pk)
+    if company:
+        qs = qs.filter(company=company)
+    category = get_object_or_404(qs)
+
+    if request.method == 'POST':
+        name = (request.POST.get('name') or '').strip()
+        code = (request.POST.get('code') or '').strip()
+        description = (request.POST.get('description') or '').strip()
+        if name:
+            category.name = name
+            category.code = code
+            category.description = description
+            category.save(update_fields=['name', 'code', 'description'])
+            msg = get_translation('expense_category_updated', lang)
+            if msg == 'expense_category_updated':
+                msg = "Xarajat turi yangilandi."
+            messages.success(request, msg)
+        else:
+            msg = get_translation('fin_category_name_required', lang)
+            if msg == 'fin_category_name_required':
+                msg = "Kategoriya nomini kiriting."
+            messages.error(request, msg)
+    return redirect('finance:expense_category_list')
+
+
+@login_required
+@never_cache
+def expense_category_delete(request, pk):
+    lang = request.session.get('language', 'uz')
+    company, resp = _require_company(request, lang)
+    if resp:
+        return resp
+
+    qs = ExpenseCategory.objects.filter(pk=pk)
+    if company:
+        qs = qs.filter(company=company)
+    category = get_object_or_404(qs)
+
+    if request.method == 'POST':
+        category.delete()
+        msg = get_translation('expense_category_deleted', lang)
+        if msg == 'expense_category_deleted':
+            msg = "Xarajat turi o'chirildi."
+        messages.success(request, msg)
+    return redirect('finance:expense_category_list')
+
+
 
 @login_required
 @never_cache
@@ -1702,8 +2279,12 @@ def income_list(request):
 
     if company:
         incomes = FinancialTransaction.objects.filter(company=company, direction='income')
+        accounts = FinancialAccount.objects.filter(company=company, is_active=True)
+        categories = IncomeCategory.objects.filter(company=company, is_active=True)
     else:
         incomes = FinancialTransaction.objects.filter(direction='income')
+        accounts = FinancialAccount.objects.filter(is_active=True)
+        categories = IncomeCategory.objects.filter(is_active=True)
 
     incomes = incomes.order_by('-date', '-created_at')
 
@@ -1711,9 +2292,21 @@ def income_list(request):
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
 
+    total_income = incomes.aggregate(total=Sum('amount'))['total'] or 0
+    income_count = incomes.count()
+    today = timezone.now().date()
+    month_start = today.replace(day=1)
+    current_month_income = incomes.filter(date__gte=month_start, date__lte=today).aggregate(total=Sum('amount'))['total'] or 0
+
     context = {
         'page_obj': page_obj,
         'company': company,
+        'total_income': total_income,
+        'income_count': income_count,
+        'current_month_income': current_month_income,
+        'accounts': accounts,
+        'categories': categories,
+        'today': today,
     }
     return render(request, 'finance/income_list.html', context)
 
@@ -1728,13 +2321,29 @@ def income_create(request):
         return resp
 
     if request.method == 'POST':
+        raw_date = (request.POST.get('date') or '').strip()
+        parsed_date = timezone.now().date()
+        for fmt in ('%d/%m/%Y', '%Y-%m-%d', '%d.%m.%Y'):
+            try:
+                parsed_date = datetime.strptime(raw_date, fmt).date()
+                break
+            except (ValueError, TypeError):
+                continue
+
+        raw_amount = (request.POST.get('amount') or '0').strip()
+        cleaned_amount = raw_amount.replace('\xa0', ' ').replace(' ', '').replace(',', '').replace("so'm", '').replace("so‘m", '')
+        try:
+            amount = Decimal(cleaned_amount)
+        except (InvalidOperation, TypeError):
+            amount = Decimal('0')
+
         txn = FinancialTransaction(
             company=company,
             created_by=request.user,
-            date=request.POST.get('date', timezone.now().date()),
+            date=parsed_date,
             txn_type='income',
             direction='income',
-            amount=request.POST.get('amount', 0),
+            amount=amount,
             description=request.POST.get('description', ''),
             payment_method=request.POST.get('payment_method', ''),
             status='completed',
@@ -1774,6 +2383,109 @@ def income_create(request):
     return render(request, 'finance/income_form.html', context)
 
 
+def _parse_income_date(raw_date):
+    parsed_date = timezone.now().date()
+    for fmt in ('%d/%m/%Y', '%Y-%m-%d', '%d.%m.%Y'):
+        try:
+            parsed_date = datetime.strptime((raw_date or '').strip(), fmt).date()
+            break
+        except (ValueError, TypeError):
+            continue
+    return parsed_date
+
+
+def _parse_income_amount(raw_amount):
+    cleaned_amount = (raw_amount or '0').strip().replace('\xa0', ' ').replace(' ', '').replace(',', '').replace("so'm", '').replace("so?m", '')
+    try:
+        amount = Decimal(cleaned_amount)
+    except (InvalidOperation, TypeError):
+        amount = Decimal('0')
+    return amount
+
+
+@login_required
+@never_cache
+def income_update(request, pk):
+    lang = request.session.get('language', 'uz')
+    company, resp = _require_company(request, lang)
+    if resp:
+        return resp
+
+    qs = FinancialTransaction.objects.filter(pk=pk, direction='income', txn_type='income')
+    if company:
+        qs = qs.filter(company=company)
+    txn = get_object_or_404(qs)
+
+    if request.method == 'POST':
+        txn.date = _parse_income_date(request.POST.get('date'))
+        txn.amount = _parse_income_amount(request.POST.get('amount'))
+        txn.description = request.POST.get('description', '')
+        txn.payment_method = request.POST.get('payment_method', '')
+        txn.status = 'completed'
+
+        account_id = request.POST.get('account')
+        if account_id:
+            txn.account = FinancialAccount.objects.filter(pk=account_id, company=company).first() if company else FinancialAccount.objects.filter(pk=account_id).first()
+        else:
+            txn.account = None
+
+        category_id = request.POST.get('category')
+        if category_id:
+            cat_qs = IncomeCategory.objects.filter(pk=category_id)
+            if company:
+                cat_qs = cat_qs.filter(company=company)
+            cat = cat_qs.first()
+            txn.category = cat.name if cat else ''
+        else:
+            txn.category = ''
+
+        txn.save()
+        Activity.log_activity(
+            activity_type='income_updated',
+            description=f'Income {txn.id} updated.',
+            user=request.user,
+            related_object_type='FinancialTransaction',
+            related_object_id=txn.id
+        )
+        msg = get_translation('income_updated', lang)
+        if msg == 'income_updated':
+            msg = "Daromad yangilandi."
+        messages.success(request, msg)
+        return redirect('finance:income_list')
+
+    return redirect('finance:income_list')
+
+
+@login_required
+@never_cache
+def income_delete(request, pk):
+    lang = request.session.get('language', 'uz')
+    company, resp = _require_company(request, lang)
+    if resp:
+        return resp
+
+    qs = FinancialTransaction.objects.filter(pk=pk, direction='income', txn_type='income')
+    if company:
+        qs = qs.filter(company=company)
+    txn = get_object_or_404(qs)
+
+    if request.method == 'POST':
+        txn_id = txn.id
+        txn.delete()
+        Activity.log_activity(
+            activity_type='income_deleted',
+            description=f'Income {txn_id} deleted.',
+            user=request.user,
+            related_object_type='FinancialTransaction',
+            related_object_id=txn_id
+        )
+        msg = get_translation('income_deleted', lang)
+        if msg == 'income_deleted':
+            msg = "Daromad o'chirildi."
+        messages.success(request, msg)
+    return redirect('finance:income_list')
+
+
 
 @login_required
 @never_cache
@@ -1782,6 +2494,28 @@ def income_category_list(request):
     company, resp = _require_company(request, lang)
     if resp:
         return resp
+
+    if request.method == 'POST':
+        name = (request.POST.get('name') or '').strip()
+        code = (request.POST.get('code') or '').strip()
+        description = (request.POST.get('description') or '').strip()
+        if name:
+            IncomeCategory.objects.create(
+                company=company,
+                name=name,
+                code=code,
+                description=description,
+            )
+            msg = get_translation('income_category_created', lang)
+            if msg == 'income_category_created':
+                msg = "Daromad turi qo'shildi."
+            messages.success(request, msg)
+        else:
+            msg = get_translation('name_required', lang)
+            if msg == 'name_required':
+                msg = "Nom kiriting."
+            messages.error(request, msg)
+        return redirect('finance:income_category_list')
 
     if company:
         categories = IncomeCategory.objects.filter(company=company)
@@ -1793,6 +2527,62 @@ def income_category_list(request):
         'company': company,
     }
     return render(request, 'finance/income_category_list.html', context)
+
+
+@login_required
+@never_cache
+def income_category_update(request, pk):
+    lang = request.session.get('language', 'uz')
+    company, resp = _require_company(request, lang)
+    if resp:
+        return resp
+
+    qs = IncomeCategory.objects.filter(pk=pk)
+    if company:
+        qs = qs.filter(company=company)
+    category = get_object_or_404(qs)
+
+    if request.method == 'POST':
+        name = (request.POST.get('name') or '').strip()
+        code = (request.POST.get('code') or '').strip()
+        description = (request.POST.get('description') or '').strip()
+        if name:
+            category.name = name
+            category.code = code
+            category.description = description
+            category.save(update_fields=['name', 'code', 'description'])
+            msg = get_translation('income_category_updated', lang)
+            if msg == 'income_category_updated':
+                msg = "Daromad turi yangilandi."
+            messages.success(request, msg)
+        else:
+            msg = get_translation('name_required', lang)
+            if msg == 'name_required':
+                msg = "Nom kiriting."
+            messages.error(request, msg)
+    return redirect('finance:income_category_list')
+
+
+@login_required
+@never_cache
+def income_category_delete(request, pk):
+    lang = request.session.get('language', 'uz')
+    company, resp = _require_company(request, lang)
+    if resp:
+        return resp
+
+    qs = IncomeCategory.objects.filter(pk=pk)
+    if company:
+        qs = qs.filter(company=company)
+    category = get_object_or_404(qs)
+
+    if request.method == 'POST':
+        category.delete()
+        msg = get_translation('income_category_deleted', lang)
+        if msg == 'income_category_deleted':
+            msg = "Daromad turi o'chirildi."
+        messages.success(request, msg)
+    return redirect('finance:income_category_list')
 
 
 
@@ -1829,20 +2619,46 @@ def budget_create(request):
     if resp:
         return resp
 
+    today = timezone.localdate()
+
     if request.method == 'POST':
+        planned_raw = request.POST.get('planned_amount') or '0'
+        planned_clean = ''.join(ch for ch in str(planned_raw) if ch.isdigit() or ch == '.') or '0'
+        try:
+            planned_amount = Decimal(planned_clean)
+        except (InvalidOperation, ValueError):
+            planned_amount = Decimal('0')
+
+        try:
+            year = int(request.POST.get('year') or today.year)
+        except (TypeError, ValueError):
+            year = today.year
+
+        month_raw = request.POST.get('month') or ''
+        try:
+            month = int(month_raw) if month_raw else None
+        except (TypeError, ValueError):
+            month = None
+        if month is not None and not 1 <= month <= 12:
+            month = None
+
+        category_id = request.POST.get('category')
+        category = ExpenseCategory.objects.filter(pk=category_id, company=company, is_active=True).first() if category_id else None
+        if not category:
+            messages.error(request, "Xarajat kategoriyasi topilmadi yoki faol emas.")
+            return redirect('finance:budget_create')
+
         budget = Budget(
             company=company,
             name=request.POST.get('name', ''),
             period_type=request.POST.get('period_type', 'monthly'),
-            year=request.POST.get('year', timezone.now().year),
-            month=request.POST.get('month') or None,
-            planned_amount=request.POST.get('planned_amount', 0),
+            year=year,
+            month=month,
+            planned_amount=planned_amount,
             notes=request.POST.get('notes', ''),
             status=request.POST.get('status', 'active'),
+            category=category,
         )
-        category_id = request.POST.get('category')
-        if category_id:
-            budget.category = ExpenseCategory.objects.filter(pk=category_id, company=company).first()
         budget.save()
 
         Activity.log_activity(
@@ -1860,9 +2676,19 @@ def budget_create(request):
     else:
         categories = ExpenseCategory.objects.filter(is_active=True)
 
+    month_names = [
+        'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
+        'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr',
+    ]
     context = {
         'categories': categories,
         'company': company,
+        'current_year': today.year,
+        'year_options': range(2024, 2031),
+        'month_options': [
+            {'value': number, 'label': f'{number} — {name}'}
+            for number, name in enumerate(month_names, 1)
+        ],
     }
     return render(request, 'finance/budget_form.html', context)
 

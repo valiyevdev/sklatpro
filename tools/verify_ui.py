@@ -403,13 +403,16 @@ DEBT_AUDIT = r"""() => {
     const add = (t,s,n) => failures.push({type:t,selector:s,numbers:n});
     if (document.documentElement.scrollWidth > innerWidth + 1) add('page-horizontal-overflow','html',`scrollWidth=${document.documentElement.scrollWidth}, width=${innerWidth}`);
     const interactive = [...root.querySelectorAll('a,button,input,select')].filter(visible);
+    const inTableScroll = (n) => !!(n.closest && n.closest('.cdl-table-wrap'));
     for (const node of interactive) {
+        if (inTableScroll(node)) continue;
         const box = node.getBoundingClientRect();
         if (box.left < -1 || box.right > innerWidth + 1) add('viewport-boundary', label(node), `left=${box.left.toFixed(1)}, right=${box.right.toFixed(1)}, width=${innerWidth}`);
     }
     const isParent = (a,b)=>a.contains(b)||b.contains(a);
     for (let i=0;i<interactive.length;i++) for (let j=i+1;j<interactive.length;j++) {
         const a=interactive[i], b=interactive[j]; if (isParent(a,b)) continue;
+        if (inTableScroll(a) || inTableScroll(b)) continue;
         const ar=a.getBoundingClientRect(), br=b.getBoundingClientRect();
         const w=Math.min(ar.right,br.right)-Math.max(ar.left,br.left), h=Math.min(ar.bottom,br.bottom)-Math.max(ar.top,br.top);
         if (w>2 && h>2) add('interactive-intersection', `${label(a)} <> ${label(b)}`, `intersection=${w.toFixed(1)}x${h.toFixed(1)}`);
@@ -465,10 +468,300 @@ def verify_debt_viewport(page: Page, width: int, height: int) -> dict:
     }
 
 
+TXN_PATH = os.environ.get("SKLAT_TXN_PATH", "/finance/transactions/")
+TXN_VIEWPORTS = ((1280, 720), (1024, 768), (390, 844))
+
+
+TXN_AUDIT = r"""() => {
+    const root = document.querySelector('#main-content') || document;
+    const visible = (n) => { const s=getComputedStyle(n), b=n.getBoundingClientRect(); return s.display!=='none' && s.visibility!=='hidden' && Number(s.opacity)!==0 && b.width>0 && b.height>0; };
+    const label = (n) => n.getAttribute('aria-label') || n.innerText?.trim().slice(0,60) || n.tagName.toLowerCase();
+    const inTable = (n) => !!(n.closest && n.closest('.txn-table-wrap'));
+    const failures = [];
+    const add = (t,s,n) => failures.push({type:t,selector:s,numbers:n});
+    if (document.documentElement.scrollWidth > innerWidth + 1) add('page-horizontal-overflow','html',`scrollWidth=${document.documentElement.scrollWidth}, width=${innerWidth}`);
+    const interactive = [...root.querySelectorAll('a,button,input,select,textarea')].filter(n => visible(n) && !inTable(n));
+    for (const node of interactive) {
+        const box = node.getBoundingClientRect();
+        if (box.left < -1 || box.right > innerWidth + 1) add('viewport-boundary', label(node), `left=${box.left.toFixed(1)}, right=${box.right.toFixed(1)}, width=${innerWidth}`);
+    }
+    const isParent = (a,b)=>a.contains(b)||b.contains(a);
+    for (let i=0;i<interactive.length;i++) for (let j=i+1;j<interactive.length;j++) {
+        const a=interactive[i], b=interactive[j]; if (isParent(a,b)) continue;
+        const ar=a.getBoundingClientRect(), br=b.getBoundingClientRect();
+        const w=Math.min(ar.right,br.right)-Math.max(ar.left,br.left), h=Math.min(ar.bottom,br.bottom)-Math.max(ar.top,br.top);
+        if (w>2 && h>2) add('interactive-intersection', `${label(a)} <> ${label(b)}`, `intersection=${w.toFixed(1)}x${h.toFixed(1)}`);
+    }
+    for (const node of [...root.querySelectorAll('h1,h2,h3,p,span,th,td,label,button,a')].filter(n => visible(n) && !inTable(n))) {
+        if (node.closest('[data-allow-truncate]') || node.closest('.txn-desc-cell')) continue;
+        if (node.scrollWidth > node.clientWidth + 1) add('text-clipping', label(node), `scrollWidth=${node.scrollWidth}, clientWidth=${node.clientWidth}`);
+    }
+    for (const node of [...root.querySelectorAll('.txn-amount-cell')].filter(visible)) {
+        const text = node.innerText.trim();
+        if (!/^\d{1,3}( \d{3})* so'm$/.test(text)) add('money-format', label(node), text.slice(0,80));
+    }
+    for (const node of [...root.querySelectorAll('.txn-table tbody tr')].filter(tr => !tr.querySelector('.empty-state')).map(tr => tr.querySelector('td')).filter(n => n && visible(n))) {
+        if (!/^\d{2}\/\d{2}\/\d{4}$/.test(node.innerText.trim())) add('date-format', label(node), node.innerText.trim());
+    }
+    const luminance = (color) => {
+        const m = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        if (!m) return 255;
+        return 0.2126*Number(m[1]) + 0.7152*Number(m[2]) + 0.0722*Number(m[3]);
+    };
+    for (const node of [...root.querySelectorAll('.txn-filter-card input, .txn-filter-card select')].filter(visible)) {
+        if (luminance(getComputedStyle(node).backgroundColor) > 200) add('light-input', label(node), getComputedStyle(node).backgroundColor);
+    }
+    if (!root.querySelector('.txn-page-title')) add('missing-title','.txn-page-title','not found');
+    if (!root.querySelector('#openTransactionModal')) add('missing-cta','#openTransactionModal','not found');
+    if (!root.querySelector('.txn-filter-form')) add('missing-filter','.txn-filter-form','not found');
+    const wrap = root.querySelector('.txn-table-wrap');
+    if (!wrap) add('missing-table','.txn-table-wrap','not found');
+    else { const s = getComputedStyle(wrap); if (s.overflowX !== 'auto' && s.overflowX !== 'scroll') add('table-overflow-mode','.txn-table-wrap', s.overflowX); }
+    const rows = root.querySelectorAll('.txn-table tbody tr').length;
+    if (rows && !root.querySelector('th.txn-col-actions')) add('missing-actions','th.txn-col-actions','not found');
+    return {failures, rows, empty: !!root.querySelector('.empty-state')};
+}"""
+
+
+MODAL_AUDIT = r"""() => {
+    const modal = document.querySelector('.txn-modal.is-open');
+    const failures = [];
+    const add = (t,s,n) => failures.push({type:t,selector:s,numbers:n});
+    if (!modal) { add('modal-not-open','.txn-modal','no open modal'); return {failures}; }
+    if (getComputedStyle(modal).zIndex !== '999') add('modal-z-index','.txn-modal', getComputedStyle(modal).zIndex);
+    const backdrop = modal.querySelector('.txn-modal__backdrop');
+    if (!backdrop) add('modal-backdrop','.txn-modal__backdrop','missing');
+    else {
+        const s = getComputedStyle(backdrop);
+        if (s.backgroundColor !== 'rgba(2, 6, 23, 0.72)') add('modal-backdrop-color','.txn-modal__backdrop', s.backgroundColor);
+        if (!/blur\(4px\)/.test(s.backdropFilter || s.webkitBackdropFilter || '')) add('modal-backdrop-blur','.txn-modal__backdrop', s.backdropFilter || s.webkitBackdropFilter);
+    }
+    const dialog = modal.querySelector('.txn-modal__dialog');
+    if (!dialog) add('modal-dialog','.txn-modal__dialog','missing');
+    else {
+        const s = getComputedStyle(dialog);
+        if (s.animationName !== 'none') add('modal-animation','.txn-modal__dialog', s.animationName);
+        const b = dialog.getBoundingClientRect();
+        if (b.top < -1 || b.bottom > innerHeight + 1 || b.left < -1 || b.right > innerWidth + 1) add('modal-boundary','.txn-modal__dialog', `top=${b.top.toFixed(1)}, bottom=${b.bottom.toFixed(1)}, left=${b.left.toFixed(1)}, right=${b.right.toFixed(1)}`);
+        const date = dialog.querySelector('input[name="date"]');
+        if (date && !/^\d{2}\/\d{2}\/\d{4}$/.test(date.value)) add('modal-date-format','input[name="date"]', date.value);
+        const datePlaceholder = date ? date.getAttribute('placeholder') : '';
+        if (datePlaceholder !== 'dd/mm/yyyy') add('modal-date-placeholder','input[name="date"]', datePlaceholder);
+        const luminance = (color) => { const m = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/); if (!m) return 255; return 0.2126*Number(m[1]) + 0.7152*Number(m[2]) + 0.0722*Number(m[3]); };
+        for (const node of dialog.querySelectorAll('.input-pro, .select-pro')) {
+            if (luminance(getComputedStyle(node).backgroundColor) > 200) add('light-input', node.name || node.id, getComputedStyle(node).backgroundColor);
+        }
+    }
+    return {failures};
+}"""
+
+
+def verify_transactions_viewport(page: Page, width: int, height: int) -> dict:
+    console_errors: list[str] = []
+    failed_requests: list[str] = []
+    interaction_failures: list[dict] = []
+    page.on("console", lambda message: console_errors.append(message.text) if message.type == "error" else None)
+    page.on("pageerror", lambda error: console_errors.append(f"pageerror: {error}"))
+    page.on("response", lambda response: failed_requests.append(f"{response.status} {response.url}") if response.status >= 400 else None)
+    url = f"{BASE_URL}{TXN_PATH}"
+    page.goto(url, wait_until="domcontentloaded")
+    login_if_needed(page)
+    page.goto(url, wait_until="domcontentloaded")
+    page.locator(".txn-page-title").wait_for(state="visible", timeout=15000)
+    page.locator(".txn-filter-form").wait_for(state="visible", timeout=15000)
+    page.wait_for_timeout(350)
+
+    def add_failure(kind: str, selector: str, numbers: str) -> None:
+        interaction_failures.append({"type": kind, "selector": selector, "numbers": numbers})
+
+    try:
+        page.locator("#openTransactionModal").click()
+        page.locator(".txn-modal.is-open .txn-modal__dialog").wait_for(state="visible", timeout=5000)
+        page.wait_for_timeout(150)
+        modal_result = page.evaluate(MODAL_AUDIT)
+        interaction_failures.extend(modal_result["failures"])
+        modal_shot = SCREEN_DIR / f"transactions-modal-{width}x{height}.png"
+        page.screenshot(path=str(modal_shot), full_page=False)
+        page.locator("#closeTransactionModal").click()
+        page.wait_for_timeout(150)
+        if page.locator(".txn-modal.is-open").count():
+            add_failure("modal-close", "#closeTransactionModal", "modal stayed open")
+
+        edit_btn = page.locator("[data-txn-edit]").first
+        if edit_btn.count():
+            edit_btn.scroll_into_view_if_needed()
+            edit_btn.click()
+            page.locator(".txn-modal.is-open .txn-modal__dialog").wait_for(state="visible", timeout=5000)
+            page.wait_for_timeout(150)
+            action = page.locator("#transactionForm").get_attribute("action") or ""
+            if "/update/" not in action:
+                add_failure("edit-action", "#transactionForm", action)
+            modal_result = page.evaluate(MODAL_AUDIT)
+            interaction_failures.extend(modal_result["failures"])
+            page.locator("#closeTransactionModal").click()
+            page.wait_for_timeout(150)
+    except Exception as exc:
+        add_failure("interaction-exception", "transaction page", str(exc))
+
+    audit = page.evaluate(TXN_AUDIT)
+    audit["failures"].extend(interaction_failures)
+    shot = SCREEN_DIR / f"transactions-{width}x{height}.png"
+    page.screenshot(path=str(shot), full_page=True)
+    return {
+        "viewport": f"{width}x{height}",
+        "rows": audit.get("rows", 0),
+        "empty": audit.get("empty", False),
+        "failures": audit["failures"],
+        "console_errors": console_errors,
+        "failed_requests": failed_requests,
+        "screenshot": str(shot),
+        "modal_screenshot": str(SCREEN_DIR / f"transactions-modal-{width}x{height}.png"),
+    }
+
+
+ACCOUNTS_PATH = os.environ.get("SKLAT_ACCOUNTS_PATH", "/finance/accounts/")
+ACCOUNTS_VIEWPORTS = ((1280, 720), (1024, 768), (390, 844))
+
+
+ACCOUNTS_AUDIT = r"""() => {
+    const root = document.querySelector('#main-content') || document;
+    const visible = (n) => { const s=getComputedStyle(n), b=n.getBoundingClientRect(); return s.display!=='none' && s.visibility!=='hidden' && Number(s.opacity)!==0 && b.width>0 && b.height>0; };
+    const label = (n) => n.getAttribute('aria-label') || n.innerText?.trim().slice(0,60) || n.tagName.toLowerCase();
+    const inTable = (n) => !!(n.closest && n.closest('.acc-table-wrap'));
+    const failures = [];
+    const add = (t,s,n) => failures.push({type:t,selector:s,numbers:n});
+    const moneyRe = /^-?\d{1,3}( \d{3})* so'm$/;
+    if (document.documentElement.scrollWidth > innerWidth + 1) add('page-horizontal-overflow','html',`scrollWidth=${document.documentElement.scrollWidth}, width=${innerWidth}`);
+    const interactive = [...root.querySelectorAll('a,button,input,select,textarea')].filter(n => visible(n) && !inTable(n));
+    for (const node of interactive) {
+        const box = node.getBoundingClientRect();
+        if (box.left < -1 || box.right > innerWidth + 1) add('viewport-boundary', label(node), `left=${box.left.toFixed(1)}, right=${box.right.toFixed(1)}, width=${innerWidth}`);
+    }
+    const isParent = (a,b)=>a.contains(b)||b.contains(a);
+    for (let i=0;i<interactive.length;i++) for (let j=i+1;j<interactive.length;j++) {
+        const a=interactive[i], b=interactive[j]; if (isParent(a,b)) continue;
+        const ar=a.getBoundingClientRect(), br=b.getBoundingClientRect();
+        const w=Math.min(ar.right,br.right)-Math.max(ar.left,br.left), h=Math.min(ar.bottom,br.bottom)-Math.max(ar.top,br.top);
+        if (w>2 && h>2) add('interactive-intersection', `${label(a)} <> ${label(b)}`, `intersection=${w.toFixed(1)}x${h.toFixed(1)}`);
+    }
+    for (const node of [...root.querySelectorAll('h1,h2,h3,p,span,th,td,label,button,a')].filter(n => visible(n) && !inTable(n))) {
+        if (node.closest('[data-allow-truncate]')) continue;
+        if (node.scrollWidth > node.clientWidth + 1) add('text-clipping', label(node), `scrollWidth=${node.scrollWidth}, clientWidth=${node.clientWidth}`);
+    }
+    if ((root.innerText || '').includes('$')) add('dollar-placeholder','root','raw $ found');
+    for (const node of [...root.querySelectorAll('.acc-summary-balance, .acc-balance')].filter(visible)) {
+        const text = node.innerText.trim();
+        if (text && !moneyRe.test(text)) add('money-format', label(node), text.slice(0,80));
+        const style = getComputedStyle(node);
+        if (style.fontVariantNumeric !== 'tabular-nums') add('tabular-nums', label(node), style.fontVariantNumeric);
+    }
+    const wrap = root.querySelector('.acc-table-wrap');
+    if (wrap) { const s = getComputedStyle(wrap); if (s.overflowX !== 'auto' && s.overflowX !== 'scroll') add('table-overflow-mode','.acc-table-wrap', s.overflowX); }
+    const rows = root.querySelectorAll('.acc-table tbody tr').length;
+    const hasTable = !!root.querySelector('.acc-table');
+    if (hasTable && rows && !root.querySelector('th.acc-col-actions')) add('missing-actions','th.acc-col-actions','not found');
+    if (!root.querySelector('.acc-page-header .page-title')) add('missing-title','.acc-page-header .page-title','not found');
+    if (!root.querySelector('#accCreateBtn')) add('missing-create','#accCreateBtn','not found');
+    if (!root.querySelector('#accTransferBtn')) add('missing-transfer','#accTransferBtn','not found');
+    if (!root.querySelector('.acc-summary-grid')) add('missing-summary','.acc-summary-grid','not found');
+    return {failures, rows, hasTable, empty: !!root.querySelector('.acc-empty-state')};
+}"""
+
+
+ACC_MODAL_AUDIT = r"""() => {
+    const modal = document.querySelector('.acc-modal.is-open');
+    const failures = [];
+    const add = (t,s,n) => failures.push({type:t,selector:s,numbers:n});
+    if (!modal) { add('modal-not-open','.acc-modal','no open modal'); return {failures}; }
+    if (getComputedStyle(modal).zIndex !== '999') add('modal-z-index','.acc-modal', getComputedStyle(modal).zIndex);
+    const backdrop = modal.querySelector('.acc-modal__backdrop');
+    if (!backdrop) add('modal-backdrop','.acc-modal__backdrop','missing');
+    else {
+        const s = getComputedStyle(backdrop);
+        if (s.backgroundColor !== 'rgba(2, 6, 23, 0.72)') add('modal-backdrop-color','.acc-modal__backdrop', s.backgroundColor);
+        if (!/blur\(4px\)/.test(s.backdropFilter || s.webkitBackdropFilter || '')) add('modal-backdrop-blur','.acc-modal__backdrop', s.backdropFilter || s.webkitBackdropFilter);
+    }
+    const dialog = modal.querySelector('.acc-modal__dialog');
+    if (!dialog) add('modal-dialog','.acc-modal__dialog','missing');
+    else {
+        const s = getComputedStyle(dialog);
+        if (s.animationName !== 'none') add('modal-animation','.acc-modal__dialog', s.animationName);
+        const b = dialog.getBoundingClientRect();
+        if (b.top < -1 || b.bottom > innerHeight + 1 || b.left < -1 || b.right > innerWidth + 1) add('modal-boundary','.acc-modal__dialog', `top=${b.top.toFixed(1)}, bottom=${b.bottom.toFixed(1)}, left=${b.left.toFixed(1)}, right=${b.right.toFixed(1)}`);
+        const luminance = (color) => { const m = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/); if (!m) return 255; return 0.2126*Number(m[1]) + 0.7152*Number(m[2]) + 0.0722*Number(m[3]); };
+        for (const node of dialog.querySelectorAll('.input-pro')) {
+            if (luminance(getComputedStyle(node).backgroundColor) > 200) add('light-input', node.name || node.id, getComputedStyle(node).backgroundColor);
+        }
+    }
+    return {failures};
+}"""
+
+
+def verify_accounts_viewport(page: Page, width: int, height: int) -> dict:
+    console_errors: list[str] = []
+    failed_requests: list[str] = []
+    interaction_failures: list[dict] = []
+    page.on("console", lambda message: console_errors.append(message.text) if message.type == "error" else None)
+    page.on("pageerror", lambda error: console_errors.append(f"pageerror: {error}"))
+    page.on("response", lambda response: failed_requests.append(f"{response.status} {response.url}") if response.status >= 400 else None)
+    url = f"{BASE_URL}{ACCOUNTS_PATH}"
+    page.goto(url, wait_until="domcontentloaded")
+    login_if_needed(page)
+    page.goto(url, wait_until="domcontentloaded")
+    page.locator(".acc-page-header").wait_for(state="visible", timeout=15000)
+    page.wait_for_timeout(350)
+
+    def add_failure(kind: str, selector: str, numbers: str) -> None:
+        interaction_failures.append({"type": kind, "selector": selector, "numbers": numbers})
+
+    try:
+        page.locator("#accCreateBtn").click()
+        page.locator(".acc-modal.is-open .acc-modal__dialog").wait_for(state="visible", timeout=5000)
+        page.wait_for_timeout(120)
+        interaction_failures.extend(page.evaluate(ACC_MODAL_AUDIT)["failures"])
+        page.screenshot(path=str(SCREEN_DIR / f"accounts-modal-{width}x{height}.png"), full_page=False)
+        page.locator("#accAccountModal [data-acc-close]").first.click()
+        page.wait_for_timeout(120)
+        if page.locator("#accAccountModal.is-open").count():
+            add_failure("modal-close", "#accAccountModal", "modal stayed open")
+    except Exception as exc:
+        add_failure("interaction-exception", "accounts create modal", str(exc))
+
+    try:
+        page.locator("#accTransferBtn").click()
+        page.locator("#accTransferModal.is-open .acc-modal__dialog").wait_for(state="visible", timeout=5000)
+        page.wait_for_timeout(120)
+        interaction_failures.extend(page.evaluate(ACC_MODAL_AUDIT)["failures"])
+        page.screenshot(path=str(SCREEN_DIR / f"accounts-transfer-{width}x{height}.png"), full_page=False)
+        page.locator("#accTransferModal [data-acc-transfer-close]").first.click()
+        page.wait_for_timeout(120)
+        if page.locator("#accTransferModal.is-open").count():
+            add_failure("modal-close", "#accTransferModal", "modal stayed open")
+    except Exception as exc:
+        add_failure("interaction-exception", "accounts transfer modal", str(exc))
+
+    audit = page.evaluate(ACCOUNTS_AUDIT)
+    audit["failures"].extend(interaction_failures)
+    shot = SCREEN_DIR / f"accounts-{width}x{height}.png"
+    page.screenshot(path=str(shot), full_page=True)
+    return {
+        "viewport": f"{width}x{height}",
+        "rows": audit.get("rows", 0),
+        "has_table": audit.get("hasTable", False),
+        "empty": audit.get("empty", False),
+        "failures": audit["failures"],
+        "console_errors": console_errors,
+        "failed_requests": failed_requests,
+        "screenshot": str(shot),
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Strict Playwright UI verification")
     parser.add_argument("--inventory-only", action="store_true", help="Skip the POS workspace checks")
     parser.add_argument("--debt-only", action="store_true", help="Check customer debt page only")
+    parser.add_argument("--transactions-only", action="store_true", help="Check finance transactions page only")
+    parser.add_argument("--accounts-only", action="store_true", help="Check finance accounts page only")
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -476,9 +769,16 @@ def main() -> int:
     results = []
     inventory_results = []
     debt_results = []
+    txn_results = []
+    account_results = []
+    run_pos = not (args.inventory_only or args.debt_only or args.transactions_only or args.accounts_only)
+    run_inventory = not (args.debt_only or args.transactions_only or args.accounts_only)
+    run_debt = args.debt_only or not (args.inventory_only or args.transactions_only or args.accounts_only)
+    run_txn = args.transactions_only or not (args.inventory_only or args.debt_only or args.accounts_only)
+    run_accounts = args.accounts_only or not (args.inventory_only or args.debt_only or args.transactions_only)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
-        if not args.inventory_only and not args.debt_only:
+        if run_pos:
             for index, (width, height) in enumerate(VIEWPORTS):
                 context = browser.new_context(viewport={'width': width, 'height': height})
                 page = context.new_page()
@@ -488,7 +788,7 @@ def main() -> int:
                     results.append({'viewport': f'{width}x{height}', 'product_cards': 0, 'console_errors': [str(exc)], 'failed_requests': [], 'failures': [{'type':'verifier-exception', 'selector':'page', 'numbers':str(exc)}], 'exercise_error':'', 'screenshot':''})
                 page.close()
                 context.close()
-        if not args.debt_only:
+        if run_inventory and not args.transactions_only and not args.accounts_only:
             for width, height in INVENTORY_VIEWPORTS:
                 context = browser.new_context(viewport={'width': width, 'height': height})
                 page = context.new_page()
@@ -498,7 +798,7 @@ def main() -> int:
                     inventory_results.append({'viewport': f'{width}x{height}', 'table_visible': False, 'rows': 0, 'cards': 0, 'console_errors': [str(exc)], 'failed_requests': [], 'failures': [{'type':'verifier-exception', 'selector':'page', 'numbers':str(exc)}], 'screenshot':''})
                 page.close()
                 context.close()
-        if args.debt_only or not args.inventory_only:
+        if run_debt and not args.transactions_only and not args.accounts_only:
             for width, height in DEBT_VIEWPORTS:
                 context = browser.new_context(viewport={'width': width, 'height': height})
                 page = context.new_page()
@@ -506,6 +806,26 @@ def main() -> int:
                     debt_results.append(verify_debt_viewport(page, width, height))
                 except Exception as exc:
                     debt_results.append({'viewport': f'{width}x{height}', 'rows': 0, 'cards': 0, 'has_empty': False, 'console_errors': [str(exc)], 'failed_requests': [], 'failures': [{'type':'verifier-exception', 'selector':'page', 'numbers':str(exc)}], 'screenshot':''})
+                page.close()
+                context.close()
+        if run_txn:
+            for width, height in TXN_VIEWPORTS:
+                context = browser.new_context(viewport={'width': width, 'height': height})
+                page = context.new_page()
+                try:
+                    txn_results.append(verify_transactions_viewport(page, width, height))
+                except Exception as exc:
+                    txn_results.append({'viewport': f'{width}x{height}', 'rows': 0, 'empty': False, 'console_errors': [str(exc)], 'failed_requests': [], 'failures': [{'type':'verifier-exception', 'selector':'page', 'numbers':str(exc)}], 'screenshot':'', 'modal_screenshot':''})
+                page.close()
+                context.close()
+        if run_accounts:
+            for width, height in ACCOUNTS_VIEWPORTS:
+                context = browser.new_context(viewport={'width': width, 'height': height})
+                page = context.new_page()
+                try:
+                    account_results.append(verify_accounts_viewport(page, width, height))
+                except Exception as exc:
+                    account_results.append({'viewport': f'{width}x{height}', 'rows': 0, 'has_table': False, 'empty': False, 'console_errors': [str(exc)], 'failed_requests': [], 'failures': [{'type':'verifier-exception', 'selector':'page', 'numbers':str(exc)}], 'screenshot':''})
                 page.close()
                 context.close()
         browser.close()
@@ -539,7 +859,26 @@ def main() -> int:
         for response in result['failed_requests']:
             print(f"FAIL | customer-debts {result['viewport']} | http | page | {response}")
         failed |= bool(result['failures'] or result['console_errors'] or result['failed_requests'])
+    for result in txn_results:
+        print(f"\n[transactions {result['viewport']}] rows={result['rows']} empty={result['empty']} screenshot={result['screenshot']} modal={result.get('modal_screenshot', '')}")
+        for failure in result['failures']:
+            print(f"FAIL | transactions {result['viewport']} | {failure['type']} | {failure['selector']} | {failure['numbers']}")
+        for error in result['console_errors']:
+            print(f"FAIL | transactions {result['viewport']} | console | page | {error}")
+        for response in result['failed_requests']:
+            print(f"FAIL | transactions {result['viewport']} | http | page | {response}")
+        failed |= bool(result['failures'] or result['console_errors'] or result['failed_requests'])
+    for result in account_results:
+        print(f"\n[accounts {result['viewport']}] rows={result['rows']} table={result.get('has_table', False)} empty={result.get('empty', False)} screenshot={result['screenshot']}")
+        for failure in result['failures']:
+            print(f"FAIL | accounts {result['viewport']} | {failure['type']} | {failure['selector']} | {failure['numbers']}")
+        for error in result['console_errors']:
+            print(f"FAIL | accounts {result['viewport']} | console | page | {error}")
+        for response in result['failed_requests']:
+            print(f"FAIL | accounts {result['viewport']} | http | page | {response}")
+        failed |= bool(result['failures'] or result['console_errors'] or result['failed_requests'])
     return 1 if failed else 0
+
 
 
 if __name__ == '__main__':

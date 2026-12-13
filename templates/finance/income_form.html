@@ -1,34 +1,46 @@
 {% extends 'base.html' %}
 {% load i18n_tags %}
 
-{% block title %}{% t "fin_new_income" %} — SKLAT PRO{% endblock %}
+{% block title %}{% t "fin_new_income" %} - SKLAT PRO{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <div class="page-header-content">
-        <h1 class="page-title">{% t "fin_new_income" %}</h1>
+<div class="page-header income-form-header">
+    <div class="page-header-content income-form-title-wrap">
+        <div class="income-form-title-row">
+            <a href="{% url 'finance:income_list' %}" class="btn-pro btn-pro-ghost income-back-btn" aria-label="{% t 'back' %}">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            </a>
+            <div class="income-form-title-copy">
+                <h1 class="page-title">{% t "fin_new_income" %}</h1>
+                <p class="page-subtitle income-form-subtitle">{% t "fin_income_form_subtitle" %}</p>
+            </div>
+        </div>
     </div>
 </div>
 
-<div style="max-width:600px">
-    <div class="card-pro">
-        <div class="card-pro-body">
-            <form method="post">
+<div class="income-form-shell">
+    <div class="card-pro income-form-card">
+        <div class="card-pro-body income-form-body">
+            <form method="post" class="income-form" novalidate>
                 {% csrf_token %}
-                <div class="grid grid-2 gap-4">
+                <div class="grid grid-2 gap-4 income-form-grid">
                     <div class="input-pro-group">
-                        <label class="input-pro-label">{% t "date" %} *</label>
-                        <input class="form-control" type="date" name="date" required value="{{ today|date:'Y-m-d' }}">
+                        <label class="input-pro-label" for="income-date">{% t "date" %} *</label>
+                        <input class="form-control input-pro" id="income-date" type="text" name="date" required
+                               placeholder="{% t 'fin_income_date_placeholder' %}" inputmode="numeric" autocomplete="off"
+                               value="{% now 'd/m/Y' %}">
+                        <div class="income-field-hint">{% t "fin_date_format_hint" %}</div>
                     </div>
                     <div class="input-pro-group">
-                        <label class="input-pro-label">{% t "amount" %} *</label>
-                        <input class="form-control" type="number" name="amount" step="0.01" min="0.01" required placeholder="0.00">
+                        <label class="input-pro-label" for="income-amount">{% t "amount" %} *</label>
+                        <input class="form-control input-pro" id="income-amount" type="text" name="amount" required
+                               placeholder="0 so'm" inputmode="numeric" autocomplete="off">
                     </div>
                 </div>
-                <div class="grid grid-2 gap-4">
+                <div class="grid grid-2 gap-4 income-form-grid">
                     <div class="input-pro-group">
-                        <label class="input-pro-label">{% t "fin_account" %}</label>
-                        <select class="form-control" name="account">
+                        <label class="input-pro-label" for="income-account">{% t "fin_account" %}</label>
+                        <select class="form-control input-pro" id="income-account" name="account">
                             <option value="">{% t "fin_select_account" %}</option>
                             {% for acc in accounts %}
                             <option value="{{ acc.pk }}">{{ acc.name }} ({{ acc.get_account_type_display }})</option>
@@ -36,8 +48,8 @@
                         </select>
                     </div>
                     <div class="input-pro-group">
-                        <label class="input-pro-label">{% t "fin_category" %}</label>
-                        <select class="form-control" name="category">
+                        <label class="input-pro-label" for="income-category">{% t "fin_category" %}</label>
+                        <select class="form-control input-pro" id="income-category" name="category">
                             <option value="">{% t "fin_select_category" %}</option>
                             {% for cat in categories %}
                             <option value="{{ cat.pk }}">{{ cat.name }}</option>
@@ -46,8 +58,8 @@
                     </div>
                 </div>
                 <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "fin_method" %}</label>
-                    <select class="form-control" name="payment_method">
+                    <label class="input-pro-label" for="income-method">{% t "fin_method" %}</label>
+                    <select class="form-control input-pro" id="income-method" name="payment_method">
                         <option value="">{% t "fin_select_method" %}</option>
                         <option value="cash">{% t "fin_method_cash" %}</option>
                         <option value="card">{% t "fin_method_card" %}</option>
@@ -57,15 +69,169 @@
                     </select>
                 </div>
                 <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "description" %}</label>
-                    <textarea class="form-control" name="description" rows="3"></textarea>
+                    <label class="input-pro-label" for="income-description">{% t "description" %}</label>
+                    <textarea class="form-control input-pro" id="income-description" name="description" rows="3" placeholder="{% t 'fin_transaction_note_placeholder' %}"></textarea>
                 </div>
-                <div class="d-flex justify-between">
-                    <a href="{% url 'finance:income_list' %}" class="btn-pro btn-pro-secondary"><i class="bi bi-arrow-left"></i> {% t "cancel" %}</a>
-                    <button type="submit" class="btn-pro btn-pro-primary"><i class="bi bi-check-circle"></i> {% t "fin_create_income" %}</button>
+                <div class="income-form-actions">
+                    <a href="{% url 'finance:income_list' %}" class="btn-pro btn-pro-secondary income-action-btn">
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                        <span>{% t "cancel" %}</span>
+                    </a>
+                    <button type="submit" class="btn-pro btn-pro-primary income-action-btn">
+                        <i class="bi bi-check-circle" aria-hidden="true"></i>
+                        <span>{% t "fin_create_income" %}</span>
+                    </button>
                 </div>
             </form>
         </div>
     </div>
 </div>
+
+<style>
+.income-form-header { margin-bottom: var(--sp-5); }
+.income-form-title-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-3);
+    min-width: 0;
+}
+.income-form-title-copy { min-width: 0; }
+.income-form-subtitle {
+    margin: var(--sp-1) 0 0;
+    color: var(--text-secondary);
+    max-width: 640px;
+}
+.income-back-btn {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--border-default);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-xs);
+    flex-shrink: 0;
+}
+.income-back-btn:hover {
+    background: var(--bg-surface-hover);
+    border-color: var(--primary-300);
+    color: var(--primary-600);
+}
+.income-form-shell { max-width: 720px; }
+.income-form-card {
+    border: 1px solid var(--border-default);
+    box-shadow: var(--shadow-sm);
+    background: var(--bg-surface);
+}
+.income-form-body { padding: var(--sp-6); }
+.income-form .input-pro-group { margin-bottom: var(--sp-4); }
+.income-form .input-pro-label {
+    display: block;
+    margin-bottom: var(--sp-2);
+    color: var(--text-primary);
+    font-size: var(--text-sm);
+    font-weight: 500;
+}
+.income-form .input-pro,
+.income-form select.input-pro,
+.income-form textarea.input-pro {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--border-input);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: none;
+}
+.income-form .input-pro::placeholder { color: var(--text-muted); }
+.income-form .input-pro:hover { border-color: var(--gray-400); }
+.income-form .input-pro:focus {
+    border-color: var(--border-focus);
+    box-shadow: var(--shadow-focus);
+    outline: none;
+}
+.income-form textarea.input-pro {
+    min-height: 120px;
+    resize: vertical;
+}
+.income-field-hint {
+    margin-top: var(--sp-1);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+}
+.income-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    margin-top: var(--sp-5);
+    padding-top: var(--sp-4);
+    border-top: 1px solid var(--border-subtle);
+}
+.income-action-btn {
+    min-height: 44px;
+    box-shadow: var(--shadow-xs);
+}
+@media (max-width: 768px) {
+    .income-form-body { padding: var(--sp-5); }
+    .income-form-grid { grid-template-columns: 1fr; }
+    .income-form-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+    .income-form-actions .income-action-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+@media (max-width: 480px) {
+    .income-form-title-row { align-items: flex-start; }
+    .income-back-btn { margin-top: 2px; }
+}
+</style>
+
+<script>
+(function () {
+    var amountInput = document.getElementById('income-amount');
+    if (!amountInput) return;
+
+    function formatAmount(raw) {
+        var digits = String(raw || '').replace(/[^\d]/g, '');
+        if (!digits) return '';
+        var parts = [];
+        while (digits.length > 3) {
+            parts.unshift(digits.slice(-3));
+            digits = digits.slice(0, -3);
+        }
+        parts.unshift(digits);
+        return parts.join(' ') + " so'm";
+    }
+
+    function normalizeForSubmit(value) {
+        var digits = String(value || '').replace(/[^\d]/g, '');
+        return digits;
+    }
+
+    amountInput.addEventListener('focus', function () {
+        if (!amountInput.value) return;
+        amountInput.value = String(amountInput.value).replace(/[^\d]/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    });
+
+    amountInput.addEventListener('input', function () {
+        var digits = String(amountInput.value || '').replace(/[^\d]/g, '');
+        amountInput.value = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    });
+
+    amountInput.addEventListener('blur', function () {
+        amountInput.value = formatAmount(amountInput.value);
+    });
+
+    var form = amountInput.closest('form');
+    if (form) {
+        form.addEventListener('submit', function () {
+            amountInput.value = normalizeForSubmit(amountInput.value);
+        });
+    }
+})();
+</script>
 {% endblock %}

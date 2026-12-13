@@ -125,8 +125,9 @@
     {% t "view_supplier_debts" as debt_title %}
     {% t "recent_supplier_debts_title" as debt_subtitle %}
     {% t "add_debt_btn" as debt_add_text %}
+    {% t "fin_debt_count_suffix" as debt_count_suffix %}
     {% with debt_count=total_count|default:page_obj.paginator.count %}
-    {% include 'components/hero_header.html' with title=debt_title subtitle=debt_subtitle stat_text=debt_count|stringformat:"s"|add:" ta qarz" stat_icon="bi-wallet2" action_url=create_debt_url action_text=debt_add_text action_icon="bi-plus-circle" %}
+    {% include 'components/hero_header.html' with title=debt_title subtitle=debt_subtitle stat_text=debt_count|stringformat:"s"|add:debt_count_suffix stat_icon="bi-wallet2" action_url=create_debt_url action_text=debt_add_text action_icon="bi-plus-circle" %}
 
     <section class="cdl-stats" aria-label="{% t 'view_supplier_debts' %}">
         <article class="cdl-stat" style="--cdl-accent:var(--danger-500)">

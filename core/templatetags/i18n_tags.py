@@ -1,8 +1,37 @@
 from django import template
 from django.utils.safestring import mark_safe
+from core.lang import active_lang
 from core.translations import get_translation, LANGUAGE_NAMES, LANGUAGE_LABELS, SUPPORTED_LANGUAGES
 
 register = template.Library()
+
+
+def _label(prefix, value):
+    """Translate a coded value (e.g. txn_type='expense') using the active
+    language, falling back to the raw value when no translation exists."""
+    if not value:
+        return ''
+    key = '%s_%s' % (prefix, value)
+    label = get_translation(key, active_lang())
+    return value if label == key else label
+
+
+@register.filter
+def fin_type_label(value):
+    """Human label for FinancialTransaction.txn_type in the active language."""
+    return _label('fin_type', value)
+
+
+@register.filter
+def fin_method_label(value):
+    """Human label for payment_method codes in the active language."""
+    return _label('fin_method', value)
+
+
+@register.filter
+def fin_account_type_label(value):
+    """Human label for FinancialAccount.account_type codes."""
+    return _label('fin_account_type', value)
 
 
 @register.simple_tag(takes_context=True)

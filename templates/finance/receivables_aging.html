@@ -47,11 +47,11 @@
     </div>
 </div>
 
-<div class="card-pro">
+<div class="card-pro aging-table-card">
     <div class="card-pro-header">
         <div class="card-pro-title">{% t "fin_receivables_by_customer" %}</div>
     </div>
-    <div class="aging-table-wrap" style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+    <div class="aging-table-wrap" role="region" aria-label="{% t 'fin_receivables_by_customer' %}" tabindex="0">
         <table class="table-pro aging-table">
             <thead>
                 <tr>
@@ -97,22 +97,36 @@
 html[data-theme="dark"] .page-header-content.pl-page-header .pl-back-btn { background:var(--surface-raised,#1a2235) !important; border-color:var(--border-color) !important; color:var(--text-secondary) !important; }
 html[data-theme="dark"] .page-header-content.pl-page-header .pl-back-btn:hover { background:var(--surface-hover,#202a40) !important; border-color:var(--gray-500,#64748b) !important; color:var(--text-primary) !important; }
 .pl-page-heading { min-width:0; flex:1; }
-.aging-stat-card .stat-card-value.aging-amount { white-space:nowrap; font-size:clamp(1.05rem,1.7vw,1.75rem); line-height:1.15; letter-spacing:-0.01em; }
-.aging-table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
-.aging-table { min-width: 760px; width:100%; }
-.aging-table th, .aging-table td { padding: 14px 16px !important; vertical-align: middle; }
-.aging-table th { white-space: nowrap; }
-.aging-money { white-space:nowrap; min-width: 112px; }
-@media (max-width: 1100px) { .aging-cards-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+.aging-cards-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.aging-stat-card { min-width:0; padding:var(--sp-4) var(--sp-3); column-gap:var(--sp-3); }
+.aging-stat-card .stat-card-content { min-width:0; }
+.aging-stat-card .stat-card-icon { width:40px; height:40px; font-size:1rem; align-self:center; }
+.aging-stat-card .stat-card-value.aging-amount {
+    white-space:nowrap;
+    font-size:clamp(0.85rem,0.55vw + 0.42rem,1.5rem);
+    line-height:1.15;
+    letter-spacing:-0.01em;
+    font-variant-numeric:tabular-nums;
+}
+.aging-table-card { min-width:0; width:100%; max-width:100%; overflow:visible; }
+.aging-table-wrap { overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; scroll-behavior:smooth; scrollbar-width:thin; width:100%; max-width:100%; min-width:0; }
+.aging-table-wrap:focus-visible { outline:2px solid var(--primary-400); outline-offset:-2px; }
+.aging-table-wrap::-webkit-scrollbar { height:8px; }
+.aging-table-wrap::-webkit-scrollbar-track { background:transparent; }
+.aging-table-wrap::-webkit-scrollbar-thumb { background:var(--border-default); border-radius:999px; }
+.aging-table { width:max-content; min-width:100%; table-layout:auto; border-collapse:separate; border-spacing:0; }
+.aging-table th, .aging-table td { padding:14px 16px !important; vertical-align:middle; white-space:nowrap !important; }
+.aging-money { white-space:nowrap !important; }
+@media (max-width: 1200px) { .aging-cards-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (max-width: 640px) {
   .page-header-content.pl-page-header { gap: var(--sp-2); align-items:flex-start !important; }
   .page-header-content.pl-page-header .pl-back-btn { width:38px; height:38px; margin-top:2px; }
   .pl-page-heading .page-title { font-size: clamp(1.35rem, 7vw, 1.75rem); line-height:1.2; }
-  .aging-cards-grid { grid-template-columns: 1fr; }
-  .aging-stat-card .stat-card-value.aging-amount { font-size:1.35rem; }
-  .aging-table { min-width: 700px; }
-  .aging-table th, .aging-table td { padding: 12px 14px !important; font-size: 13px; }
-  .aging-money { min-width: 104px; }
+  .aging-cards-grid { grid-template-columns: minmax(0,1fr); }
+  .aging-stat-card .stat-card-value.aging-amount { font-size:1.25rem; }
+  .aging-table { min-width:100%; width:max-content; }
+  .aging-table th, .aging-table td { padding: 8px 10px !important; font-size: 12px; line-height: 1.35; white-space: nowrap !important; }
+  .aging-money { min-width: 0; white-space:nowrap !important; }
 }
 </style>
 {% endblock %}

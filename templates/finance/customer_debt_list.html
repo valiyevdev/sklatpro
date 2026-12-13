@@ -121,34 +121,36 @@
     {% t "view_customer_debts" as debt_title %}
     {% t "recent_customer_debts_title" as debt_subtitle %}
     {% t "add_debt_btn" as debt_add_text %}
+    {% t "fin_debt_count_suffix" as debt_count_suffix %}
+    {% t "fin_phone_missing" as phone_missing %}
     {% with debt_count=total_count|default:page_obj.paginator.count %}
-    {% include 'components/hero_header.html' with title=debt_title subtitle=debt_subtitle stat_text=debt_count|stringformat:"s"|add:" ta qarz" stat_icon="bi-wallet2" action_url=create_debt_url action_text=debt_add_text action_icon="bi-plus-circle" %}
+    {% include 'components/hero_header.html' with title=debt_title subtitle=debt_subtitle stat_text=debt_count|stringformat:"s"|add:debt_count_suffix stat_icon="bi-wallet2" action_url=create_debt_url action_text=debt_add_text action_icon="bi-plus-circle" %}
     {% endwith %}
 
-    <section class="cdl-stats" aria-label="Qarz statistikasi">
+    <section class="cdl-stats" aria-label="{% t 'fin_debt_stats_aria' %}">
         <article class="cdl-stat" style="--cdl-accent:var(--danger-500)">
             <div class="cdl-stat__label">{% t "total_debt" %}</div>
             <div class="cdl-stat__value">{{ total_debt|uzs }}</div>
-            <div class="cdl-stat__meta"><span class="cdl-stat__icon"><i class="bi bi-graph-up-arrow"></i></span><span>Jami qarz summasi</span></div>
+            <div class="cdl-stat__meta"><span class="cdl-stat__icon"><i class="bi bi-graph-up-arrow"></i></span><span>{% t "fin_total_debt_meta" %}</span></div>
         </article>
         <article class="cdl-stat" style="--cdl-accent:var(--success-600)">
             <div class="cdl-stat__label">{% t "total_paid" %}</div>
             <div class="cdl-stat__value">{{ total_paid|uzs }}</div>
-            <div class="cdl-stat__meta"><span class="cdl-stat__icon"><i class="bi bi-check2-circle"></i></span><span>To'langan summa</span></div>
+            <div class="cdl-stat__meta"><span class="cdl-stat__icon"><i class="bi bi-check2-circle"></i></span><span>{% t "fin_total_paid_meta" %}</span></div>
         </article>
         <article class="cdl-stat" style="--cdl-accent:var(--warning-500)">
             <div class="cdl-stat__label">{% t "remaining" %}</div>
             <div class="cdl-stat__value">{{ total_remaining|uzs }}</div>
-            <div class="cdl-stat__meta"><span class="cdl-stat__icon"><i class="bi bi-hourglass-split"></i></span><span>Qolgan balans</span></div>
+            <div class="cdl-stat__meta"><span class="cdl-stat__icon"><i class="bi bi-hourglass-split"></i></span><span>{% t "fin_remaining_meta" %}</span></div>
         </article>
         <article class="cdl-stat" style="--cdl-accent:var(--primary-500)">
             <div class="cdl-stat__label">{% t "total" %}</div>
             <div class="cdl-stat__value">{{ total_count|default:page_obj.paginator.count }}</div>
-            <div class="cdl-stat__meta"><span class="cdl-stat__icon"><i class="bi bi-people"></i></span><span>Qarz yozuvlari</span></div>
+            <div class="cdl-stat__meta"><span class="cdl-stat__icon"><i class="bi bi-people"></i></span><span>{% t "fin_debt_entries_meta" %}</span></div>
         </article>
     </section>
 
-    <section class="card-pro cdl-filter" aria-label="Qidiruv va filtr">
+    <section class="card-pro cdl-filter" aria-label="{% t 'fin_debt_filter_aria' %}">
         <div class="card-pro-body">
             <form method="get" class="cdl-filter__form">
                 <div class="cdl-field">
@@ -174,7 +176,7 @@
         </div>
     </section>
 
-    <section class="cdl-surface" aria-label="Mijoz qarzlari ro'yxati">
+    <section class="cdl-surface" aria-label="{% t 'fin_customer_debts_aria' %}">
         {% if page_obj.object_list %}
         <div class="cdl-table-wrap">
             <table class="cdl-table">
@@ -232,7 +234,7 @@
                 <div class="cdl-card__head">
                     <div style="min-width:0">
                         <h3 class="cdl-card__name">{{ d.customer_name }}</h3>
-                        <div class="cdl-card__phone">{{ d.phone_number|phone_uz|default:"Telefon kiritilmagan" }}</div>
+                        <div class="cdl-card__phone">{{ d.phone_number|phone_uz|default:phone_missing }}</div>
                         {% if d.item_description %}
                         <div class="cdl-item" title="{% t "item_description_short" %}: {{ d.item_description }}">
                             <i class="bi bi-box-seam" aria-hidden="true"></i>
@@ -264,12 +266,12 @@
         <div class="cdl-pagination">
             <span class="text-pro-sm text-pro-muted">{% t "page" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
             <div class="pagination-pro">
-                {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" aria-label="Oldingi sahifa"><i class="bi bi-chevron-left"></i></a>{% endif %}
+                {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" aria-label="{% t 'previous' %}"><i class="bi bi-chevron-left"></i></a>{% endif %}
                 {% for num in page_obj.paginator.page_range %}
                     {% if page_obj.number == num %}<span class="active" aria-current="page">{{ num }}</span>
                     {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}<a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">{{ num }}</a>{% endif %}
                 {% endfor %}
-                {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" aria-label="Keyingi sahifa"><i class="bi bi-chevron-right"></i></a>{% endif %}
+                {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" aria-label="{% t 'next' %}"><i class="bi bi-chevron-right"></i></a>{% endif %}
             </div>
         </div>
         {% endif %}

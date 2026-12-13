@@ -1095,7 +1095,7 @@ var pwInput = document.getElementById('id_password1');
     </script>
     <script>
     window.SKLAT_LANG='{{ current_language|default:"uz" }}';
-    window.SKLAT_T={{ translations_json|safe }};
+    window.SKLAT_T=JSON.parse('{{ translations_json|escapejs }}');
     window.t=function(key,fallback){return(window.SKLAT_T&&window.SKLAT_T[key])||fallback||key};
     window.translations={
         requiredField: window.t('required_field_msg', 'This field is required.')
