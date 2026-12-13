@@ -720,7 +720,7 @@ def verify_accounts_viewport(page: Page, width: int, height: int) -> dict:
         page.wait_for_timeout(120)
         interaction_failures.extend(page.evaluate(ACC_MODAL_AUDIT)["failures"])
         page.screenshot(path=str(SCREEN_DIR / f"accounts-modal-{width}x{height}.png"), full_page=False)
-        page.locator("#accAccountModal [data-acc-close]").first.click()
+        page.locator("#accAccountModal .acc-modal__close").click()
         page.wait_for_timeout(120)
         if page.locator("#accAccountModal.is-open").count():
             add_failure("modal-close", "#accAccountModal", "modal stayed open")
@@ -733,7 +733,7 @@ def verify_accounts_viewport(page: Page, width: int, height: int) -> dict:
         page.wait_for_timeout(120)
         interaction_failures.extend(page.evaluate(ACC_MODAL_AUDIT)["failures"])
         page.screenshot(path=str(SCREEN_DIR / f"accounts-transfer-{width}x{height}.png"), full_page=False)
-        page.locator("#accTransferModal [data-acc-transfer-close]").first.click()
+        page.locator("#accTransferModal .acc-modal__close").click()
         page.wait_for_timeout(120)
         if page.locator("#accTransferModal.is-open").count():
             add_failure("modal-close", "#accTransferModal", "modal stayed open")

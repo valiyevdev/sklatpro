@@ -4,22 +4,7 @@
 {% block title %}{% t "fin_accounts" %} — SKLAT PRO{% endblock %}
 
 {% block content %}
-<div class="page-header acc-page-header">
-    <div class="page-header-content">
-        <h1 class="page-title">{% t "fin_accounts" %}</h1>
-        <p class="page-subtitle acc-page-subtitle">{% t "fin_accounts_subtitle" %}</p>
-    </div>
-    <div class="page-actions acc-page-actions">
-        <button type="button" class="btn-pro btn-pro-primary acc-action-btn" id="accCreateBtn">
-            <i class="bi bi-plus-lg" aria-hidden="true"></i>
-            <span>{% t "fin_create_account" %}</span>
-        </button>
-        <button type="button" class="btn-pro btn-pro-ghost acc-action-btn acc-action-btn-ghost" id="accTransferBtn">
-            <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
-            <span>{% t "fin_new_transfer" %}</span>
-        </button>
-    </div>
-</div>
+{% include 'components/hero_header.html' with header_class="acc-page-header" title_key="fin_accounts" subtitle_key="fin_accounts_subtitle" action_button_id="accCreateBtn" action_text_key="fin_create_account" action_icon="bi-plus-lg" secondary_button_id="accTransferBtn" secondary_text_key="fin_new_transfer" secondary_icon="bi-arrow-left-right" %}
 
 <div class="acc-summary-grid mb-6">
     <div class="stat-card acc-summary-card">
@@ -277,61 +262,74 @@
 <style>
 .acc-page-header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: var(--sp-4);
     margin-bottom: var(--sp-5);
-    flex-wrap: wrap;
 }
-.acc-page-header .page-header-content {
+.acc-page-header .page-hero-main {
     min-width: 0;
     flex: 1 1 auto;
 }
-.acc-page-header .page-title {
+.acc-page-header .page-hero-title {
     margin: 0;
-    font-size: clamp(1.75rem, 2.8vw, 2.25rem);
+    font-size: var(--text-3xl);
     font-weight: 700;
     line-height: 1.15;
     color: var(--text-primary);
-    letter-spacing: -0.01em;
+    letter-spacing: normal;
 }
-.acc-page-subtitle {
+.acc-page-header .page-hero-subtitle {
     margin: var(--sp-1) 0 0;
     color: var(--text-secondary);
     max-width: 680px;
-    font-size: var(--text-base);
+    font-size: var(--text-sm);
 }
-.acc-page-actions {
+.acc-page-header .page-hero-actions {
     display: flex;
     align-items: center;
     gap: var(--sp-3);
-    margin-left: auto;
-    flex-wrap: wrap;
     justify-content: flex-end;
+    flex-shrink: 0;
 }
-.acc-action-btn {
+.acc-page-header .page-hero-btn,
+.acc-page-header .page-hero-btn-secondary {
     min-height: 44px;
-    padding: 10px var(--sp-4);
+    padding: var(--sp-2) var(--sp-4);
     border: 1px solid var(--border-default);
     box-shadow: var(--shadow-xs);
     border-radius: var(--radius-md);
     font-weight: 500;
+    font-size: var(--text-sm);
+    text-decoration: none;
+    transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
 }
-.acc-action-btn-ghost.btn-pro-ghost {
-    background: var(--bg-surface);
-    color: var(--text-primary);
+.acc-page-header .page-hero-btn {
+    background: var(--primary-600);
+    border-color: var(--primary-600);
+    color: var(--text-on-primary) !important;
 }
-.acc-action-btn-ghost.btn-pro-ghost:hover {
+.acc-page-header .page-hero-btn:hover {
+    background: var(--primary-700);
+    border-color: var(--primary-700);
+    color: var(--text-on-primary) !important;
+    transform: none;
+    box-shadow: var(--shadow-xs);
+}
+.acc-page-header .page-hero-btn-secondary {
     background: var(--bg-surface-hover);
-    border-color: var(--primary-300);
-    color: var(--primary-600);
+    color: var(--text-primary) !important;
 }
-.btn-pro-danger {
-    background: var(--danger-600);
-    color: #fff;
-    border: 1px solid var(--danger-600);
+.acc-page-header .page-hero-btn-secondary:hover {
+    background: var(--bg-surface);
+    border-color: var(--border-input);
+    color: var(--text-primary) !important;
 }
-.btn-pro-danger:hover { background: var(--danger-700, #b91c1c); }
+.acc-page-header .page-hero-btn:focus-visible,
+.acc-page-header .page-hero-btn-secondary:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+}
 .acc-summary-grid {
     display: grid;
     grid-template-columns: repeat(1, minmax(0, 1fr));
@@ -367,7 +365,7 @@
     letter-spacing: -0.01em;
     overflow-wrap: normal;
     min-width: 0;
-    font-size: clamp(1.0625rem, 1.4vw, 1.3125rem);
+    font-size: clamp(var(--text-base), 1.4vw, var(--text-lg));
     font-weight: 600;
 }
 .acc-summary-balance { color: var(--success-600); }
@@ -441,8 +439,8 @@
 }
 .acc-icon-btn-danger:hover {
     color: var(--danger-600);
-    border-color: rgba(239,68,68,0.35);
-    background: rgba(239,68,68,0.06);
+    border-color: var(--danger-600);
+    background: var(--bg-surface-hover);
 }
 .acc-name {
     font-weight: 600;
@@ -506,7 +504,7 @@
 .acc-modal__dialog {
     position: relative;
     width: min(640px, 100%);
-    max-height: calc(100vh - 32px);
+    max-height: calc(100vh - var(--sp-8));
     overflow: auto;
     background: var(--bg-surface);
     border: 1px solid var(--border-default);
@@ -557,29 +555,31 @@
     .acc-page-header {
         flex-direction: column;
         align-items: stretch;
-        gap: var(--sp-3);
+        gap: var(--sp-2);
         margin-bottom: var(--sp-4);
-        padding-bottom: 0;
     }
-    .acc-page-header .page-header-content { flex: 0 0 auto; }
-    .acc-page-actions {
+    .acc-page-header .page-hero-main { flex: 0 0 auto; }
+    .acc-page-header .page-hero-actions {
         width: 100%;
-        margin-left: 0;
-        justify-content: flex-start;
+        flex-direction: row;
+        justify-content: stretch;
         gap: var(--sp-2);
     }
-    .acc-page-actions .acc-action-btn { flex: 1 1 200px; justify-content: center; }
+    .acc-page-header .page-hero-btn,
+    .acc-page-header .page-hero-btn-secondary { flex: 1 1 0; justify-content: center; }
     .acc-modal__grid { grid-template-columns: 1fr; }
     .acc-modal__dialog { padding: var(--sp-5); }
 }
 @media (max-width: 480px) {
-    .acc-page-actions { flex-direction: column; align-items: stretch; }
-    .acc-page-actions .acc-action-btn { width: 100%; flex: none; }
-    .acc-summary-value { font-size: 1.0625rem; line-height: 1.3; white-space: normal; }
+    .acc-page-header .page-hero-title { font-size: var(--text-2xl); }
+    .acc-page-header .page-hero-actions { flex-direction: column; align-items: stretch; }
+    .acc-page-header .page-hero-btn,
+    .acc-page-header .page-hero-btn-secondary { width: 100%; flex: none; }
+    .acc-summary-value { font-size: var(--text-base); line-height: 1.3; white-space: normal; }
     .acc-empty-wrap { padding: var(--sp-5) var(--sp-3); }
     .acc-modal.is-open { padding: var(--sp-2); align-items: flex-end; }
     .acc-modal__dialog {
-        width: 100%; max-height: calc(100vh - 16px); padding: var(--sp-4);
+        width: 100%; max-height: calc(100vh - var(--sp-4)); padding: var(--sp-4);
         border-radius: var(--radius-lg);
     }
     .acc-modal__actions { flex-direction: column-reverse; align-items: stretch; }
@@ -632,7 +632,8 @@
         defaultDate: "{{ today|date:'Y-m-d' }}"
     };
 
-    function openModal(modal) {
+    function openModal(modal, trigger) {
+        modal._returnFocus = trigger || document.activeElement;
         modal.classList.add('is-open');
         modal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
@@ -642,6 +643,10 @@
         modal.setAttribute('aria-hidden', 'true');
         if (!document.querySelector('.acc-modal.is-open')) {
             document.body.style.overflow = '';
+            if (modal._returnFocus && modal._returnFocus.isConnected && !modal._returnFocus.disabled) {
+                modal._returnFocus.focus({ preventScroll: true });
+            }
+            modal._returnFocus = null;
         }
     }
     function closeAll() {
@@ -695,12 +700,12 @@
 
     createBtn.addEventListener('click', function () {
         resetAccountForm();
-        openModal(accountModal);
+        openModal(accountModal, createBtn);
         if (nameInput) nameInput.focus({ preventScroll: true });
     });
     transferBtn.addEventListener('click', function () {
         resetTransferForm();
-        openModal(transferModal);
+        openModal(transferModal, transferBtn);
         if (fromSelect) fromSelect.focus({ preventScroll: true });
     });
 
@@ -722,7 +727,7 @@
         var editBtn = event.target.closest('[data-acc-edit]');
         if (editBtn) {
             fillAccountForm(editBtn);
-            openModal(accountModal);
+            openModal(accountModal, editBtn);
             if (nameInput) nameInput.focus({ preventScroll: true });
             return;
         }
@@ -733,7 +738,7 @@
                 var label = deleteBtn.getAttribute('data-label') || '';
                 deleteText.textContent = label ? ('"' + label + '"' + tx.deleteSuffix) : tx.deleteFallback;
             }
-            openModal(deleteModal);
+            openModal(deleteModal, deleteBtn);
             focusFirst(deleteModal);
         }
     });
@@ -746,13 +751,31 @@
     });
 
     document.addEventListener('keydown', function (event) {
-        if (event.key !== 'Escape') return;
-        if (deleteModal && deleteModal.classList.contains('is-open')) {
-            closeModal(deleteModal);
-        } else if (transferModal && transferModal.classList.contains('is-open')) {
-            closeModal(transferModal);
-        } else if (accountModal.classList.contains('is-open')) {
-            closeModal(accountModal);
+        var activeModal = document.querySelector('.acc-modal.is-open');
+        if (!activeModal) return;
+        if (event.key === 'Escape') {
+            closeModal(activeModal);
+            return;
+        }
+        if (event.key === 'Tab') {
+            var focusable = Array.prototype.slice.call(activeModal.querySelectorAll(
+                'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            )).filter(function (element) {
+                return element.offsetWidth || element.offsetHeight || element.getClientRects().length;
+            });
+            if (!focusable.length) {
+                event.preventDefault();
+                return;
+            }
+            var first = focusable[0];
+            var last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
         }
     });
 
@@ -762,6 +785,11 @@
                 event.preventDefault();
                 nameInput.focus();
                 return false;
+            }
+            if (accountSubmit) {
+                accountSubmit.disabled = true;
+                accountSubmit.setAttribute('aria-busy', 'true');
+                if (accountSubmitLabel) accountSubmitLabel.textContent = "{% t 'saving' %}";
             }
             return true;
         });
@@ -782,7 +810,26 @@
                 }
                 return false;
             }
+            var submitButton = transferForm.querySelector('button[type="submit"]');
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.setAttribute('aria-busy', 'true');
+                var submitLabel = submitButton.querySelector('span');
+                if (submitLabel) submitLabel.textContent = "{% t 'saving' %}";
+            }
             return true;
+        });
+    }
+
+    if (deleteForm) {
+        deleteForm.addEventListener('submit', function () {
+            var submitButton = deleteForm.querySelector('button[type="submit"]');
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.setAttribute('aria-busy', 'true');
+                var submitLabel = submitButton.querySelector('span');
+                if (submitLabel) submitLabel.textContent = "{% t 'saving' %}";
+            }
         });
     }
 })();

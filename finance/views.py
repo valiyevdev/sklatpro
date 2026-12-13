@@ -182,6 +182,14 @@ def financial_dashboard(request):
             payment_status='paid'
         ).count()
 
+    modal_accounts = FinancialAccount.objects.filter(is_active=True)
+    expense_categories = ExpenseCategory.objects.filter(is_active=True)
+    income_categories = IncomeCategory.objects.filter(is_active=True)
+    if company:
+        modal_accounts = modal_accounts.filter(company=company)
+        expense_categories = expense_categories.filter(company=company)
+        income_categories = income_categories.filter(company=company)
+
     net_profit = total_income - total_expense
 
     
@@ -227,6 +235,14 @@ def financial_dashboard(request):
         'recent_transactions': recent_transactions,
 
         'unpaid_purchases': unpaid_purchases,
+
+        'modal_accounts': modal_accounts,
+
+        'expense_categories': expense_categories,
+
+        'income_categories': income_categories,
+
+        'today': timezone.now().date().strftime('%d/%m/%Y'),
 
     }
 
@@ -1279,6 +1295,16 @@ def _require_company(request, lang):
     return company, None
 
 
+def _create_return_redirect(request, default_route):
+    next_url = (request.POST.get('next') or '').strip()
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return redirect(next_url)
+    return redirect(default_route)
+
 
 TRANSACTION_TYPES = (
     'sale', 'purchase', 'customer_payment', 'supplier_payment',
@@ -1410,22 +1436,22 @@ def transaction_create(request):
         txn_date = _parse_transaction_date(request.POST.get('date'))
         if txn_date is None:
             _transaction_form_error(request, 'invalid_date', "Noto'g'ri sana.")
-            return redirect('finance:transaction_list')
+            return _create_return_redirect(request, 'finance:transaction_list')
 
         amount = _parse_transaction_amount(request.POST.get('amount', '0'))
         if amount is None:
             _transaction_form_error(request, 'invalid_amount', "Noto'g'ri summa.")
-            return redirect('finance:transaction_list')
+            return _create_return_redirect(request, 'finance:transaction_list')
 
         txn_type = (request.POST.get('txn_type') or '').strip()
         if txn_type not in TRANSACTION_TYPES:
             _transaction_form_error(request, 'invalid_input', "Noto'g'ri ma'lumot.")
-            return redirect('finance:transaction_list')
+            return _create_return_redirect(request, 'finance:transaction_list')
 
         direction = (request.POST.get('direction') or '').strip()
         if direction not in TRANSACTION_DIRECTIONS:
             _transaction_form_error(request, 'invalid_input', "Noto'g'ri ma'lumot.")
-            return redirect('finance:transaction_list')
+            return _create_return_redirect(request, 'finance:transaction_list')
 
         account = None
         account_id = (request.POST.get('account') or '').strip()
@@ -1464,7 +1490,7 @@ def transaction_create(request):
             related_object_id=txn.id
         )
         messages.success(request, get_translation('transaction_created', lang))
-        return redirect('finance:transaction_list')
+        return _create_return_redirect(request, 'finance:transaction_list')
 
     if company:
         accounts = FinancialAccount.objects.filter(company=company, is_active=True)
@@ -1832,12 +1858,12 @@ def transfer_create(request):
         to_account = get_object_or_404(accounts_qs, pk=request.POST.get('to_account'))
         if from_account.pk == to_account.pk:
             messages.error(request, get_translation('fin_transfer_same_account', lang))
-            return redirect('finance:account_list')
+            return _create_return_redirect(request, 'finance:account_list')
 
         amount = _parse_account_amount(request.POST.get('amount'))
         if amount is None or amount <= 0:
             messages.error(request, get_translation('fin_transfer_invalid_amount', lang))
-            return redirect('finance:account_list')
+            return _create_return_redirect(request, 'finance:account_list')
 
         transfer_date = _parse_expense_date(request.POST.get('date'))
         if transfer_date is None:
@@ -1893,7 +1919,7 @@ def transfer_create(request):
                 related_object_id=transfer.id
             )
         messages.success(request, get_translation('transfer_created', lang))
-        return redirect('finance:account_list')
+        return _create_return_redirect(request, 'finance:account_list')
 
     if company:
         accounts = FinancialAccount.objects.filter(company=company, is_active=True)
@@ -2017,13 +2043,13 @@ def expense_create(request):
             if msg == 'invalid_amount':
                 msg = "Noto'g'ri summa."
             messages.error(request, msg)
-            return redirect('finance:expense_list')
+            return _create_return_redirect(request, 'finance:expense_list')
         if txn_date is None:
             msg = get_translation('invalid_date', lang)
             if msg == 'invalid_date':
                 msg = "Noto'g'ri sana."
             messages.error(request, msg)
-            return redirect('finance:expense_list')
+            return _create_return_redirect(request, 'finance:expense_list')
 
         account = None
         if account_id:
@@ -2048,16 +2074,13 @@ def expense_create(request):
                 date=txn_date,
                 created_by=request.user,
             )
-            if account:
-                account.balance = (account.balance or Decimal('0')) - amount
-                account.save(update_fields=['balance', 'updated_at'])
 
         Activity.log_activity(activity_type='expense_created', description=f"Xarajat yaratildi: {amount}", user=request.user, related_object_type='FinancialTransaction', related_object_id=txn.id)
         msg = get_translation('expense_created', lang)
         if msg == 'expense_created':
             msg = "Xarajat saqlandi."
         messages.success(request, msg)
-        return redirect('finance:expense_list')
+        return _create_return_redirect(request, 'finance:expense_list')
 
     context = {
         'accounts': accounts,
@@ -2356,17 +2379,18 @@ def income_create(request):
             cat = IncomeCategory.objects.filter(pk=category_id, company=company).first()
             if cat:
                 txn.category = cat.name
-        txn.save()
+        with db_transaction.atomic():
+            txn.save()
 
-        Activity.log_activity(
-            activity_type='income_created',
-            description=f'Income of {txn.amount} created.',
-            user=request.user,
-            related_object_type='FinancialTransaction',
-            related_object_id=txn.id
-        )
+            Activity.log_activity(
+                activity_type='income_created',
+                description=f'Income of {txn.amount} created.',
+                user=request.user,
+                related_object_type='FinancialTransaction',
+                related_object_id=txn.id
+            )
         messages.success(request, get_translation('income_created', lang))
-        return redirect('finance:income_list')
+        return _create_return_redirect(request, 'finance:income_list')
 
     if company:
         accounts = FinancialAccount.objects.filter(company=company, is_active=True)

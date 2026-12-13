@@ -32,19 +32,48 @@ class AccountsPageI18nTests(TestCase):
 
     def test_accounts_page_translated_and_balance_formatted(self):
         keys = (
+            'fin_accounts',
             'fin_accounts_subtitle',
             'fin_total_accounts',
             'fin_total_balance',
+            'fin_accounts_total_meta',
+            'fin_accounts_balance_meta',
             'fin_create_account',
             'fin_new_transfer',
             'fin_no_accounts',
             'fin_accounts_empty_hint',
             'fin_account_modal_subtitle',
+            'fin_account_name_placeholder',
+            'fin_account_edit_subtitle',
+            'fin_edit_account',
+            'fin_update_account',
             'fin_account_delete_title',
+            'fin_account_delete_subtitle',
+            'fin_account_delete_suffix',
+            'fin_account_delete_confirm',
             'fin_transfer_modal_subtitle',
             'fin_account_type_cash',
             'fin_account_type_bank',
             'fin_account_type_mobile',
+            'fin_from_account',
+            'fin_to_account',
+            'fin_select_account',
+            'fin_transfer_notes_placeholder',
+            'fin_create_transfer',
+            'cancel',
+            'close',
+            'delete',
+            'notes',
+            'amount',
+            'date',
+            'fin_name',
+            'fin_code',
+            'fin_type',
+            'fin_currency',
+            'fin_opening_balance',
+            'fin_active',
+            'saving',
+            'fin_transfer_same_account',
         )
         leftovers = ('Jami hisoblar', 'Jami balans', 'Hisob yaratish', "Yangi o'tkazma", "Hisoblar yo'q")
         for lang in LANGS:
@@ -57,6 +86,10 @@ class AccountsPageI18nTests(TestCase):
                     )
                 self.assertIn("0 so'm", body)
                 self.assertNotIn('$', body)
+                self.assertIn('font-variant-numeric: tabular-nums', body)
+                self.assertIn('class="page-hero acc-page-header"', body)
+                self.assertIn('id="accCreateBtn"', body)
+                self.assertIn('id="accTransferBtn"', body)
                 if lang != 'uz':
                     for leftover in leftovers:
                         self.assertNotIn(leftover, body, f'{leftover!r} leaked for {lang}')
@@ -65,10 +98,20 @@ class AccountsPageI18nTests(TestCase):
         FinancialAccount.objects.create(
             company=self.company, name='Cash desk', account_type='cash', currency='UZS'
         )
+        FinancialAccount.objects.create(
+            company=self.company, name='Inactive account', code='ACC-BANK',
+            account_type='bank',
+            currency='UZS', is_active=False,
+        )
         for lang in LANGS:
             with self.subTest(lang=lang):
                 body = self._body(lang)
                 self.assertIn(get_translation('fin_account_type_cash', lang), body)
+                self.assertIn(get_translation('fin_account_type_bank', lang), body)
+                for key in ('active', 'inactive', 'view', 'edit', 'delete'):
+                    self.assertIn(get_translation(key, lang), body)
+                self.assertIn('data-acc-edit', body)
+                self.assertIn('data-acc-delete', body)
 
     def test_table_headers_translated(self):
         FinancialAccount.objects.create(
@@ -82,6 +125,10 @@ class AccountsPageI18nTests(TestCase):
                         get_translation(key, lang), body,
                         f'{key} header missing for {lang}',
                     )
+                self.assertIn(
+                    'style="overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%;"',
+                    body,
+                )
 
 
 class AccountsCrudTests(TestCase):

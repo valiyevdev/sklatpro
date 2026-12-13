@@ -74,7 +74,7 @@
             </thead>
             <tbody>
                 {% for log in logs %}
-                <tr class="log-expand-row" data-log-id="{{ log.pk }}" onclick="toggleLogDetail({{ log.pk }})" style="cursor:pointer">
+                <tr class="log-expand-row" data-log-id="{{ log.pk }}" style="cursor:pointer">
                     <td style="width:30px;text-align:center"><i class="bi bi-chevron-right" id="logChevron{{ log.pk }}" style="font-size:var(--text-xs);color:var(--text-muted);transition:transform 0.2s"></i></td>
                     <td style="white-space:nowrap;font-size:var(--text-xs);color:var(--text-muted)">{{ log.created_at|date:"d M Y H:i:s" }}</td>
                     <td>
@@ -192,6 +192,12 @@ function toggleLogDetail(id){
         chevron.style.transform='';
     }
 }
+
+document.querySelectorAll('.log-expand-row[data-log-id]').forEach(function (row) {
+    row.addEventListener('click', function () {
+        toggleLogDetail(row.dataset.logId);
+    });
+});
 </script>
 
 <style>

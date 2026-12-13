@@ -45,7 +45,7 @@
         {% if execution.status == 'failed' or execution.status == 'partial' %}
         <form method="post" action="{% url 'automation:execution_retry' pk=execution.pk %}" style="display:inline">
             {% csrf_token %}
-            <button type="submit" class="btn-pro btn-pro-primary" onclick="return confirm('{% t 'confirm_retry' %}')">
+            <button type="submit" class="btn-pro btn-pro-primary" data-confirm-message="{% t 'confirm_retry' %}">
                 <i class="bi bi-arrow-clockwise"></i> {% t "retry" %}
             </button>
         </form>
@@ -240,7 +240,7 @@
         <div style="background:var(--danger-50);border:1px solid var(--danger-200);border-radius:var(--radius-lg);padding:var(--sp-4);font-family:monospace;font-size:var(--text-sm);color:var(--danger-700);white-space:pre-wrap;word-break:break-all">{{ execution.error_message }}</div>
         {% if execution.error_details %}
         <div class="mt-4">
-            <button class="btn-pro btn-pro-ghost btn-pro-sm" onclick="var el=document.getElementById('errorDetails');el.style.display=el.style.display==='none'?'block':'none'">
+            <button class="btn-pro btn-pro-ghost btn-pro-sm" type="button" data-toggle-error-details>
                 <i class="bi bi-code-slash"></i> {% t "show_error_details" %}
             </button>
             <div id="errorDetails" style="display:none;margin-top:var(--sp-3)">
@@ -248,6 +248,7 @@
             </div>
         </div>
         {% endif %}
+
     </div>
 </div>
 {% endif %}
@@ -279,6 +280,25 @@
         </div>
     </div>
 </div>
+
+<script>
+document.querySelectorAll('[data-confirm-message]').forEach(function (button) {
+    button.addEventListener('click', function (event) {
+        if (!window.confirm(button.dataset.confirmMessage)) {
+            event.preventDefault();
+        }
+    });
+});
+
+document.querySelectorAll('[data-toggle-error-details]').forEach(function (button) {
+    button.addEventListener('click', function () {
+        var details = document.getElementById('errorDetails');
+        if (details) {
+            details.style.display = details.style.display === 'none' ? 'block' : 'none';
+        }
+    });
+});
+</script>
 
 <style>
 @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}

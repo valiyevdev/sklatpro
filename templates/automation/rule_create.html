@@ -62,7 +62,7 @@
                             <label class="input-pro-label">Trigger Category <span style="color:var(--danger-500)">*</span></label>
                             <select class="input-pro" id="triggerCategory" required onchange="onCategoryChange(this)">
                                 <option value="">Select category...</option>
-                                {% for key, cat in categories.items %}
+                                {% for key, cat in trigger_categories.items %}
                                 <option value="{{ key }}">{{ cat.label }}</option>
                                 {% endfor %}
                             </select>
@@ -177,48 +177,14 @@
 @media(max-width:768px){.action-config-grid{grid-template-columns:1fr}}
 </style>
 
+{{ trigger_categories|json_script:"trigger-categories-data" }}
+{{ action_types|json_script:"action-types-data" }}
+{{ operator_choices|json_script:"operator-choices-data" }}
+
 <script>
-var CATEGORIES = {
-    {% for key, cat in categories.items %}
-    '{{ key }}': {
-        label: '{{ cat.label }}',
-        icon: '{{ cat.icon }}',
-        triggers: [
-            {% for code, label in cat.triggers %}
-            ['{{ code }}', '{{ label }}']{% if not forloop.last %},{% endif %}
-            {% endfor %}
-        ]
-    }{% if not forloop.last %},{% endif %}
-    {% endfor %}
-};
-
-var ACTION_TYPES = {
-    {% for key, at in action_types.items %}
-    '{{ key }}': {
-        label: '{{ at.label }}',
-        icon: '{{ at.icon }}',
-        config_fields: [
-            {% for f in at.config_fields %}
-            {
-                name: '{{ f.name }}',
-                label: '{{ f.label }}',
-                type: '{{ f.type }}',
-                required: {{ f.required|yesno:"true,false" }},
-                placeholder: '{{ f.placeholder|default:"" }}'{% if f.options %},
-                options: [{% for opt in f.options %}'{{ opt }}'{% if not forloop.last %},{% endif %}{% endfor %}]{% endif %}{% if f.default is not None %},
-                default: '{{ f.default }}'{% endif %}
-            }{% if not forloop.last %},{% endif %}
-            {% endfor %}
-        ]
-    }{% if not forloop.last %},{% endif %}
-    {% endfor %}
-};
-
-var OPERATORS = [
-    {% for val, label in operators %}
-    ['{{ val }}', '{{ label }}']{% if not forloop.last %},{% endif %}
-    {% endfor %}
-];
+var CATEGORIES = JSON.parse(document.getElementById('trigger-categories-data').textContent);
+var ACTION_TYPES = JSON.parse(document.getElementById('action-types-data').textContent);
+var OPERATORS = JSON.parse(document.getElementById('operator-choices-data').textContent);
 
 var conditionIndex = 0;
 var actionIndex = 0;

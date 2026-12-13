@@ -3,48 +3,248 @@
 
 {% block title %}{% t "finance_title" %} — SKLAT PRO{% endblock %}
 
+{% block extra_css %}
+<style>
+    .fin-dashboard > .page-hero {
+        margin-bottom: var(--sp-6);
+    }
+    .fin-dashboard-money {
+        font-size: clamp(var(--text-base), 1.3vw, var(--text-lg));
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: "tnum" 1;
+        white-space: nowrap;
+    }
+    .fin-dashboard-number {
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: "tnum" 1;
+    }
+    .fin-dashboard-table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        width: 100%;
+        max-width: 100%;
+    }
+    .fin-dashboard .card-pro,
+    .fin-dashboard-table-wrap,
+    .fin-dashboard .grid {
+        min-width: 0;
+    }
+    .fin-dashboard .card-pro {
+        border: 1px solid var(--border-default);
+        background: var(--bg-surface);
+    }
+    .fin-dashboard .table-pro th {
+        text-transform: none;
+        letter-spacing: normal;
+    }
+    .fin-dashboard-actions > a {
+        min-width: 0;
+        text-align: center;
+    }
+    .fin-dashboard-actions > button {
+        min-width: 0;
+        justify-content: center;
+        text-align: center;
+        cursor: pointer;
+    }
+    .fin-dashboard-actions > .btn-pro-ghost {
+        border: 1px solid var(--border-default);
+        background: var(--bg-surface-hover);
+        color: var(--text-primary);
+    }
+    .fin-dashboard-actions > .btn-pro-ghost:hover {
+        border-color: var(--border-input);
+        background: var(--bg-surface);
+    }
+    .fin-dashboard .stat-card,
+    .fin-dashboard .card-pro {
+        min-width: 0;
+    }
+    .fin-create-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        display: none;
+    }
+    .fin-create-modal.is-open {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: var(--sp-4);
+    }
+    .fin-create-modal__backdrop {
+        position: absolute;
+        inset: 0;
+        background-color: rgba(2, 6, 23, 0.72);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+    }
+    .fin-create-modal__dialog {
+        position: relative;
+        z-index: 1;
+        width: min(100%, 680px);
+        max-height: calc(100vh - var(--sp-8));
+        max-height: calc(100dvh - var(--sp-8));
+        overflow-y: auto;
+        padding: var(--sp-6);
+        background: var(--bg-surface);
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-xl);
+        scrollbar-width: thin;
+        scrollbar-color: var(--gray-500) transparent;
+        animation: none;
+    }
+    .fin-create-modal__dialog::-webkit-scrollbar { width: 6px; }
+    .fin-create-modal__dialog::-webkit-scrollbar-track { background: transparent; }
+    .fin-create-modal__dialog::-webkit-scrollbar-thumb {
+        background: var(--gray-500);
+        border-radius: var(--radius-full);
+    }
+    .fin-create-modal__header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--sp-4);
+        margin-bottom: var(--sp-5);
+        padding-bottom: var(--sp-4);
+        border-bottom: 1px solid var(--border-subtle);
+    }
+    .fin-create-modal__title {
+        margin: 0;
+        color: var(--text-primary);
+        font-size: var(--text-xl);
+        font-weight: 700;
+        line-height: var(--leading-tight);
+    }
+    .fin-create-modal__subtitle {
+        margin: var(--sp-1) 0 0;
+        color: var(--text-secondary);
+        font-size: var(--text-sm);
+    }
+    .fin-create-modal__close {
+        flex: 0 0 auto;
+        width: 40px;
+        min-width: 40px;
+        height: 40px;
+        padding: 0;
+    }
+    .fin-create-form {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--sp-4);
+    }
+    .fin-create-field { min-width: 0; }
+    .fin-create-field--full,
+    .fin-create-form__actions { grid-column: 1 / -1; }
+    .fin-create-field label {
+        display: block;
+        margin-bottom: var(--sp-2);
+        color: var(--text-primary);
+        font-size: var(--text-sm);
+        font-weight: 500;
+    }
+    .fin-create-field .input-pro,
+    .fin-create-field select,
+    .fin-create-field textarea {
+        width: 100%;
+        min-height: 44px;
+        border: 1px solid var(--border-input);
+        border-radius: var(--radius-md);
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
+        color-scheme: dark;
+        box-shadow: none;
+    }
+    .fin-create-field textarea { min-height: 84px; resize: vertical; }
+    .fin-create-field .input-pro::placeholder,
+    .fin-create-field textarea::placeholder { color: var(--text-muted); }
+    .fin-create-field .input-pro:focus-visible,
+    .fin-create-field select:focus-visible,
+    .fin-create-field textarea:focus-visible {
+        border-color: var(--border-focus);
+        box-shadow: var(--shadow-focus);
+        outline: none;
+    }
+    .fin-create-form__actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--sp-3);
+        margin-top: var(--sp-1);
+        padding-top: var(--sp-4);
+        border-top: 1px solid var(--border-subtle);
+    }
+    .fin-create-form__actions button { min-height: 44px; }
+    .fin-create-form__actions button:disabled {
+        cursor: wait;
+        opacity: 0.7;
+    }
+    @media (max-width: 480px) {
+        .fin-dashboard > .page-hero {
+            margin-bottom: var(--sp-4);
+        }
+    }
+    @media (max-width: 640px) {
+        .fin-create-modal.is-open {
+            align-items: flex-end;
+            padding: var(--sp-2);
+        }
+        .fin-create-modal__dialog {
+            width: 100%;
+            max-height: calc(100vh - var(--sp-4));
+            max-height: calc(100dvh - var(--sp-4));
+            padding: var(--sp-4);
+            border-radius: var(--radius-lg);
+        }
+        .fin-create-modal__header { margin-bottom: var(--sp-4); }
+        .fin-create-form { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+        .fin-create-form__actions {
+            flex-direction: column-reverse;
+            align-items: stretch;
+        }
+        .fin-create-form__actions .btn-pro { width: 100%; justify-content: center; }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="page-header">
-    <div class="page-header-content">
-        <h1 class="page-title">{% t "finance_title" %}</h1>
-        <p class="page-subtitle">{% t "finance_subtitle" %}</p>
-    </div>
-</div>
+<div class="fin-dashboard min-w-0">
+{% include 'components/hero_header.html' with header_class="fin-dashboard-header" title_key="finance_title" subtitle_key="finance_subtitle" %}
 
 <!-- Stat Cards -->
-<div class="grid grid-4 mb-6">
+<div class="grid grid-4 mb-6 min-w-0">
     <div class="stat-card">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "view_customer_debts" %}</div>
-            <div class="stat-card-value">${{ total_customer_outstanding|floatformat:0 }}</div>
+            <div class="stat-card-value fin-dashboard-money">{{ total_customer_outstanding|uzs }}</div>
         </div>
         <div class="stat-card-icon primary"><i class="bi bi-person-dash"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "view_supplier_debts" %}</div>
-            <div class="stat-card-value">${{ total_supplier_outstanding|floatformat:0 }}</div>
+            <div class="stat-card-value fin-dashboard-money">{{ total_supplier_outstanding|uzs }}</div>
         </div>
         <div class="stat-card-icon warning"><i class="bi bi-building"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "overdue" %}</div>
-            <div class="stat-card-value">{{ total_overdue }}</div>
+            <div class="stat-card-value fin-dashboard-number">{{ total_overdue }}</div>
         </div>
         <div class="stat-card-icon danger"><i class="bi bi-exclamation-triangle"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "today_payments_label" %}</div>
-            <div class="stat-card-value">${{ today_payments|floatformat:0 }}</div>
+            <div class="stat-card-value fin-dashboard-money">{{ today_payments|uzs }}</div>
         </div>
         <div class="stat-card-icon success"><i class="bi bi-wallet2"></i></div>
     </div>
 </div>
 
 <!-- Quick Actions -->
-<div class="grid grid-4 mb-6">
+<div class="grid grid-4 mb-6 min-w-0 fin-dashboard-actions">
     <a href="{% url 'finance:customer_debt_create' %}" class="btn-pro btn-pro-primary" style="justify-content:center">
         <i class="bi bi-plus-lg"></i> {% t "create_customer_debt_btn" %}
     </a>
@@ -60,13 +260,13 @@
 </div>
 
 <!-- Debt Tables -->
-<div class="grid grid-2 gap-6">
-    <div class="card-pro">
+<div class="grid grid-2 gap-6 min-w-0">
+    <div class="card-pro min-w-0">
         <div class="card-pro-header">
             <div class="card-pro-title">{% t "recent_customer_debts_title" %}</div>
             <a href="{% url 'finance:customer_debt_list' %}" class="btn-pro btn-pro-sm btn-pro-ghost">{% t "all" %}</a>
         </div>
-        <div class="table-responsive">
+        <div class="fin-dashboard-table-wrap min-w-0" style="overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%;">
             <table class="table-pro">
                 <thead>
                     <tr>
@@ -80,9 +280,9 @@
                     {% for d in recent_customer_debts %}
                     <tr>
                         <td class="cell-primary">{{ d.customer_name }}</td>
-                        <td>${{ d.debt_amount|floatformat:0 }}</td>
-                        <td>${{ d.paid_amount|floatformat:0 }}</td>
-                        <td><span class="badge-pro badge-pro-{% if d.payment_status == 'paid' %}success{% elif d.payment_status == 'partial' %}warning{% else %}danger{% endif %}">{{ d.get_payment_status_display }}</span></td>
+                        <td class="fin-dashboard-money">{{ d.debt_amount|uzs }}</td>
+                        <td class="fin-dashboard-money">{{ d.paid_amount|uzs }}</td>
+                        <td><span class="badge-pro badge-pro-{% if d.payment_status == 'paid' %}success{% elif d.payment_status == 'partial' %}warning{% else %}danger{% endif %}">{% t d.payment_status %}</span></td>
                     </tr>
                     {% empty %}
                     <tr>
@@ -98,12 +298,12 @@
         </div>
     </div>
 
-    <div class="card-pro">
+    <div class="card-pro min-w-0">
         <div class="card-pro-header">
             <div class="card-pro-title">{% t "recent_supplier_debts_title" %}</div>
             <a href="{% url 'finance:supplier_debt_list' %}" class="btn-pro btn-pro-sm btn-pro-ghost">{% t "all" %}</a>
         </div>
-        <div class="table-responsive">
+        <div class="fin-dashboard-table-wrap min-w-0" style="overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%;">
             <table class="table-pro">
                 <thead>
                     <tr>
@@ -117,9 +317,9 @@
                     {% for d in recent_supplier_debts %}
                     <tr>
                         <td class="cell-primary">{{ d.supplier_name }}</td>
-                        <td>${{ d.amount_owed|floatformat:0 }}</td>
-                        <td>${{ d.paid_amount|floatformat:0 }}</td>
-                        <td><span class="badge-pro badge-pro-{% if d.payment_status == 'paid' %}success{% elif d.payment_status == 'partial' %}warning{% else %}danger{% endif %}">{{ d.get_payment_status_display }}</span></td>
+                        <td class="fin-dashboard-money">{{ d.amount_owed|uzs }}</td>
+                        <td class="fin-dashboard-money">{{ d.paid_amount|uzs }}</td>
+                        <td><span class="badge-pro badge-pro-{% if d.payment_status == 'paid' %}success{% elif d.payment_status == 'partial' %}warning{% else %}danger{% endif %}">{% t d.payment_status %}</span></td>
                     </tr>
                     {% empty %}
                     <tr>
@@ -137,11 +337,11 @@
 </div>
 
 {% if recent_payments %}
-<div class="card-pro mt-6">
+<div class="card-pro min-w-0 mt-6">
     <div class="card-pro-header">
         <div class="card-pro-title">{% t "recent_payments_title" %}</div>
     </div>
-    <div class="table-responsive">
+    <div class="fin-dashboard-table-wrap min-w-0" style="overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%;">
         <table class="table-pro">
             <thead>
                 <tr>
@@ -157,8 +357,8 @@
                 <tr>
                     <td>{% if p.payment_type == 'customer' %}<span class="badge-pro badge-pro-info">{% t "customer" %}</span>{% else %}<span class="badge-pro badge-pro-warning">{% t "supplier" %}</span>{% endif %}</td>
                     <td>{% if p.customer_debt %}{{ p.customer_debt.customer_name }}{% elif p.supplier_debt %}{{ p.supplier_debt.supplier_name }}{% endif %}</td>
-                    <td class="cell-primary fw-600 text-pro-success">${{ p.amount|floatformat:0 }}</td>
-                    <td class="cell-muted">{{ p.payment_date|date:"d.m.Y H:i" }}</td>
+                    <td class="cell-primary fw-600 text-pro-success fin-dashboard-money">{{ p.amount|uzs }}</td>
+                    <td class="cell-muted">{{ p.payment_date|date:"d/m/Y H:i" }}</td>
                     <td class="cell-muted text-pro-sm">{{ p.notes|default:"-"|truncatechars:30 }}</td>
                 </tr>
                 {% endfor %}
@@ -169,25 +369,25 @@
 {% endif %}
 
 <!-- Phase 12: Financial Overview -->
-<div class="grid grid-3 mb-6 mt-6">
+<div class="grid grid-3 mb-6 mt-6 min-w-0">
     <div class="stat-card">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "fin_total_income" %}</div>
-            <div class="stat-card-value" style="color:var(--success-600)">${{ total_income|floatformat:0 }}</div>
+            <div class="stat-card-value fin-dashboard-money" style="color:var(--success-600)">{{ total_income|uzs }}</div>
         </div>
         <div class="stat-card-icon success"><i class="bi bi-arrow-down-circle"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "fin_total_expenses" %}</div>
-            <div class="stat-card-value" style="color:var(--danger-500)">${{ total_expense|floatformat:0 }}</div>
+            <div class="stat-card-value fin-dashboard-money" style="color:var(--danger-500)">{{ total_expense|uzs }}</div>
         </div>
         <div class="stat-card-icon danger"><i class="bi bi-arrow-up-circle"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "fin_net_profit" %}</div>
-            <div class="stat-card-value" style="color:{% if net_profit >= 0 %}var(--success-600){% else %}var(--danger-500){% endif %}">${{ net_profit|floatformat:0 }}</div>
+            <div class="stat-card-value fin-dashboard-money" style="color:{% if net_profit >= 0 %}var(--success-600){% else %}var(--danger-500){% endif %}">{{ net_profit|uzs }}</div>
         </div>
         <div class="stat-card-icon primary"><i class="bi bi-graph-up"></i></div>
     </div>
@@ -195,22 +395,22 @@
 
 <!-- Financial Accounts -->
 {% if accounts %}
-<div class="card-pro mb-6">
+<div class="card-pro min-w-0 mb-6">
     <div class="card-pro-header">
         <div class="card-pro-title">{% t "fin_accounts" %}</div>
         <a href="{% url 'finance:account_list' %}" class="btn-pro btn-pro-sm btn-pro-ghost">{% t "all" %}</a>
     </div>
     <div class="card-pro-body">
-        <div class="grid grid-3 gap-4">
+        <div class="grid grid-3 gap-4 min-w-0">
             {% for acc in accounts %}
             <a href="{% url 'finance:account_detail' pk=acc.pk %}" style="text-decoration:none">
-                <div class="card-pro" style="transition:transform 0.15s" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+                <div class="card-pro">
                     <div class="card-pro-body">
                         <div class="d-flex justify-between align-center mb-2">
                             <div class="fw-600" style="color:var(--text-primary)">{{ acc.name }}</div>
-                            <span class="badge-pro badge-pro-info">{{ acc.get_account_type_display }}</span>
+                            <span class="badge-pro badge-pro-info">{{ acc.account_type|fin_account_type_label }}</span>
                         </div>
-                        <div class="fw-700" style="font-size:var(--text-xl);color:{% if acc.current_balance >= 0 %}var(--success-600){% else %}var(--danger-500){% endif %}">${{ acc.current_balance|floatformat:0 }}</div>
+                        <div class="fw-700 fin-dashboard-money" style="color:{% if acc.current_balance >= 0 %}var(--success-600){% else %}var(--danger-500){% endif %}">{{ acc.current_balance|uzs }}</div>
                     </div>
                 </div>
             </a>
@@ -222,12 +422,12 @@
 
 <!-- Recent Transactions -->
 {% if recent_transactions %}
-<div class="card-pro mb-6">
+<div class="card-pro min-w-0 mb-6">
     <div class="card-pro-header">
         <div class="card-pro-title">{% t "fin_recent_transactions" %}</div>
         <a href="{% url 'finance:transaction_list' %}" class="btn-pro btn-pro-sm btn-pro-ghost">{% t "all" %}</a>
     </div>
-    <div class="table-responsive">
+    <div class="fin-dashboard-table-wrap min-w-0" style="overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%;">
         <table class="table-pro">
             <thead>
                 <tr>
@@ -242,8 +442,8 @@
             <tbody>
                 {% for txn in recent_transactions %}
                 <tr>
-                    <td class="cell-muted">{{ txn.date|date:"d.m.Y" }}</td>
-                    <td>{{ txn.get_txn_type_display }}</td>
+                    <td class="cell-muted">{{ txn.date|date:"d/m/Y" }}</td>
+                    <td>{{ txn.txn_type|fin_type_label }}</td>
                     <td>
                         {% if txn.direction == 'income' %}
                             <span class="badge-pro badge-pro-success">{% t "fin_direction_income" %}</span>
@@ -251,7 +451,7 @@
                             <span class="badge-pro badge-pro-danger">{% t "fin_direction_expense" %}</span>
                         {% endif %}
                     </td>
-                    <td class="cell-primary fw-600">{{ txn.currency }} {{ txn.amount|floatformat:0 }}</td>
+                    <td class="cell-primary fw-600 fin-dashboard-money">{{ txn.amount|uzs }}</td>
                     <td>{{ txn.account|default:"-" }}</td>
                     <td class="cell-muted text-pro-sm">{{ txn.description|truncatechars:30|default:"-" }}</td>
                 </tr>
@@ -263,22 +463,388 @@
 {% endif %}
 
 <!-- Quick Actions -->
-<div class="card-pro mb-6">
+<div class="card-pro min-w-0 mb-6">
     <div class="card-pro-header">
         <div class="card-pro-title">{% t "fin_quick_actions" %}</div>
     </div>
     <div class="card-pro-body">
-        <div class="grid grid-4 gap-4">
-            <a href="{% url 'finance:transaction_create' %}" class="btn-pro btn-pro-primary" style="justify-content:center"><i class="bi bi-plus-lg"></i> {% t "fin_new_transaction" %}</a>
-            <a href="{% url 'finance:expense_create' %}" class="btn-pro btn-pro-danger" style="justify-content:center"><i class="bi bi-arrow-up-circle"></i> {% t "fin_new_expense" %}</a>
-            <a href="{% url 'finance:income_create' %}" class="btn-pro btn-pro-success" style="justify-content:center"><i class="bi bi-arrow-down-circle"></i> {% t "fin_new_income" %}</a>
-            <a href="{% url 'finance:transfer_create' %}" class="btn-pro btn-pro-secondary" style="justify-content:center"><i class="bi bi-arrow-left-right"></i> {% t "fin_new_transfer" %}</a>
+        <div class="grid grid-4 gap-4 min-w-0 fin-dashboard-actions">
+            <button type="button" class="btn-pro btn-pro-primary" data-finance-modal-open="finTransactionModal" aria-haspopup="dialog" aria-controls="finTransactionModal"><i class="bi bi-plus-lg"></i> {% t "fin_new_transaction" %}</button>
+            <button type="button" class="btn-pro btn-pro-danger" data-finance-modal-open="finExpenseModal" aria-haspopup="dialog" aria-controls="finExpenseModal"><i class="bi bi-arrow-up-circle"></i> {% t "fin_new_expense" %}</button>
+            <button type="button" class="btn-pro btn-pro-success" data-finance-modal-open="finIncomeModal" aria-haspopup="dialog" aria-controls="finIncomeModal"><i class="bi bi-arrow-down-circle"></i> {% t "fin_new_income" %}</button>
+            <button type="button" class="btn-pro btn-pro-secondary" data-finance-modal-open="finTransferModal" aria-haspopup="dialog" aria-controls="finTransferModal"><i class="bi bi-arrow-left-right"></i> {% t "fin_new_transfer" %}</button>
         </div>
-        <div class="grid grid-3 gap-4 mt-4">
+        <div class="grid grid-3 gap-4 mt-4 min-w-0 fin-dashboard-actions">
             <a href="{% url 'finance:reports_hub' %}" class="btn-pro btn-pro-ghost" style="justify-content:center"><i class="bi bi-bar-chart"></i> {% t "fin_reports" %}</a>
             <a href="{% url 'finance:budget_list' %}" class="btn-pro btn-pro-ghost" style="justify-content:center"><i class="bi bi-pie-chart"></i> {% t "fin_budgets" %}</a>
             <a href="{% url 'finance:account_list' %}" class="btn-pro btn-pro-ghost" style="justify-content:center"><i class="bi bi-wallet2"></i> {% t "fin_accounts" %}</a>
         </div>
     </div>
 </div>
+</div>
+
+<div class="fin-create-modal" id="finTransactionModal" aria-hidden="true">
+    <div class="fin-create-modal__backdrop" data-finance-modal-close></div>
+    <section class="fin-create-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="finTransactionTitle" aria-describedby="finTransactionSubtitle">
+        <header class="fin-create-modal__header">
+            <div>
+                <h2 class="fin-create-modal__title" id="finTransactionTitle">{% t "fin_create_transaction" %}</h2>
+                <p class="fin-create-modal__subtitle" id="finTransactionSubtitle">{% t "fin_transaction_modal_subtitle" %}</p>
+            </div>
+            <button type="button" class="btn-pro btn-pro-ghost fin-create-modal__close" data-finance-modal-close aria-label="{% t 'close' %}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </header>
+        <form method="post" action="{% url 'finance:transaction_create' %}" class="fin-create-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'finance:financial_dashboard' %}">
+            <div class="fin-create-field">
+                <label for="fin-transaction-date">{% t "date" %} *</label>
+                <input class="input-pro" id="fin-transaction-date" type="text" name="date" value="{{ today }}" placeholder="{% t 'fin_transaction_date_placeholder' %}" inputmode="numeric" autocomplete="off" required>
+            </div>
+            <div class="fin-create-field">
+                <label for="fin-transaction-amount">{% t "amount" %} *</label>
+                <input class="input-pro" id="fin-transaction-amount" type="number" name="amount" min="0.01" step="0.01" placeholder="0" required>
+                <p class="fin-create-modal__subtitle">{% t "fin_transaction_amount_hint" %}</p>
+            </div>
+            <div class="fin-create-field">
+                <label for="fin-transaction-type">{% t "fin_type" %} *</label>
+                <select class="input-pro" id="fin-transaction-type" name="txn_type" required>
+                    <option value="sale">{% t "fin_type_sale" %}</option>
+                    <option value="purchase">{% t "fin_type_purchase" %}</option>
+                    <option value="customer_payment">{% t "fin_type_customer_payment" %}</option>
+                    <option value="supplier_payment">{% t "fin_type_supplier_payment" %}</option>
+                    <option value="customer_refund">{% t "fin_type_customer_refund" %}</option>
+                    <option value="supplier_refund">{% t "fin_type_supplier_refund" %}</option>
+                    <option value="income" selected>{% t "fin_type_income" %}</option>
+                    <option value="expense">{% t "fin_type_expense" %}</option>
+                    <option value="transfer_in">{% t "fin_type_transfer_in" %}</option>
+                    <option value="transfer_out">{% t "fin_type_transfer_out" %}</option>
+                    <option value="adjustment">{% t "fin_type_adjustment" %}</option>
+                </select>
+            </div>
+            <div class="fin-create-field">
+                <label for="fin-transaction-direction">{% t "fin_direction" %} *</label>
+                <select class="input-pro" id="fin-transaction-direction" name="direction" required>
+                    <option value="income" selected>{% t "fin_direction_income" %}</option>
+                    <option value="expense">{% t "fin_direction_expense" %}</option>
+                </select>
+            </div>
+            <div class="fin-create-field">
+                <label for="fin-transaction-account">{% t "fin_account" %}</label>
+                <select class="input-pro" id="fin-transaction-account" name="account">
+                    <option value="">{% t "fin_select_account" %}</option>
+                    {% for acc in modal_accounts %}
+                    <option value="{{ acc.pk }}">{{ acc.name }} ({{ acc.account_type|fin_account_type_label }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="fin-create-field">
+                <label for="fin-transaction-method">{% t "fin_method" %}</label>
+                <select class="input-pro" id="fin-transaction-method" name="payment_method">
+                    <option value="">{% t "fin_select_method" %}</option>
+                    <option value="cash">{% t "fin_method_cash" %}</option>
+                    <option value="card">{% t "fin_method_card" %}</option>
+                    <option value="transfer">{% t "fin_method_transfer" %}</option>
+                    <option value="terminal">{% t "fin_method_terminal" %}</option>
+                    <option value="online">{% t "fin_method_online" %}</option>
+                    <option value="other">{% t "fin_method_other" %}</option>
+                </select>
+            </div>
+            <div class="fin-create-field">
+                <label for="fin-transaction-category">{% t "fin_category" %}</label>
+                <input class="input-pro" id="fin-transaction-category" type="text" name="category" placeholder="{% t 'fin_enter_category' %}">
+            </div>
+            <div class="fin-create-field">
+                <label for="fin-transaction-reference">{% t "fin_reference" %}</label>
+                <input class="input-pro" id="fin-transaction-reference" type="text" name="reference_number" placeholder="{% t 'fin_enter_reference' %}">
+            </div>
+            <div class="fin-create-field fin-create-field--full">
+                <label for="fin-transaction-description">{% t "description" %}</label>
+                <textarea class="input-pro" id="fin-transaction-description" name="description" rows="2" placeholder="{% t 'fin_transaction_note_placeholder' %}"></textarea>
+            </div>
+            <div class="fin-create-form__actions">
+                <button type="button" class="btn-pro btn-pro-secondary" data-finance-modal-close>{% t "cancel" %}</button>
+                <button type="submit" class="btn-pro btn-pro-primary" data-modal-submit data-loading-text="{% t 'saving' %}">
+                    <i class="bi bi-check-circle" aria-hidden="true"></i>
+                    <span data-submit-label>{% t "save" %}</span>
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<div class="fin-create-modal" id="finExpenseModal" aria-hidden="true">
+    <div class="fin-create-modal__backdrop" data-finance-modal-close></div>
+    <section class="fin-create-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="finExpenseTitle" aria-describedby="finExpenseSubtitle">
+        <header class="fin-create-modal__header">
+            <div>
+                <h2 class="fin-create-modal__title" id="finExpenseTitle">{% t "fin_new_expense" %}</h2>
+                <p class="fin-create-modal__subtitle" id="finExpenseSubtitle">{% t "fin_expense_modal_subtitle" %}</p>
+            </div>
+            <button type="button" class="btn-pro btn-pro-ghost fin-create-modal__close" data-finance-modal-close aria-label="{% t 'close' %}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </header>
+        <form method="post" action="{% url 'finance:expense_create' %}" class="fin-create-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'finance:financial_dashboard' %}">
+            <div class="fin-create-field">
+                <label for="fin-expense-date">{% t "date" %} *</label>
+                <input class="input-pro" id="fin-expense-date" type="text" name="date" value="{{ today }}" placeholder="{% t 'fin_transaction_date_placeholder' %}" inputmode="numeric" autocomplete="off" required>
+            </div>
+            <div class="fin-create-field">
+                <label for="fin-expense-amount">{% t "amount" %} *</label>
+                <input class="input-pro" id="fin-expense-amount" type="number" name="amount" min="0.01" step="0.01" placeholder="0" required>
+            </div>
+            <div class="fin-create-field">
+                <label for="fin-expense-account">{% t "fin_account" %}</label>
+                <select class="input-pro" id="fin-expense-account" name="account">
+                    <option value="">{% t "fin_select_account" %}</option>
+                    {% for acc in modal_accounts %}
+                    <option value="{{ acc.pk }}">{{ acc.name }} ({{ acc.account_type|fin_account_type_label }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="fin-create-field">
+                <label for="fin-expense-category">{% t "fin_category" %}</label>
+                <select class="input-pro" id="fin-expense-category" name="category">
+                    <option value="">{% t "fin_select_category" %}</option>
+                    {% for category in expense_categories %}
+                    <option value="{{ category.pk }}">{{ category.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="fin-create-field">
+                <label for="fin-expense-method">{% t "fin_method" %}</label>
+                <select class="input-pro" id="fin-expense-method" name="payment_method">
+                    <option value="">{% t "fin_select_method" %}</option>
+                    <option value="cash">{% t "fin_method_cash" %}</option>
+                    <option value="card">{% t "fin_method_card" %}</option>
+                    <option value="transfer">{% t "fin_method_transfer" %}</option>
+                    <option value="terminal">{% t "fin_method_terminal" %}</option>
+                    <option value="other">{% t "fin_method_other" %}</option>
+                </select>
+            </div>
+            <div class="fin-create-field fin-create-field--full">
+                <label for="fin-expense-description">{% t "description" %}</label>
+                <textarea class="input-pro" id="fin-expense-description" name="description" rows="2" placeholder="{% t 'fin_expense_note_placeholder' %}"></textarea>
+            </div>
+            <div class="fin-create-form__actions">
+                <button type="button" class="btn-pro btn-pro-secondary" data-finance-modal-close>{% t "cancel" %}</button>
+                <button type="submit" class="btn-pro btn-pro-primary" data-modal-submit data-loading-text="{% t 'saving' %}">
+                    <i class="bi bi-check-circle" aria-hidden="true"></i>
+                    <span data-submit-label>{% t "fin_create_expense" %}</span>
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<div class="fin-create-modal" id="finIncomeModal" aria-hidden="true">
+    <div class="fin-create-modal__backdrop" data-finance-modal-close></div>
+    <section class="fin-create-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="finIncomeTitle" aria-describedby="finIncomeSubtitle">
+        <header class="fin-create-modal__header">
+            <div>
+                <h2 class="fin-create-modal__title" id="finIncomeTitle">{% t "fin_new_income" %}</h2>
+                <p class="fin-create-modal__subtitle" id="finIncomeSubtitle">{% t "fin_income_form_subtitle" %}</p>
+            </div>
+            <button type="button" class="btn-pro btn-pro-ghost fin-create-modal__close" data-finance-modal-close aria-label="{% t 'close' %}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </header>
+        <form method="post" action="{% url 'finance:income_create' %}" class="fin-create-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'finance:financial_dashboard' %}">
+            <div class="fin-create-field">
+                <label for="fin-income-date">{% t "date" %} *</label>
+                <input class="input-pro" id="fin-income-date" type="text" name="date" value="{{ today }}" placeholder="{% t 'fin_transaction_date_placeholder' %}" inputmode="numeric" autocomplete="off" required>
+            </div>
+            <div class="fin-create-field">
+                <label for="fin-income-amount">{% t "amount" %} *</label>
+                <input class="input-pro" id="fin-income-amount" type="number" name="amount" min="0.01" step="0.01" placeholder="0" required>
+            </div>
+            <div class="fin-create-field">
+                <label for="fin-income-account">{% t "fin_account" %}</label>
+                <select class="input-pro" id="fin-income-account" name="account">
+                    <option value="">{% t "fin_select_account" %}</option>
+                    {% for acc in modal_accounts %}
+                    <option value="{{ acc.pk }}">{{ acc.name }} ({{ acc.account_type|fin_account_type_label }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="fin-create-field">
+                <label for="fin-income-category">{% t "fin_category" %}</label>
+                <select class="input-pro" id="fin-income-category" name="category">
+                    <option value="">{% t "fin_select_category" %}</option>
+                    {% for category in income_categories %}
+                    <option value="{{ category.pk }}">{{ category.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="fin-create-field">
+                <label for="fin-income-method">{% t "fin_method" %}</label>
+                <select class="input-pro" id="fin-income-method" name="payment_method">
+                    <option value="">{% t "fin_select_method" %}</option>
+                    <option value="cash">{% t "fin_method_cash" %}</option>
+                    <option value="card">{% t "fin_method_card" %}</option>
+                    <option value="transfer">{% t "fin_method_transfer" %}</option>
+                    <option value="terminal">{% t "fin_method_terminal" %}</option>
+                    <option value="other">{% t "fin_method_other" %}</option>
+                </select>
+            </div>
+            <div class="fin-create-field fin-create-field--full">
+                <label for="fin-income-description">{% t "description" %}</label>
+                <textarea class="input-pro" id="fin-income-description" name="description" rows="2" placeholder="{% t 'fin_transaction_note_placeholder' %}"></textarea>
+            </div>
+            <div class="fin-create-form__actions">
+                <button type="button" class="btn-pro btn-pro-secondary" data-finance-modal-close>{% t "cancel" %}</button>
+                <button type="submit" class="btn-pro btn-pro-primary" data-modal-submit data-loading-text="{% t 'saving' %}">
+                    <i class="bi bi-check-circle" aria-hidden="true"></i>
+                    <span data-submit-label>{% t "fin_create_income" %}</span>
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<div class="fin-create-modal" id="finTransferModal" aria-hidden="true">
+    <div class="fin-create-modal__backdrop" data-finance-modal-close></div>
+    <section class="fin-create-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="finTransferTitle" aria-describedby="finTransferSubtitle">
+        <header class="fin-create-modal__header">
+            <div>
+                <h2 class="fin-create-modal__title" id="finTransferTitle">{% t "fin_new_transfer" %}</h2>
+                <p class="fin-create-modal__subtitle" id="finTransferSubtitle">{% t "fin_transfer_modal_subtitle" %}</p>
+            </div>
+            <button type="button" class="btn-pro btn-pro-ghost fin-create-modal__close" data-finance-modal-close aria-label="{% t 'close' %}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </header>
+        <form method="post" action="{% url 'finance:transfer_create' %}" class="fin-create-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'finance:financial_dashboard' %}">
+            <div class="fin-create-field fin-create-field--full">
+                <label for="fin-transfer-from">{% t "fin_from_account" %} *</label>
+                <select class="input-pro" id="fin-transfer-from" name="from_account" required>
+                    <option value="">{% t "fin_select_account" %}</option>
+                    {% for acc in modal_accounts %}
+                    <option value="{{ acc.pk }}">{{ acc.name }} ({{ acc.account_type|fin_account_type_label }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="fin-create-field fin-create-field--full">
+                <label for="fin-transfer-to">{% t "fin_to_account" %} *</label>
+                <select class="input-pro" id="fin-transfer-to" name="to_account" required>
+                    <option value="">{% t "fin_select_account" %}</option>
+                    {% for acc in modal_accounts %}
+                    <option value="{{ acc.pk }}">{{ acc.name }} ({{ acc.account_type|fin_account_type_label }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="fin-create-field">
+                <label for="fin-transfer-amount">{% t "amount" %} *</label>
+                <input class="input-pro" id="fin-transfer-amount" type="number" name="amount" min="0.01" step="0.01" placeholder="0" required>
+            </div>
+            <div class="fin-create-field">
+                <label for="fin-transfer-date">{% t "date" %} *</label>
+                <input class="input-pro" id="fin-transfer-date" type="text" name="date" value="{{ today }}" placeholder="{% t 'fin_transaction_date_placeholder' %}" inputmode="numeric" autocomplete="off" required>
+            </div>
+            <div class="fin-create-field fin-create-field--full">
+                <label for="fin-transfer-notes">{% t "notes" %}</label>
+                <textarea class="input-pro" id="fin-transfer-notes" name="notes" rows="2" placeholder="{% t 'fin_transfer_notes_placeholder' %}"></textarea>
+            </div>
+            <div class="fin-create-form__actions">
+                <button type="button" class="btn-pro btn-pro-secondary" data-finance-modal-close>{% t "cancel" %}</button>
+                <button type="submit" class="btn-pro btn-pro-primary" data-modal-submit data-loading-text="{% t 'saving' %}">
+                    <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+                    <span data-submit-label>{% t "fin_create_transfer" %}</span>
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<script>
+(function () {
+    var activeModal = null;
+    var returnFocus = null;
+    var previousBodyOverflow = '';
+    var focusableSelector = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+
+    function closeModal(modal) {
+        if (!modal || !modal.classList.contains('is-open')) return;
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        activeModal = null;
+        document.body.style.overflow = previousBodyOverflow;
+        if (returnFocus) returnFocus.focus();
+    }
+
+    document.addEventListener('click', function (event) {
+        var opener = event.target.closest('[data-finance-modal-open]');
+        if (opener) {
+            var modal = document.getElementById(opener.dataset.financeModalOpen);
+            if (!modal) return;
+            if (activeModal) closeModal(activeModal);
+            returnFocus = opener;
+            modal.querySelector('form').reset();
+            modal.classList.add('is-open');
+            modal.setAttribute('aria-hidden', 'false');
+            previousBodyOverflow = document.body.style.overflow;
+            document.body.style.overflow = 'hidden';
+            activeModal = modal;
+            var firstField = modal.querySelector('input:not([type="hidden"]), select, textarea');
+            if (firstField) firstField.focus();
+            return;
+        }
+
+        var closer = event.target.closest('[data-finance-modal-close]');
+        if (closer && activeModal && activeModal.contains(closer)) closeModal(activeModal);
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (!activeModal) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closeModal(activeModal);
+            return;
+        }
+        if (event.key !== 'Tab') return;
+
+        var focusables = activeModal.querySelectorAll(focusableSelector);
+        if (!focusables.length) return;
+        var first = focusables[0];
+        var last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
+
+    var transactionType = document.getElementById('fin-transaction-type');
+    var transactionDirection = document.getElementById('fin-transaction-direction');
+    if (transactionType && transactionDirection) {
+        transactionType.addEventListener('change', function () {
+            if (['sale', 'customer_payment', 'transfer_in', 'income'].indexOf(transactionType.value) !== -1) {
+                transactionDirection.value = 'income';
+            } else if (['purchase', 'supplier_payment', 'transfer_out', 'expense'].indexOf(transactionType.value) !== -1) {
+                transactionDirection.value = 'expense';
+            }
+        });
+    }
+
+    document.querySelectorAll('.fin-create-form').forEach(function (form) {
+        form.addEventListener('submit', function () {
+            var submitButton = form.querySelector('[data-modal-submit]');
+            if (!submitButton) return;
+            submitButton.disabled = true;
+            var label = submitButton.querySelector('[data-submit-label]');
+            if (label) label.textContent = submitButton.dataset.loadingText;
+        });
+    });
+})();
+</script>
 {% endblock %}

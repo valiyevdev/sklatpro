@@ -2,11 +2,11 @@
 {# Reusable Hero Header Component — SKLAT PRO #}
 {# Usage: #}
 {# {% include 'components/hero_header.html' with title="Sarlavha" subtitle="Tavsif" stat_text="8 ta mahsulot" stat_icon="bi-check-circle-fill" action_url="/url/" action_text="Qo'shish" action_icon="bi-plus-lg" %} #}
-<header class="page-hero">
+<header class="page-hero {{ header_class|default:'' }}">
     <div class="page-hero-main">
-        <h1 class="page-hero-title">{{ title }}</h1>
-        {% if subtitle %}
-        <p class="page-hero-subtitle">{{ subtitle }}</p>
+        <h1 class="page-hero-title">{% if title_key %}{% t title_key %}{% else %}{{ title }}{% endif %}</h1>
+        {% if subtitle or subtitle_key %}
+        <p class="page-hero-subtitle">{% if subtitle_key %}{% t subtitle_key %}{% else %}{{ subtitle }}{% endif %}</p>
         {% endif %}
         {% if stat_text %}
         <span class="page-hero-stat">
@@ -18,18 +18,28 @@
         </span>
         {% endif %}
     </div>
-    {% if action_url or secondary_url %}
+    {% if action_url or secondary_url or action_button_id or secondary_button_id %}
     <div class="page-hero-actions">
-        {% if secondary_url and secondary_text %}
+        {% if secondary_button_id and secondary_text or secondary_button_id and secondary_text_key %}
+        <button type="button" id="{{ secondary_button_id }}" class="page-hero-btn-secondary">
+            {% if secondary_icon %}<i class="bi {{ secondary_icon }}" aria-hidden="true"></i>{% endif %}
+            <span>{% if secondary_text_key %}{% t secondary_text_key %}{% else %}{{ secondary_text }}{% endif %}</span>
+        </button>
+        {% elif secondary_url and secondary_text %}
         <a href="{{ secondary_url }}" class="page-hero-btn-secondary">
             {% if secondary_icon %}<i class="bi {{ secondary_icon }}"></i>{% endif %}
-            <span>{{ secondary_text }}</span>
+            <span>{% if secondary_text_key %}{% t secondary_text_key %}{% else %}{{ secondary_text }}{% endif %}</span>
         </a>
         {% endif %}
-        {% if action_url and action_text %}
+        {% if action_button_id and action_text or action_button_id and action_text_key %}
+        <button type="button" id="{{ action_button_id }}" class="page-hero-btn">
+            {% if action_icon %}<i class="bi {{ action_icon }}" aria-hidden="true"></i>{% else %}<i class="bi bi-plus-lg" aria-hidden="true"></i>{% endif %}
+            <span>{% if action_text_key %}{% t action_text_key %}{% else %}{{ action_text }}{% endif %}</span>
+        </button>
+        {% elif action_url and action_text %}
         <a href="{{ action_url }}" class="page-hero-btn">
             {% if action_icon %}<i class="bi {{ action_icon }}"></i>{% else %}<i class="bi bi-plus-lg"></i>{% endif %}
-            <span>{{ action_text }}</span>
+            <span>{% if action_text_key %}{% t action_text_key %}{% else %}{{ action_text }}{% endif %}</span>
         </a>
         {% endif %}
     </div>
