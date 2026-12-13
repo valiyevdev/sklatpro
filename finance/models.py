@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 from users.models import Company
 
@@ -151,17 +151,18 @@ class Payment(models.Model):
     
     def save(self, *args, **kwargs):
         is_new = self.pk is None
-        super().save(*args, **kwargs)
-        if is_new:
-            from django.db.models import F
-            if self.customer_debt:
-                CustomerDebt.objects.filter(pk=self.customer_debt_id).update(paid_amount=F('paid_amount') + self.amount)
-                debt = CustomerDebt.objects.get(pk=self.customer_debt_id)
-                debt.update_payment_status()
-            elif self.supplier_debt:
-                SupplierDebt.objects.filter(pk=self.supplier_debt_id).update(paid_amount=F('paid_amount') + self.amount)
-                debt = SupplierDebt.objects.get(pk=self.supplier_debt_id)
-                debt.update_payment_status()
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if is_new:
+                from django.db.models import F
+                if self.customer_debt:
+                    CustomerDebt.objects.filter(pk=self.customer_debt_id).update(paid_amount=F('paid_amount') + self.amount)
+                    debt = CustomerDebt.objects.get(pk=self.customer_debt_id)
+                    debt.update_payment_status()
+                elif self.supplier_debt:
+                    SupplierDebt.objects.filter(pk=self.supplier_debt_id).update(paid_amount=F('paid_amount') + self.amount)
+                    debt = SupplierDebt.objects.get(pk=self.supplier_debt_id)
+                    debt.update_payment_status()
 
 
 # ============================================================

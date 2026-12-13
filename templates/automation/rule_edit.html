@@ -72,7 +72,7 @@
                             <label class="input-pro-label">Trigger Category <span style="color:var(--danger-500)">*</span></label>
                             <select class="input-pro" id="triggerCategory" required onchange="onCategoryChange(this)">
                                 <option value="">Select category...</option>
-                                {% for key, cat in categories.items %}
+                                {% for key, cat in trigger_categories.items %}
                                 <option value="{{ key }}" {% if rule_trigger_category and key == rule_trigger_category %}selected{% endif %}>{{ cat.label }}</option>
                                 {% endfor %}
                             </select>
@@ -219,51 +219,20 @@
 @media(max-width:768px){.action-config-grid{grid-template-columns:1fr}}
 </style>
 
+{{ trigger_categories|json_script:"trigger-categories-data" }}
+{{ action_types|json_script:"action-types-data" }}
+{{ operator_choices|json_script:"operator-choices-data" }}
+{{ rule.conditions|json_script:"existing-conditions-data" }}
+{{ rule.actions|json_script:"existing-actions-data" }}
+{{ rule.trigger_type|json_script:"existing-trigger-type-data" }}
+
 <script>
-var CATEGORIES = {
-    {% for key, cat in categories.items %}
-    '{{ key }}': {
-        label: '{{ cat.label }}',
-        icon: '{{ cat.icon }}',
-        triggers: [
-            {% for code, label in cat.triggers %}
-            ['{{ code }}', '{{ label }}']{% if not forloop.last %},{% endif %}
-            {% endfor %}
-        ]
-    }{% if not forloop.last %},{% endif %}
-    {% endfor %}
-};
-
-var ACTION_TYPES = {
-    {% for key, at in action_types.items %}
-    '{{ key }}': {
-        label: '{{ at.label }}',
-        icon: '{{ at.icon }}',
-        config_fields: [
-            {% for f in at.config_fields %}
-            {
-                name: '{{ f.name }}',
-                label: '{{ f.label }}',
-                type: '{{ f.type }}',
-                required: {{ f.required|yesno:"true,false" }},
-                placeholder: '{{ f.placeholder|default:"" }}'{% if f.options %},
-                options: [{% for opt in f.options %}'{{ opt }}'{% if not forloop.last %},{% endif %}{% endfor %}]{% endif %}{% if f.default is not None %},
-                default: '{{ f.default }}'{% endif %}
-            }{% if not forloop.last %},{% endif %}
-            {% endfor %}
-        ]
-    }{% if not forloop.last %},{% endif %}
-    {% endfor %}
-};
-
-var OPERATORS = [
-    {% for val, label in operators %}
-    ['{{ val }}', '{{ label }}']{% if not forloop.last %},{% endif %}
-    {% endfor %}
-];
-
-var EXISTING_CONDITIONS = {{ rule.conditions|tojson }};
-var EXISTING_ACTIONS = {{ rule.actions|tojson }};
+var CATEGORIES = JSON.parse(document.getElementById('trigger-categories-data').textContent);
+var ACTION_TYPES = JSON.parse(document.getElementById('action-types-data').textContent);
+var OPERATORS = JSON.parse(document.getElementById('operator-choices-data').textContent);
+var EXISTING_CONDITIONS = JSON.parse(document.getElementById('existing-conditions-data').textContent);
+var EXISTING_ACTIONS = JSON.parse(document.getElementById('existing-actions-data').textContent);
+var EXISTING_TRIGGER_TYPE = JSON.parse(document.getElementById('existing-trigger-type-data').textContent);
 
 var conditionIndex = 0;
 var actionIndex = 0;
@@ -467,9 +436,22 @@ document.getElementById('ruleForm').addEventListener('submit', function(e) {
 
 document.addEventListener('DOMContentLoaded', function() {
     var catSel = document.getElementById('triggerCategory');
+    var categoryKeys = Object.keys(CATEGORIES);
+    for (var i = 0; i < categoryKeys.length; i++) {
+        var categoryKey = categoryKeys[i];
+        var triggers = CATEGORIES[categoryKey].triggers;
+        for (var j = 0; j < triggers.length; j++) {
+            if (triggers[j][0] === EXISTING_TRIGGER_TYPE) {
+                catSel.value = categoryKey;
+                break;
+            }
+        }
+        if (catSel.value) break;
+    }
+
     if (catSel.value) {
         onCategoryChange(catSel);
-        document.getElementById('triggerType').value = '{{ rule.trigger_type|escapejs }}';
+        document.getElementById('triggerType').value = EXISTING_TRIGGER_TYPE;
     }
 
     if (EXISTING_CONDITIONS && EXISTING_CONDITIONS.items) {

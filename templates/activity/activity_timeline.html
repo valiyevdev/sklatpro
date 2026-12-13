@@ -16,12 +16,12 @@
        FILTER BAR
        ============================================================ */
     .act-filter-card {
-        background: var(--bg-surface, #131b2e);
-        border: 1px solid var(--border-default, #1e293b);
-        border-radius: 14px;
-        padding: 14px 20px;
-        margin-bottom: 24px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        background: var(--bg-surface);
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-xl);
+        padding: var(--sp-3) var(--sp-5);
+        margin-bottom: var(--sp-6);
+        box-shadow: var(--shadow-xs);
         transition: border-color .15s ease;
     }
     .act-filter-form {
@@ -135,6 +135,11 @@
     .act-timeline-wrap {
         position: relative;
         padding: 4px 0 16px 0;
+        min-width: 0;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
     }
     .act-timeline-line {
         position: absolute;
@@ -148,7 +153,7 @@
     .act-timeline-list {
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: var(--sp-3);
         position: relative;
         z-index: 2;
     }
@@ -159,7 +164,7 @@
     .act-item {
         display: flex;
         align-items: flex-start;
-        gap: 16px;
+        gap: var(--sp-3);
         position: relative;
     }
     .act-marker {
@@ -219,11 +224,11 @@
     .act-card {
         flex: 1;
         min-width: 0;
-        background: #131b2e;
-        border: 1px solid #1e293b;
-        border-radius: 14px;
-        padding: 16px 20px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+        background: var(--bg-surface);
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-xl);
+        padding: var(--sp-3) var(--sp-4);
+        box-shadow: var(--shadow-xs);
         transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
     }
     .act-card:hover {
@@ -235,8 +240,8 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 8px;
+        gap: var(--sp-2);
+        margin-bottom: var(--sp-2);
         flex-wrap: wrap;
     }
     .act-type-badge {
@@ -329,9 +334,9 @@
         gap: 16px;
         margin-top: 24px;
         padding: 14px 20px;
-        background: #131b2e;
-        border: 1px solid #1e293b;
-        border-radius: 14px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-xl);
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
     }
 
@@ -497,7 +502,7 @@
             padding-top: 0;
         }
         .act-filter-card {
-            padding: 14px;
+            padding: var(--sp-3);
         }
         .act-filter-left {
             width: 100%;
@@ -524,7 +529,7 @@
             font-size: 13px;
         }
         .act-card {
-            padding: 14px;
+            padding: var(--sp-3);
         }
         .act-card-header {
             flex-direction: column;
@@ -548,10 +553,11 @@
 <main class="act-page">
     <!-- Reusable Hero Header -->
     {% t "activity_log" as act_title %}
-    {% t "items_suffix" as items_suffix_txt %}
+    {% t "activity_page_description" as act_subtitle %}
+    {% t "activity_count_suffix" as act_count_suffix %}
     {% with total_str=page_obj.paginator.count|default:"0"|stringformat:"s" %}
-    {% with stat_val=total_str|add:" "|add:items_suffix_txt %}
-    {% include 'components/hero_header.html' with title=act_title subtitle="Tizimdagi barcha amallar, hodisalar va faoliyat tarixi" stat_text=stat_val stat_icon="bi-clock-history" %}
+    {% with stat_val=total_str|add:" "|add:act_count_suffix %}
+    {% include 'components/hero_header.html' with title=act_title subtitle=act_subtitle stat_text=stat_val stat_icon="bi-clock-history" %}
     {% endwith %}
     {% endwith %}
 
@@ -563,25 +569,25 @@
                     <i class="bi bi-funnel act-select-icon"></i>
                     <select class="act-select" name="type" aria-label="{% t 'all_activities' %}">
                         <option value="">{% t "all_activities" %}</option>
-                        <optgroup label="Mahsulotlar">
+                        <optgroup label="{% t 'products' %}">
                             <option value="product_added" {% if activity_type == 'product_added' %}selected{% endif %}>{% t "activity_product_added" %}</option>
                             <option value="product_updated" {% if activity_type == 'product_updated' %}selected{% endif %}>{% t "activity_product_updated" %}</option>
                             <option value="product_deleted" {% if activity_type == 'product_deleted' %}selected{% endif %}>{% t "activity_product_deleted" %}</option>
                         </optgroup>
-                        <optgroup label="Zaxira (Ombor)">
+                        <optgroup label="{% t 'activity_stock_group' %}">
                             <option value="stock_in" {% if activity_type == 'stock_in' %}selected{% endif %}>{% t "stock_in" %}</option>
                             <option value="stock_out" {% if activity_type == 'stock_out' %}selected{% endif %}>{% t "stock_out" %}</option>
                         </optgroup>
-                        <optgroup label="Qarzlar">
+                        <optgroup label="{% t 'activity_debts_group' %}">
                             <option value="customer_debt_created" {% if activity_type == 'customer_debt_created' %}selected{% endif %}>{% t "activity_debt_created" %}</option>
                             <option value="customer_debt_paid" {% if activity_type == 'customer_debt_paid' %}selected{% endif %}>{% t "activity_debt_paid" %}</option>
                             <option value="supplier_debt_created" {% if activity_type == 'supplier_debt_created' %}selected{% endif %}>{% t "activity_supplier_debt_created" %}</option>
                             <option value="supplier_debt_paid" {% if activity_type == 'supplier_debt_paid' %}selected{% endif %}>{% t "activity_supplier_debt_paid" %}</option>
                         </optgroup>
-                        <optgroup label="Vazifalar">
-                            <option value="task_created" {% if activity_type == 'task_created' %}selected{% endif %}>Vazifa yaratildi</option>
-                            <option value="task_completed" {% if activity_type == 'task_completed' %}selected{% endif %}>Vazifa bajarildi</option>
-                            <option value="task_deleted" {% if activity_type == 'task_deleted' %}selected{% endif %}>Vazifa o'chirildi</option>
+                        <optgroup label="{% t 'tasks' %}">
+                            <option value="task_created" {% if activity_type == 'task_created' %}selected{% endif %}>{% t "activity_task_created" %}</option>
+                            <option value="task_completed" {% if activity_type == 'task_completed' %}selected{% endif %}>{% t "activity_task_completed" %}</option>
+                            <option value="task_deleted" {% if activity_type == 'task_deleted' %}selected{% endif %}>{% t "activity_task_deleted" %}</option>
                         </optgroup>
                     </select>
                 </div>
@@ -589,21 +595,21 @@
                     <i class="bi bi-filter"></i> {% t "filter" %}
                 </button>
                 {% if activity_type %}
-                <a href="{% url 'activity_timeline' %}" class="act-clear-btn" title="Filtrni tozalash">
-                    <i class="bi bi-x-circle"></i> Tozalash
+                <a href="{% url 'activity:activity_timeline' %}" class="act-clear-btn" title="{% t 'clear_filter' %}">
+                    <i class="bi bi-x-circle"></i> {% t "clear" %}
                 </a>
                 {% endif %}
             </div>
             <div class="act-filter-count">
                 <i class="bi bi-layers text-primary-400"></i>
-                <span>Jami: <strong>{{ page_obj.paginator.count|default:"0" }}</strong> ta amal</span>
+                <span>{% t "total" %}: <strong>{{ page_obj.paginator.count|default:"0" }}</strong> {% t "activity_count_suffix" %}</span>
             </div>
         </form>
     </div>
 
     <!-- Timeline Area -->
     {% if page_obj %}
-    <div class="act-timeline-wrap">
+    <div class="act-timeline-wrap min-w-0" style="overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%;">
         <div class="act-timeline-line"></div>
         <div class="act-timeline-list">
             {% for activity in page_obj %}
@@ -640,40 +646,40 @@
                     <div class="act-card-header">
                         {% if activity.activity_type == 'product_added' or activity.activity_type == 'stock_in' or activity.activity_type == 'customer_debt_paid' or activity.activity_type == 'supplier_debt_paid' or activity.activity_type == 'task_completed' %}
                             <span class="act-type-badge act-badge--success">
-                                <i class="bi bi-check2"></i> {{ activity.get_activity_type_display }}
+                                <i class="bi bi-check2"></i> {{ activity.localized_type }}
                             </span>
                         {% elif activity.activity_type == 'product_updated' or 'status_changed' in activity.activity_type or 'assigned' in activity.activity_type %}
                             <span class="act-type-badge act-badge--info">
-                                <i class="bi bi-pencil-square"></i> {{ activity.get_activity_type_display }}
+                                <i class="bi bi-pencil-square"></i> {{ activity.localized_type }}
                             </span>
                         {% elif activity.activity_type == 'product_deleted' or activity.activity_type == 'task_deleted' or activity.activity_type == 'employee_deleted' %}
                             <span class="act-type-badge act-badge--danger">
-                                <i class="bi bi-trash"></i> {{ activity.get_activity_type_display }}
+                                <i class="bi bi-trash"></i> {{ activity.localized_type }}
                             </span>
                         {% elif activity.activity_type == 'stock_out' %}
                             <span class="act-type-badge act-badge--warning">
-                                <i class="bi bi-arrow-up-right"></i> {{ activity.get_activity_type_display }}
+                                <i class="bi bi-arrow-up-right"></i> {{ activity.localized_type }}
                             </span>
                         {% elif 'debt_created' in activity.activity_type or activity.activity_type == 'task_created' %}
                             <span class="act-type-badge act-badge--primary">
-                                <i class="bi bi-asterisk"></i> {{ activity.get_activity_type_display }}
+                                <i class="bi bi-asterisk"></i> {{ activity.localized_type }}
                             </span>
                         {% else %}
                             <span class="act-type-badge act-badge--neutral">
-                                <i class="bi bi-dot"></i> {{ activity.get_activity_type_display }}
+                                <i class="bi bi-dot"></i> {{ activity.localized_type }}
                             </span>
                         {% endif %}
 
                         <div class="act-card-meta">
-                            <span class="act-time" title="Sana va vaqt">
-                                <i class="bi bi-clock"></i> {{ activity.created_at|date:"Y-m-d H:i" }}
+                            <span class="act-time" title="{% t 'date_and_time' %}">
+                                <i class="bi bi-clock"></i> {{ activity.created_at|date:"d/m/Y H:i" }}
                             </span>
-                            <span class="act-user-tag" title="Foydalanuvchi">
-                                <i class="bi bi-person-fill"></i> {{ activity.user.get_full_name|default:activity.user.username|default:"System" }}
+                            <span class="act-user-tag" title="{% t 'user' %}">
+                                <i class="bi bi-person-fill"></i> {{ activity.actor_display_name }}
                             </span>
                         </div>
                     </div>
-                    <p class="act-desc">{{ activity.description }}</p>
+                    <p class="act-desc">{{ activity.display_description }}</p>
                 </div>
             </article>
             {% endfor %}
@@ -684,21 +690,25 @@
     {% if page_obj.has_other_pages %}
     <div class="act-pagination-bar">
         <span class="text-pro-sm text-pro-muted">{% t "page" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-        <div class="pagination-pro">
-            {% if page_obj.has_previous %}
-                <a href="?page={{ page_obj.previous_page_number }}&type={{ activity_type }}"><i class="bi bi-chevron-left"></i></a>
+        <nav class="pagination-pro act-pagination-controls" aria-label="{% t 'pagination' %}">
+            {% if previous_page_url %}
+            <a href="{{ previous_page_url }}" aria-label="{% t 'previous' %}">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i> {% t "previous" %}
+            </a>
             {% endif %}
-            {% for num in page_obj.paginator.page_range %}
-                {% if page_obj.number == num %}
-                    <span class="active">{{ num }}</span>
-                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                    <a href="?page={{ num }}&type={{ activity_type }}">{{ num }}</a>
+            {% for page in page_links %}
+                {% if page.is_current %}
+                <span class="active" aria-current="page">{{ page.number }}</span>
+                {% else %}
+                <a href="{{ page.url }}">{{ page.number }}</a>
                 {% endif %}
             {% endfor %}
-            {% if page_obj.has_next %}
-                <a href="?page={{ page_obj.next_page_number }}&type={{ activity_type }}"><i class="bi bi-chevron-right"></i></a>
+            {% if next_page_url %}
+            <a href="{{ next_page_url }}" aria-label="{% t 'next' %}">
+                {% t "next" %} <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
             {% endif %}
-        </div>
+        </nav>
     </div>
     {% endif %}
 
@@ -709,10 +719,10 @@
             <div class="empty-state" style="padding: 48px 20px;">
                 <div class="empty-state-icon"><i class="bi bi-clock-history"></i></div>
                 <h5 class="empty-state-title">{% t "no_activity" %}</h5>
-                <p class="empty-state-desc">Ushbu parametr bo'yicha hech qanday faoliyat yozuvlari topilmadi.</p>
+                <p class="empty-state-desc">{% t "activity_filter_empty_description" %}</p>
                 {% if activity_type %}
-                <a href="{% url 'activity_timeline' %}" class="btn-pro btn-pro-secondary mt-3">
-                    <i class="bi bi-arrow-repeat"></i> Barcha faoliyatni ko'rish
+                <a href="{% url 'activity:activity_timeline' %}" class="btn-pro btn-pro-secondary mt-3">
+                    <i class="bi bi-arrow-repeat"></i> {% t "activity_view_all" %}
                 </a>
                 {% endif %}
             </div>

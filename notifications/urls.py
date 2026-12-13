@@ -8,4 +8,5 @@ urlpatterns = [
     path('<int:pk>/read/', views.notification_read, name='notification_read'),
     path('mark-all-read/', views.notification_mark_all_read, name='notification_mark_all_read'),
     path('<int:pk>/delete/', views.notification_delete, name='notification_delete'),
+    path('clear/', views.notification_clear, name='notification_clear'),
 ]

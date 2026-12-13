@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.db.models import F, Sum, Q
 from products.models import Product
 from users.models import Company
@@ -359,38 +359,43 @@ class StockEngine:
         Central stock change processor.
         Creates StockMovement, updates StockLevel, syncs Product.quantity.
         """
-        from django.utils import timezone
+        with transaction.atomic():
+            product = Product.objects.select_for_update().get(pk=product.pk)
+            level = StockEngine.get_stock_level(product, warehouse, company)
+            level = StockLevel.objects.select_for_update().get(pk=level.pk)
+            previous_total = StockEngine.get_on_hand(product, company)
+            before = level.quantity
 
-        level = StockEngine.get_stock_level(product, warehouse, company)
-        before = level.quantity
+            if direction == 'IN':
+                level.quantity += quantity
+            else:
+                level.quantity -= quantity
+            level.save(update_fields=['quantity', 'last_updated'])
 
-        if direction == 'IN':
-            level.quantity += quantity
-        else:
-            level.quantity -= quantity
-        level.save(update_fields=['quantity', 'last_updated'])
+            after = level.quantity
+            movement = StockMovement.objects.create(
+                company=company,
+                product=product,
+                warehouse=warehouse,
+                direction=direction,
+                movement_type=movement_type,
+                quantity=quantity,
+                before_quantity=before,
+                after_quantity=after,
+                reference_type=reference_type,
+                reference_id=reference_id,
+                reference_number=reference_number,
+                user=user,
+                reason=reason,
+                notes=notes,
+            )
 
-        after = level.quantity
-
-        movement = StockMovement.objects.create(
-            company=company,
-            product=product,
-            warehouse=warehouse,
-            direction=direction,
-            movement_type=movement_type,
-            quantity=quantity,
-            before_quantity=before,
-            after_quantity=after,
-            reference_type=reference_type,
-            reference_id=reference_id,
-            reference_number=reference_number,
-            user=user,
-            reason=reason,
-            notes=notes,
-        )
-
-        StockEngine.sync_product_quantity(product, company)
-        return movement
+            StockEngine.sync_product_quantity(product, company)
+            current_total = StockEngine.get_on_hand(product, company)
+            if previous_total > product.min_stock and current_total <= product.min_stock:
+                from notifications.services import notify_low_stock
+                notify_low_stock(product, company)
+            return movement
 
     @staticmethod
     def sync_product_quantity(product, company):
@@ -461,25 +466,37 @@ class StockEngine:
     @staticmethod
     def initialize_product_stock(product, warehouse, company, quantity, user=None, notes=''):
         """Set opening stock for a product in a warehouse."""
-        level = StockEngine.get_stock_level(product, warehouse, company)
-        if level.quantity == 0 and quantity > 0:
-            level.quantity = quantity
-            level.save(update_fields=['quantity', 'last_updated'])
-            StockMovement.objects.create(
-                company=company, product=product, warehouse=warehouse,
-                direction='IN', movement_type='opening',
-                quantity=quantity, before_quantity=0, after_quantity=quantity,
-                user=user, reason='Opening Stock', notes=notes,
-            )
-            StockEngine.sync_product_quantity(product, company)
-            return level
-        elif level.quantity > 0:
-            difference = quantity - level.quantity
-            if difference != 0:
-                direction = 'IN' if difference > 0 else 'OUT'
-                StockEngine.process_stock_change(
-                    product, warehouse, company, direction, 'correction',
-                    abs(difference), user=user, reason='Opening Stock Correction', notes=notes
+        with transaction.atomic():
+            product = Product.objects.select_for_update().get(pk=product.pk)
+            level = StockEngine.get_stock_level(product, warehouse, company)
+            level = StockLevel.objects.select_for_update().get(pk=level.pk)
+            previous_total = StockEngine.get_on_hand(product, company)
+            if level.quantity == 0 and quantity > 0:
+                level.quantity = quantity
+                level.save(update_fields=['quantity', 'last_updated'])
+                StockMovement.objects.create(
+                    company=company, product=product, warehouse=warehouse,
+                    direction='IN', movement_type='opening',
+                    quantity=quantity, before_quantity=0, after_quantity=quantity,
+                    user=user, reason='Opening Stock', notes=notes,
                 )
+                StockEngine.sync_product_quantity(product, company)
+                current_total = StockEngine.get_on_hand(product, company)
+                if (
+                    current_total > 0
+                    and current_total <= product.min_stock
+                    and (previous_total > product.min_stock or previous_total == 0)
+                ):
+                    from notifications.services import notify_low_stock
+                    notify_low_stock(product, company)
+                return level
+            if level.quantity > 0:
+                difference = quantity - level.quantity
+                if difference != 0:
+                    direction = 'IN' if difference > 0 else 'OUT'
+                    StockEngine.process_stock_change(
+                        product, warehouse, company, direction, 'correction',
+                        abs(difference), user=user, reason='Opening Stock Correction', notes=notes
+                    )
+                return level
             return level
-        return level

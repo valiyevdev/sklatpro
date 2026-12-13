@@ -4,66 +4,53 @@
 {% block title %}{% t "notifications" %} — SKLAT PRO{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <div class="page-header-content">
-        <h1 class="page-title">{% t "notifications" %}</h1>
-        <p class="page-subtitle">{{ unread_count }} {% t "unread_count" %}</p>
-    </div>
-    <div class="page-actions">
-        {% if notifications %}
-        <a href="{% url 'notifications:notification_mark_all_read' %}" class="btn-pro btn-pro-ghost">
-            <i class="bi bi-check-all"></i> {% t "mark_all_read" %}
-        </a>
-        {% endif %}
-    </div>
-</div>
+<form id="notificationMarkAllForm" method="post" action="{% url 'notifications:notification_mark_all_read' %}" hidden>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ current_url }}">
+</form>
 
-<div class="card-pro">
-    <div class="table-responsive">
-        <table class="table-pro">
+{% include 'components/hero_header.html' with title_key="notifications" subtitle=unread_summary header_class="notifications-hero" action_button_id=mark_all_button_id action_text_key="mark_all_read" action_icon="bi-check-all" secondary_button_id=clear_button_id secondary_text_key="clear" secondary_icon="bi-trash" %}
+
+<section class="notification-filters" aria-label="{% t 'notifications_filters' %}">
+    <a class="notification-filter{% if current_filter == 'all' %} is-active{% endif %}" href="?filter=all" {% if current_filter == 'all' %}aria-current="page"{% endif %}>{% t "all" %}</a>
+    <a class="notification-filter{% if current_filter == 'unread' %} is-active{% endif %}" href="?filter=unread" {% if current_filter == 'unread' %}aria-current="page"{% endif %}>{% t "notifications_filter_unread" %}</a>
+    <a class="notification-filter{% if current_filter == 'read' %} is-active{% endif %}" href="?filter=read" {% if current_filter == 'read' %}aria-current="page"{% endif %}>{% t "notifications_filter_read" %}</a>
+</section>
+
+<section class="card-pro notifications-card">
+    {% if notifications %}
+    <div class="min-w-0" style="overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%;">
+        <table class="table-pro notifications-table">
             <thead>
                 <tr>
-                    <th style="width:24px"></th>
                     <th>{% t "title" %}</th>
                     <th>{% t "message" %}</th>
                     <th>{% t "type_th" %}</th>
                     <th>{% t "date" %}</th>
-                    <th style="text-align:right">{% t "actions" %}</th>
+                    <th>{% t "actions" %}</th>
                 </tr>
             </thead>
             <tbody>
                 {% for n in notifications %}
                 <tr class="{% if not n.read %}selected{% endif %}">
+                    <td class="cell-primary notification-title">{{ n.localized_title }}</td>
+                    <td class="cell-muted text-pro-sm notification-message">{{ n.localized_message|truncatechars:100 }}</td>
+                    <td><span class="badge-pro badge-pro-info">{{ n.localized_type }}</span></td>
+                    <td class="cell-muted notification-date">{{ n.created_at|date:"d/m/Y H:i" }}</td>
                     <td>
-                        {% if not n.read %}
-                        <span style="width:8px;height:8px;border-radius:50%;background:var(--primary-500);display:inline-block"></span>
-                        {% endif %}
-                    </td>
-                    <td class="cell-primary">{{ n.title }}</td>
-                    <td class="cell-muted text-pro-sm" style="max-width:300px">{{ n.message|truncatechars:80 }}</td>
-                    <td>
-                        <span class="badge-pro badge-pro-{% if n.type == 'info' %}info{% elif n.type == 'success' %}success{% elif n.type == 'warning' %}warning{% elif n.type == 'error' %}danger{% else %}info{% endif %}">{{ n.get_type_display }}</span>
-                    </td>
-                    <td class="cell-muted">{{ n.created_at|date:"d.m.Y H:i" }}</td>
-                    <td>
-                        <div class="actions">
+                        <div class="notification-row-actions">
                             {% if not n.read %}
-                            <a href="{% url 'notifications:notification_read' pk=n.pk %}" class="btn-pro btn-pro-ghost btn-pro-icon btn-pro-sm" title="{% t "mark_read" %}"><i class="bi bi-check-lg"></i></a>
-                            {% endif %}
-                            <form method="post" action="{% url 'notifications:notification_delete' pk=n.pk %}" style="display:inline">
+                            <form class="notification-read-form" method="post" action="{% url 'notifications:notification_read' pk=n.pk %}">
                                 {% csrf_token %}
-                                <button type="submit" class="btn-pro btn-pro-ghost btn-pro-icon btn-pro-sm" style="color:var(--danger-500)" title="{% t "delete" %}"><i class="bi bi-trash"></i></button>
+                                <input type="hidden" name="next" value="{{ current_url }}">
+                                <button type="submit" class="btn-pro btn-pro-ghost btn-pro-icon btn-pro-sm" data-loading-label="{% t 'loading' %}" aria-label="{% t 'mark_read' %}" title="{% t 'mark_read' %}">
+                                    <i class="bi bi-check-lg" aria-hidden="true"></i>
+                                </button>
                             </form>
-                        </div>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="6">
-                        <div class="empty-state">
-                            <div class="empty-state-icon"><i class="bi bi-bell-slash"></i></div>
-                            <h5 class="empty-state-title">{% t "no_notifications" %}</h5>
-                            <p class="empty-state-desc">{% t "no_notifications_desc" %}</p>
+                            {% endif %}
+                            <button type="button" class="btn-pro btn-pro-ghost btn-pro-icon btn-pro-sm notification-delete-trigger" data-notification-confirm data-action-url="{% url 'notifications:notification_delete' pk=n.pk %}" data-title="{% t 'notification_delete_title' %}" data-message="{% t 'notification_delete_message' %}" data-confirm-label="{% t 'delete' %}" aria-label="{% t 'delete' %}" title="{% t 'delete' %}" aria-haspopup="dialog" aria-controls="notificationConfirmModal">
+                                <i class="bi bi-trash" aria-hidden="true"></i>
+                            </button>
                         </div>
                     </td>
                 </tr>
@@ -71,26 +58,381 @@
             </tbody>
         </table>
     </div>
+    {% else %}
+    <div class="empty-state notifications-empty-state">
+        <div class="empty-state-icon"><i class="bi bi-bell-slash" aria-hidden="true"></i></div>
+        {% if has_notifications %}
+        <h2 class="empty-state-title">{% t "notifications_filter_empty" %}</h2>
+        {% else %}
+        <h2 class="empty-state-title">{% t "no_notifications" %}</h2>
+        <p class="empty-state-desc">{% t "no_notifications_desc" %}</p>
+        {% endif %}
+    </div>
+    {% endif %}
 
     {% if page_obj.has_other_pages %}
-    <div class="card-pro-footer">
+    <div class="card-pro-footer notifications-pagination">
         <span class="text-pro-sm text-pro-muted">{% t "page" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-        <div class="pagination-pro">
+        <nav class="pagination-pro" aria-label="{% t 'pagination' %}">
             {% if page_obj.has_previous %}
-                <a href="?page={{ page_obj.previous_page_number }}"><i class="bi bi-chevron-left"></i></a>
+            <a href="?filter={{ current_filter }}&page={{ page_obj.previous_page_number }}" aria-label="{% t 'previous' %}"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
             {% endif %}
             {% for num in page_obj.paginator.page_range %}
                 {% if page_obj.number == num %}
-                    <span class="active">{{ num }}</span>
+                <span class="active" aria-current="page">{{ num }}</span>
                 {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                    <a href="?page={{ num }}">{{ num }}</a>
+                <a href="?filter={{ current_filter }}&page={{ num }}">{{ num }}</a>
                 {% endif %}
             {% endfor %}
             {% if page_obj.has_next %}
-                <a href="?page={{ page_obj.next_page_number }}"><i class="bi bi-chevron-right"></i></a>
+            <a href="?filter={{ current_filter }}&page={{ page_obj.next_page_number }}" aria-label="{% t 'next' %}"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
             {% endif %}
-        </div>
+        </nav>
     </div>
     {% endif %}
+</section>
+
+<span id="notificationClearCopy" hidden data-action-url="{% url 'notifications:notification_clear' %}" data-title="{% t 'notifications_clear_title' %}" data-message="{% t 'notifications_clear_message' %}" data-confirm-label="{% t 'notifications_clear_confirm' %}" data-loading-label="{% t 'loading' %}"></span>
+
+<div id="notificationConfirmModal" class="notification-modal" aria-hidden="true">
+    <div class="notification-modal-dialog" role="alertdialog" aria-modal="true" aria-labelledby="notificationModalTitle" aria-describedby="notificationModalMessage" tabindex="-1">
+        <button type="button" class="notification-modal-close" data-notification-modal-close aria-label="{% t 'close' %}">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+        <div class="notification-modal-icon"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></div>
+        <h2 id="notificationModalTitle" class="notification-modal-title"></h2>
+        <p id="notificationModalMessage" class="notification-modal-message"></p>
+        <form id="notificationConfirmForm" method="post">
+            {% csrf_token %}
+            <input id="notificationModalNext" type="hidden" name="next" value="{{ current_url }}">
+            <div class="notification-modal-actions">
+                <button type="button" class="btn-pro btn-pro-ghost" data-notification-modal-close>{% t "cancel" %}</button>
+                <button id="notificationConfirmButton" type="submit" class="btn-pro btn-pro-danger"></button>
+            </div>
+        </form>
+    </div>
 </div>
+
+<script>
+(() => {
+    const modal = document.getElementById('notificationConfirmModal');
+    const dialog = modal.querySelector('.notification-modal-dialog');
+    const form = document.getElementById('notificationConfirmForm');
+    const modalTitle = document.getElementById('notificationModalTitle');
+    const modalMessage = document.getElementById('notificationModalMessage');
+    const confirmButton = document.getElementById('notificationConfirmButton');
+    const markAllButton = document.getElementById('notificationMarkAllButton');
+    const markAllForm = document.getElementById('notificationMarkAllForm');
+    const clearButton = document.getElementById('notificationClearButton');
+    const clearCopy = document.getElementById('notificationClearCopy');
+    let activeTrigger = null;
+    let previousOverflow = '';
+
+    function openConfirmation(trigger, copy) {
+        activeTrigger = trigger;
+        modalTitle.textContent = copy.title;
+        modalMessage.textContent = copy.message;
+        confirmButton.textContent = copy.confirmLabel;
+        confirmButton.dataset.loadingLabel = copy.loadingLabel || clearCopy.dataset.loadingLabel;
+        form.action = copy.actionUrl;
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        dialog.focus();
+    }
+
+    function closeConfirmation() {
+        if (!modal.classList.contains('is-open')) return;
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = previousOverflow;
+        if (activeTrigger) activeTrigger.focus();
+        activeTrigger = null;
+    }
+
+    document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return;
+        const deleteTrigger = event.target.closest('[data-notification-confirm]');
+        if (deleteTrigger) {
+            openConfirmation(deleteTrigger, deleteTrigger.dataset);
+            return;
+        }
+
+        if (event.target.closest('[data-notification-modal-close]') || event.target === modal) {
+            closeConfirmation();
+            return;
+        }
+
+        if (clearButton && event.target.closest('#notificationClearButton')) {
+            openConfirmation(clearButton, clearCopy.dataset);
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (!modal.classList.contains('is-open')) return;
+        if (event.key === 'Escape') {
+            closeConfirmation();
+            return;
+        }
+        if (event.key !== 'Tab') return;
+
+        const focusable = Array.from(dialog.querySelectorAll('button:not(:disabled), input:not(:disabled)'));
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
+
+    form.addEventListener('submit', () => {
+        confirmButton.disabled = true;
+        confirmButton.textContent = confirmButton.dataset.loadingLabel;
+    });
+
+    document.querySelectorAll('.notification-read-form').forEach((readForm) => {
+        readForm.addEventListener('submit', () => {
+            const button = readForm.querySelector('button');
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            button.setAttribute('aria-label', button.dataset.loadingLabel);
+        });
+    });
+
+    if (markAllButton && markAllForm) {
+        markAllButton.addEventListener('click', () => {
+            markAllButton.disabled = true;
+            markAllButton.querySelector('span').textContent = clearCopy.dataset.loadingLabel;
+            markAllForm.submit();
+        });
+    }
+})();
+</script>
+
+<style>
+.notifications-hero {
+    margin-bottom: var(--sp-5);
+}
+
+.notification-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-5);
+}
+
+.notification-filter {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: var(--sp-2) var(--sp-4);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-full);
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.notification-filter:hover,
+.notification-filter.is-active {
+    color: var(--text-primary);
+    background: var(--bg-surface-hover);
+    border-color: var(--border-focus);
+}
+
+.notification-filter:focus-visible,
+.notification-row-actions button:focus-visible,
+.notification-modal button:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+}
+
+.notifications-card {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.notifications-empty-state {
+    padding: var(--sp-10) var(--sp-5);
+}
+
+.notifications-table {
+    min-width: 720px;
+}
+
+.notifications-table thead th {
+    text-transform: none;
+}
+
+.notifications-table td {
+    vertical-align: middle;
+}
+
+.notifications-table .notification-title {
+    min-width: 160px;
+    overflow-wrap: anywhere;
+}
+
+.notifications-table .notification-message {
+    min-width: 220px;
+    max-width: 360px;
+    overflow-wrap: anywhere;
+}
+
+.notification-date {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.notification-row-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--sp-2);
+    white-space: nowrap;
+}
+
+.notification-row-actions form {
+    display: inline-flex;
+}
+
+.notification-delete-trigger {
+    color: var(--danger-500);
+}
+
+.notification-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-4);
+}
+
+.notification-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: var(--sp-5);
+    overflow-y: auto;
+    background-color: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(4px);
+}
+
+.notification-modal.is-open {
+    display: flex;
+}
+
+.notification-modal-dialog {
+    position: relative;
+    width: min(100%, 440px);
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: var(--sp-8);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-xl);
+    animation: none;
+}
+
+.notification-modal-icon {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    margin-bottom: var(--sp-4);
+    place-items: center;
+    border-radius: var(--radius-lg);
+    color: var(--warning-500);
+    background: var(--bg-surface-hover);
+    font-size: var(--text-xl);
+}
+
+.notification-modal-close {
+    position: absolute;
+    top: var(--sp-3);
+    right: var(--sp-3);
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    background: transparent;
+    cursor: pointer;
+}
+
+.notification-modal-title {
+    margin: 0 0 var(--sp-2);
+    color: var(--text-primary);
+    font-size: var(--text-xl);
+    line-height: var(--leading-tight);
+}
+
+.notification-modal-message {
+    margin: 0 0 var(--sp-6);
+    color: var(--text-secondary);
+    line-height: var(--leading-relaxed);
+}
+
+.notification-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--sp-3);
+}
+
+.notification-modal-actions button:disabled,
+.notifications-hero button:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
+@media (max-width: 640px) {
+    .notifications-hero .page-hero-actions {
+        width: 100%;
+        flex-direction: column;
+    }
+
+    .notifications-hero .page-hero-actions button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .notification-filters {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .notification-filter {
+        justify-content: center;
+        padding-inline: var(--sp-2);
+        text-align: center;
+    }
+
+    .notification-pagination {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .notification-modal {
+        padding: var(--sp-3);
+    }
+
+    .notification-modal-dialog {
+        padding: var(--sp-6);
+    }
+}
+
+@media (max-height: 640px) {
+    .notification-modal-dialog {
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-default) var(--bg-surface);
+    }
+}
+</style>
 {% endblock %}

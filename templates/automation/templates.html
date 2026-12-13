@@ -17,12 +17,28 @@
     </div>
 </div>
 
+<style>
+.automation-template-accent {
+    width: var(--sp-1);
+    flex-shrink: 0;
+    border-radius: var(--radius-xl) 0 0 var(--radius-xl);
+}
+
+.automation-template-accent--popular {
+    background: var(--primary-500);
+}
+
+.automation-template-accent--standard {
+    background: var(--gray-300);
+}
+</style>
+
 {% if templates %}
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:var(--sp-5)">
     {% for tmpl in templates %}
     <div class="card-pro" style="overflow:hidden">
         <div style="display:flex;min-height:100%">
-            <div style="width:4px;flex-shrink:0;border-radius:var(--radius-xl) 0 0 var(--radius-xl);{% if forloop.counter <= 3 %}background:var(--primary-500){% else %}background:var(--gray-300){% endif %}"></div>
+            <div class="automation-template-accent{% if forloop.counter <= 3 %} automation-template-accent--popular{% else %} automation-template-accent--standard{% endif %}"></div>
             <div style="flex:1;padding:var(--sp-5)">
                 <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:var(--sp-3)">
                     <h3 style="font-size:var(--text-lg);font-weight:700;color:var(--text-primary);margin:0">{{ tmpl.name }}</h3>

@@ -129,10 +129,10 @@
         </form>
         {% endif %}
         {% if rule.status != 'disabled' %}
-        <form method="post" action="{% url 'automation:rule_toggle' pk=rule.pk %}" style="display:inline">
+        <form method="post" action="{% url 'automation:rule_toggle' pk=rule.pk %}" style="display:inline" data-confirm-message="{% t 'disable_rule' %}" onsubmit="return confirm(this.dataset.confirmMessage)">
             {% csrf_token %}
             <input type="hidden" name="status" value="disable">
-            <button type="submit" class="auto-action-btn btn-danger" onclick="return confirm('{% t "disable_rule" %}')"><i class="bi bi-x-circle"></i> {% t "disable" %}</button>
+            <button type="submit" class="auto-action-btn btn-danger"><i class="bi bi-x-circle"></i> {% t "disable" %}</button>
         </form>
         {% endif %}
     </div>
@@ -314,7 +314,7 @@
         <button type="submit" class="auto-action-btn"><i class="bi bi-copy"></i> Duplicate</button>
     </form>
     {% if rule.status == 'draft' or rule.status == 'disabled' %}
-    <form method="post" action="{% url 'automation:rule_delete' pk=rule.pk %}" style="display:inline" onsubmit="return confirm('{% t "delete_rule_confirm" %}')">
+    <form method="post" action="{% url 'automation:rule_delete' pk=rule.pk %}" style="display:inline" data-confirm-message="{% t 'delete_rule_confirm' %}" onsubmit="return confirm(this.dataset.confirmMessage)">
         {% csrf_token %}
         <button type="submit" class="auto-action-btn btn-danger"><i class="bi bi-trash"></i> Delete</button>
     </form>

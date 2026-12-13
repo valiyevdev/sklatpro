@@ -209,7 +209,7 @@
                             <button type="submit" class="auto-action-btn" title="Activate"><i class="bi bi-play"></i></button>
                             {% endif %}
                         </form>
-                        <form method="post" action="{% url 'automation:rule_delete' pk=rule.pk %}" style="display:inline" onsubmit="return confirm('{% t "delete_rule" %}')">
+                        <form method="post" action="{% url 'automation:rule_delete' pk=rule.pk %}" style="display:inline" data-confirm-message="{% t 'delete_rule' %}" onsubmit="return confirm(this.dataset.confirmMessage)">
                             {% csrf_token %}
                             <button type="submit" class="auto-action-btn btn-danger" title="Delete"><i class="bi bi-trash"></i></button>
                         </form>
