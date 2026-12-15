@@ -2,59 +2,597 @@
 {% load i18n_tags %}
 
 {% block content %}
-<div class="d-flex flex-column gap-4">
-    <div class="d-flex align-items-center justify-content-between">
-        <h1 class="text-pro-2xl fw-bold">{% t "saved_reports" %}</h1>
-        <a href="{% url 'reports:saved_report_create' %}" class="btn-pro btn-pro-primary">
-            {% t "create_report" %}
-        </a>
-    </div>
+<style>
+    .saved-reports-page {
+        min-width: 0;
+    }
 
-    <div class="card-pro">
-        <div class="table-pro-wrapper">
-            <table class="table-pro">
+    .saved-reports-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--sp-4);
+        flex-wrap: wrap;
+    }
+
+    .saved-reports-header h1 {
+        margin: 0;
+    }
+
+    .saved-reports-header-copy {
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-1);
+        min-width: 0;
+    }
+
+    .saved-reports-subtitle {
+        margin: 0;
+        color: var(--text-secondary);
+        font-size: var(--text-sm);
+        line-height: var(--leading-normal);
+    }
+
+    .saved-reports-table {
+        min-width: 42rem;
+    }
+
+    .saved-reports-card {
+        border: none;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 12px 32px -4px rgba(2, 6, 23, 0.72), 0 4px 12px -2px rgba(2, 6, 23, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .saved-reports-table-wrap {
+        border: none;
+        border-radius: inherit;
+        box-shadow: none;
+    }
+
+    .saved-reports-table th {
+        text-transform: none;
+        letter-spacing: normal;
+    }
+
+    .saved-reports-table thead {
+        background: rgba(15, 23, 42, 0.65);
+        box-shadow: 0 2px 8px -4px rgba(2, 6, 23, 0.72);
+    }
+
+    .saved-reports-table tbody tr {
+        transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .saved-reports-table tbody tr:hover {
+        background-color: rgba(99, 102, 241, 0.07);
+        box-shadow: 0 4px 12px -8px rgba(2, 6, 23, 0.72);
+    }
+
+    .saved-report-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-2);
+    }
+
+    .saved-report-action {
+        width: var(--sp-8);
+        height: var(--sp-8);
+        min-width: var(--sp-8);
+        padding: 0;
+        border-radius: var(--radius-md);
+        background: var(--bg-surface);
+        transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .saved-report-action:hover {
+        background: var(--bg-surface-hover);
+    }
+
+    .saved-report-action-run {
+        color: var(--success-500);
+        border-color: var(--success-500);
+    }
+
+    .saved-report-action-run:hover {
+        color: var(--success-600);
+        border-color: var(--success-600);
+    }
+
+    .saved-report-action-delete {
+        color: var(--danger-500);
+        border-color: var(--danger-500);
+    }
+
+    .saved-report-action-delete:hover {
+        color: var(--danger-600);
+        border-color: var(--danger-600);
+    }
+
+    .saved-reports-empty {
+        padding: var(--sp-10) var(--sp-6);
+        text-align: center;
+    }
+
+    .saved-reports-empty-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 3.5rem;
+        height: 3.5rem;
+        margin: 0 auto var(--sp-4);
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-xl);
+        background: var(--bg-surface);
+        color: var(--text-secondary);
+        font-size: var(--text-2xl);
+        box-shadow: var(--shadow-xs);
+        animation: saved-reports-empty-float 3.2s ease-in-out infinite;
+        will-change: transform;
+    }
+
+    @keyframes saved-reports-empty-float {
+        0%,
+        100% {
+            transform: translateY(0);
+        }
+        50% {
+            transform: translateY(-4px);
+        }
+    }
+
+    .saved-reports-empty .empty-state-title {
+        margin-bottom: var(--sp-2);
+    }
+
+    .saved-reports-empty .empty-state-desc {
+        max-width: 36rem;
+        margin: 0 auto var(--sp-5);
+    }
+
+    .saved-reports-modal.modal-overlay {
+        z-index: 999;
+        background-color: var(--modal-backdrop);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+    }
+
+    .saved-reports-modal .modal {
+        display: block;
+        position: relative;
+        top: auto;
+        right: auto;
+        bottom: auto;
+        left: auto;
+        z-index: auto;
+        height: auto;
+        max-height: calc(100vh - var(--sp-8));
+        margin: 0;
+        animation: none;
+        border: 1px solid var(--border-default);
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-default) var(--bg-surface);
+    }
+
+    .saved-reports-modal .modal-header {
+        border-bottom: none;
+    }
+
+    .saved-reports-modal .modal::-webkit-scrollbar {
+        width: var(--sp-2);
+    }
+
+    .saved-reports-modal .modal::-webkit-scrollbar-track {
+        background: var(--bg-surface);
+    }
+
+    .saved-reports-modal .modal::-webkit-scrollbar-thumb {
+        background: var(--border-default);
+        border-radius: var(--radius-full);
+    }
+
+    .saved-reports-modal .input-pro {
+        color: var(--text-primary);
+        background: var(--bg-surface);
+        border-color: var(--border-input);
+    }
+
+    .saved-reports-modal button:focus-visible,
+    .saved-reports-modal .input-pro:focus-visible {
+        box-shadow: var(--shadow-focus);
+    }
+
+    .saved-report-delete-modal.modal-overlay {
+        z-index: 1000;
+        background-color: rgba(2, 6, 23, 0.72);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+    }
+
+    .saved-report-delete-modal .saved-report-delete-dialog {
+        display: block;
+        position: relative;
+        top: auto;
+        right: auto;
+        bottom: auto;
+        left: auto;
+        z-index: auto;
+        height: auto;
+        width: min(100%, 400px);
+        max-width: 400px;
+        max-height: calc(100vh - var(--sp-8));
+        margin: var(--sp-4);
+        overflow-y: auto;
+        padding: var(--sp-6);
+        border: none;
+        border-radius: 14px;
+        background: #0f172a;
+        box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.06);
+        animation: none;
+    }
+
+    .saved-report-delete-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: var(--sp-12);
+        height: var(--sp-12);
+        margin: 0 auto var(--sp-4);
+        border: 1px solid var(--action-delete-frame);
+        border-radius: var(--radius-lg);
+        background: var(--action-delete-frame);
+        color: var(--danger-500);
+        font-size: var(--text-xl);
+    }
+
+    .saved-report-delete-title {
+        margin: 0 0 var(--sp-2);
+        color: var(--text-primary);
+        font-size: var(--text-lg);
+        font-weight: 700;
+        text-align: center;
+    }
+
+    .saved-report-delete-message {
+        margin: 0;
+        color: var(--text-secondary);
+        line-height: var(--leading-normal);
+        text-align: center;
+    }
+
+    .saved-report-delete-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--sp-3);
+        margin-top: var(--sp-6);
+    }
+
+    .saved-report-delete-actions .btn-pro {
+        box-shadow: var(--shadow-sm);
+    }
+
+    .saved-report-delete-actions .btn-pro-secondary {
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        background: rgba(15, 23, 42, 0.72);
+    }
+
+    .saved-report-delete-actions .btn-pro-secondary:hover {
+        border-color: var(--border-default);
+        background: var(--bg-surface-hover);
+    }
+
+    .saved-report-delete-actions .btn-pro-danger {
+        box-shadow: 0 6px 16px -6px rgba(239, 68, 68, 0.55);
+    }
+
+    .saved-report-delete-modal button:focus-visible {
+        box-shadow: var(--shadow-focus);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .saved-reports-empty-icon {
+            animation: none;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .saved-reports-header {
+            align-items: stretch;
+            flex-direction: column;
+        }
+
+        .saved-reports-header .btn-pro {
+            justify-content: center;
+        }
+
+        .saved-reports-modal.modal-overlay {
+            padding: var(--sp-3);
+        }
+
+        .saved-reports-modal .modal {
+            width: 100%;
+            max-width: calc(100vw - var(--sp-8));
+        }
+
+        .saved-reports-modal .modal-header {
+            padding: var(--sp-5) var(--sp-5) var(--sp-3);
+        }
+
+        .saved-reports-modal .modal-body {
+            padding: 0 var(--sp-5) var(--sp-5);
+        }
+
+        .saved-reports-modal .modal-footer {
+            padding: var(--sp-3) var(--sp-5);
+        }
+    }
+</style>
+
+<div class="saved-reports-page min-w-0 d-flex flex-column gap-4">
+    <header class="saved-reports-header">
+        <div class="saved-reports-header-copy">
+            <h1 class="text-pro-2xl fw-bold">{% t "saved_reports" %}</h1>
+            <p class="saved-reports-subtitle">{% t "saved_reports_subtitle" %}</p>
+        </div>
+        <button type="button" class="btn-pro btn-pro-primary js-open-saved-report-modal">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            {% t "create_report" %}
+        </button>
+    </header>
+
+    {% if reports %}
+    <div class="card-pro min-w-0 saved-reports-card">
+        <div class="table-pro-wrapper min-w-0 saved-reports-table-wrap" style="overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%;">
+            <table class="table-pro saved-reports-table">
                 <thead>
                     <tr>
-                        <th>{% t "name" %}</th>
-                        <th>{% t "report_type" %}</th>
-                        <th>{% t "visibility" %}</th>
-                        <th>{% t "created_at" %}</th>
-                        <th>{% t "actions" %}</th>
+                        <th scope="col">{% t "name" %}</th>
+                        <th scope="col">{% t "report_type" %}</th>
+                        <th scope="col">{% t "visibility" %}</th>
+                        <th scope="col">{% t "created_at" %}</th>
+                        <th scope="col">{% t "actions" %}</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for report in reports %}
                     <tr>
                         <td class="fw-semibold">{{ report.name }}</td>
+                        <td><span class="badge-pro">{{ report.report_type_display }}</span></td>
+                        <td><span class="badge-pro badge-pro-{{ report.visibility }}">{{ report.visibility_display }}</span></td>
+                        <td>{{ report.created_at|date:"d/m/Y" }}</td>
                         <td>
-                            <span class="badge-pro">{{ report.report_type_display }}</span>
-                        </td>
-                        <td>
-                            <span class="badge-pro badge-pro-{{ report.visibility }}">{{ report.visibility_display }}</span>
-                        </td>
-                        <td>{{ report.created_at|date:"d.m.Y H:i" }}</td>
-                        <td>
-                            <div class="d-flex gap-2">
-                                <a href="{% url 'reports:saved_report_run' report.pk %}" class="btn-pro btn-pro-sm btn-pro-success">
-                                    {% t "run" %}
+                            <div class="saved-report-actions">
+                                <a href="{% url 'reports:saved_report_run' report.pk %}"
+                                   class="btn-pro btn-pro-sm saved-report-action saved-report-action-run"
+                                   aria-label="{% t 'run' %}: {{ report.name }}"
+                                   title="{% t 'run' %}">
+                                    <i class="bi bi-play-fill" aria-hidden="true"></i>
                                 </a>
-                                <form method="post" action="{% url 'reports:saved_report_delete' report.pk %}" class="d-inline">
+                                <form method="post" action="{% url 'reports:saved_report_delete' report.pk %}" class="js-delete-saved-report-form">
                                     {% csrf_token %}
-                                    <button type="submit" class="btn-pro btn-pro-sm btn-pro-danger" onclick="return confirm('{% t "confirm_delete" %}')">
-                                        {% t "delete" %}
+                                    <button type="submit"
+                                            class="btn-pro btn-pro-sm saved-report-action saved-report-action-delete"
+                                            aria-label="{% t 'delete' %}: {{ report.name }}"
+                                            title="{% t 'delete' %}">
+                                        <i class="bi bi-trash3" aria-hidden="true"></i>
                                     </button>
                                 </form>
                             </div>
                         </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="5" class="text-center text-pro-muted">{% t "no_saved_reports" %}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
     </div>
+    {% else %}
+    <section class="card-pro saved-reports-empty" aria-labelledby="saved-reports-empty-title">
+        <div class="saved-reports-empty-icon" aria-hidden="true">
+            <i class="bi bi-bookmark-plus"></i>
+        </div>
+        <h2 class="empty-state-title" id="saved-reports-empty-title">{% t "no_saved_reports" %}</h2>
+        <p class="empty-state-desc">{% t "saved_reports_empty_description" %}</p>
+        <button type="button" class="btn-pro btn-pro-primary js-open-saved-report-modal">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            {% t "create_report" %}
+        </button>
+    </section>
+    {% endif %}
 </div>
+
+<div class="modal-overlay saved-reports-modal" id="create-saved-report-modal" aria-hidden="true">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="create-saved-report-title" aria-describedby="create-saved-report-subtitle" tabindex="-1">
+        <header class="modal-header">
+            <div>
+                <h2 class="modal-title" id="create-saved-report-title">{% t "create_report" %}</h2>
+                <p class="text-pro-sm text-pro-muted" id="create-saved-report-subtitle">{% t "saved_report_modal_subtitle" %}</p>
+            </div>
+            <button type="button" class="modal-close" id="close-create-saved-report" aria-label="{% t 'close' %}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </header>
+        <form method="post" action="{% url 'reports:saved_report_create' %}">
+            {% csrf_token %}
+            <div class="modal-body">
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="saved-report-name">{% t "report_name_label" %}</label>
+                    <input class="input-pro" type="text" name="name" id="saved-report-name" maxlength="200" placeholder="{% t 'report_name_placeholder' %}" required>
+                </div>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="saved-report-type">{% t "report_type" %}</label>
+                    <select class="input-pro" name="report_type" id="saved-report-type" required>
+                        <option value="">{% t "select_type" %}</option>
+                        {% for value, label in report_type_choices %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="saved-report-visibility">{% t "visibility" %}</label>
+                    <select class="input-pro" name="visibility" id="saved-report-visibility" required>
+                        <option value="">{% t "select_visibility" %}</option>
+                        {% for value, label in visibility_choices %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <input type="hidden" name="filters" value="{}">
+            </div>
+            <footer class="modal-footer">
+                <button type="button" class="btn-pro btn-pro-secondary" id="cancel-create-saved-report">{% t "cancel" %}</button>
+                <button type="submit" class="btn-pro btn-pro-primary">
+                    <i class="bi bi-bookmark-check" aria-hidden="true"></i>
+                    {% t "save" %}
+                </button>
+            </footer>
+        </form>
+    </section>
+</div>
+
+<div class="modal-overlay saved-report-delete-modal" id="delete-saved-report-modal" aria-hidden="true">
+    <section class="modal saved-report-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-saved-report-title" aria-describedby="delete-saved-report-message" tabindex="-1">
+        <div class="saved-report-delete-icon" aria-hidden="true">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        </div>
+        <h2 class="saved-report-delete-title" id="delete-saved-report-title">{% t "saved_report_delete_title" %}</h2>
+        <p class="saved-report-delete-message" id="delete-saved-report-message">{% t "saved_report_delete_message" %}</p>
+        <div class="saved-report-delete-actions">
+            <button type="button" class="btn-pro btn-pro-secondary" id="cancel-delete-saved-report">{% t "cancel" %}</button>
+            <button type="button" class="btn-pro btn-pro-danger" id="confirm-delete-saved-report">
+                <i class="bi bi-trash3" aria-hidden="true"></i>
+                {% t "delete" %}
+            </button>
+        </div>
+    </section>
+</div>
+
+<script>
+(function () {
+    var modal = document.getElementById('create-saved-report-modal');
+    var dialog = modal.querySelector('[role="dialog"]');
+    var openButtons = document.querySelectorAll('.js-open-saved-report-modal');
+    var closeButton = document.getElementById('close-create-saved-report');
+    var cancelButton = document.getElementById('cancel-create-saved-report');
+    var nameInput = document.getElementById('saved-report-name');
+    var previousFocus = null;
+    var previousOverflow = '';
+    var deleteModal = document.getElementById('delete-saved-report-modal');
+    var deleteDialog = deleteModal.querySelector('[role="dialog"]');
+    var deleteForms = document.querySelectorAll('.js-delete-saved-report-form');
+    var cancelDeleteButton = document.getElementById('cancel-delete-saved-report');
+    var confirmDeleteButton = document.getElementById('confirm-delete-saved-report');
+    var pendingDeleteForm = null;
+    var deleteTrigger = null;
+
+    function closeModal() {
+        modal.classList.remove('show');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = previousOverflow;
+        if (previousFocus) {
+            previousFocus.focus();
+        }
+    }
+
+    function closeDeleteModal() {
+        deleteModal.classList.remove('show');
+        deleteModal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = previousOverflow;
+        pendingDeleteForm = null;
+        if (deleteTrigger) {
+            deleteTrigger.focus();
+            deleteTrigger = null;
+        }
+    }
+
+    function openDeleteModal(form) {
+        pendingDeleteForm = form;
+        deleteTrigger = form.querySelector('button[type="submit"]');
+        previousFocus = document.activeElement;
+        previousOverflow = document.body.style.overflow;
+        deleteModal.classList.add('show');
+        deleteModal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        cancelDeleteButton.focus();
+    }
+
+    function openModal() {
+        previousFocus = document.activeElement;
+        previousOverflow = document.body.style.overflow;
+        modal.classList.add('show');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        nameInput.focus();
+    }
+
+    openButtons.forEach(function (button) {
+        button.addEventListener('click', openModal);
+    });
+    closeButton.addEventListener('click', closeModal);
+    cancelButton.addEventListener('click', closeModal);
+    deleteForms.forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            openDeleteModal(form);
+        });
+    });
+    cancelDeleteButton.addEventListener('click', closeDeleteModal);
+    confirmDeleteButton.addEventListener('click', function () {
+        if (pendingDeleteForm) {
+            pendingDeleteForm.submit();
+        }
+    });
+    modal.addEventListener('click', function (event) {
+        if (event.target === modal) {
+            closeModal();
+        }
+    });
+    deleteModal.addEventListener('click', function (event) {
+        if (event.target === deleteModal) {
+            closeDeleteModal();
+        }
+    });
+    document.addEventListener('keydown', function (event) {
+        if (deleteModal.classList.contains('show')) {
+            if (event.key === 'Escape') {
+                closeDeleteModal();
+                return;
+            }
+            if (event.key === 'Tab') {
+                var deleteFocusable = deleteDialog.querySelectorAll('button:not([disabled])');
+                var firstDeleteFocusable = deleteFocusable[0];
+                var lastDeleteFocusable = deleteFocusable[deleteFocusable.length - 1];
+                if (event.shiftKey && document.activeElement === firstDeleteFocusable) {
+                    event.preventDefault();
+                    lastDeleteFocusable.focus();
+                } else if (!event.shiftKey && document.activeElement === lastDeleteFocusable) {
+                    event.preventDefault();
+                    firstDeleteFocusable.focus();
+                }
+            }
+            return;
+        }
+        if (!modal.classList.contains('show')) {
+            return;
+        }
+        if (event.key === 'Escape') {
+            closeModal();
+            return;
+        }
+        if (event.key === 'Tab') {
+            var focusable = dialog.querySelectorAll(
+                'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]'
+            );
+            var first = focusable[0];
+            var last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+    });
+}());
+</script>
 {% endblock %}

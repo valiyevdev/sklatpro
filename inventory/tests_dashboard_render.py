@@ -79,13 +79,14 @@ class DashboardRenderTests(TestCase):
 
     def test_dashboard_heading_and_stock_row_hover(self):
         body = self._get().content.decode()
-        heading = re.search(r'<div class="dbd-heading">(.*?)</div>', body, re.S)
-        self.assertIsNotNone(heading)
-        self.assertRegex(
-            heading.group(1),
-            r'^\s*<h1 class="dbd-hero__title">.+</h1>\s*'
-            r'<p class="dbd-hero__subtitle">.+</p>\s*$',
+        heading = re.search(
+            r'<header class="page-hero[^"]*">\s*<div class="page-hero-main">\s*'
+            r'<h1 class="page-hero-title">.+</h1>\s*'
+            r'<p class="page-hero-subtitle">.+</p>',
+            body,
+            re.S,
         )
+        self.assertIsNotNone(heading)
         self.assertNotIn('class="dbd-hero"', body)
         self.assertRegex(
             body,

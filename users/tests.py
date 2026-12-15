@@ -3,12 +3,17 @@ import re
 import shutil
 import subprocess
 import tempfile
+from html import unescape
+from pathlib import Path
 
 from unittest import skipUnless
 
 from django.template.loader import render_to_string
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
 
+from core.translations import get_translation
+from users.models import Company, User
 HAS_NODE = shutil.which('node') is not None
 
 # Only executable JavaScript is worth parsing; src= blocks live in a file and
@@ -160,3 +165,335 @@ class RegistrationTemplateScriptTests(SimpleTestCase):
                         '%s source script block %d does not parse: %s'
                         % (name, i, error),
                     )
+
+
+class EmployeeListPageTests(TestCase):
+    def setUp(self):
+        self.company = Company.objects.create(
+            company_name='Employee Page Test',
+            slug='employee-page-test',
+            email='employee-page-test@example.com',
+        )
+        self.admin = User.objects.create_user(
+            email='employee-admin@example.com',
+            password='Secure-Admin-Password-58!',
+            company=self.company,
+            role='COMPANY_ADMIN',
+            first_name='Admin',
+            last_name='User',
+        )
+        self.client.force_login(self.admin)
+
+    def set_language(self, language):
+        session = self.client.session
+        session['language'] = language
+        session.save()
+
+    def test_empty_state_and_search_placeholder_are_localized(self):
+        for language in ('uz', 'uz_cyr', 'ru', 'en'):
+            with self.subTest(language=language):
+                self.set_language(language)
+                response = self.client.get(reverse('users:employee_list'))
+                html = response.content.decode()
+                visible_text = unescape(html)
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(get_translation('employees', language), visible_text)
+                self.assertIn(get_translation('no_employees', language), visible_text)
+                self.assertIn(
+                    get_translation('employee_empty_description', language),
+                    visible_text,
+                )
+                self.assertIn(
+                    f'placeholder="{get_translation("search_placeholder", language)}"',
+                    visible_text,
+                )
+                self.assertNotIn(
+                    get_translation('add_first_product', language),
+                    visible_text,
+                )
+                self.assertNotIn('Qidirish......', html)
+                self.assertIn(
+                    get_translation('employee_table_actions', language),
+                    visible_text,
+                )
+                self.assertIn(
+                    get_translation('employee_count', language).format(count=0),
+                    visible_text,
+                )
+                for key in (
+                    'employee_table_name',
+                    'employee_table_email',
+                    'employee_table_phone',
+                    'employee_table_role',
+                    'employee_table_status',
+                    'employee_table_created',
+                    'add_employee',
+                    'employee_create_subtitle',
+                    'employee_edit_subtitle',
+                    'first_name',
+                    'last_name',
+                    'email',
+                    'phone',
+                    'role',
+                    'employee_password_label',
+                    'employee_confirm_password_label',
+                    'employee_select_role',
+                    'save',
+                    'cancel',
+                    'employee_delete_title',
+                    'employee_delete_confirmation',
+                    'delete',
+                ):
+                    self.assertIn(get_translation(key, language), visible_text)
+
+    def test_employee_table_localizes_role_and_formats_date(self):
+        employee = User.objects.create_user(
+            email='manager@example.com',
+            password='Manager-Password-763!',
+            company=self.company,
+            role='MANAGER',
+            first_name='Dilnoza',
+            last_name='Karimova',
+        )
+
+        for language in ('uz', 'uz_cyr', 'ru', 'en'):
+            with self.subTest(language=language):
+                self.set_language(language)
+                response = self.client.get(reverse('users:employee_list'))
+                html = response.content.decode()
+
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, employee.email)
+                self.assertContains(
+                    response,
+                    get_translation('employee_role_manager', language),
+                )
+                self.assertContains(
+                    response,
+                    get_translation('employee_status_active', language),
+                )
+                self.assertRegex(html, r'\d{1,2}/\d{1,2}/\d{4}')
+                self.assertContains(response, 'text-transform: none;')
+                self.assertContains(response, 'overflow-x: auto;')
+
+        filtered = self.client.get(
+            reverse('users:employee_list'),
+            {'search': 'Dilnoza', 'role': 'MANAGER'},
+        )
+        self.assertEqual(
+            [employee.pk for employee in filtered.context['employees']],
+            [employee.pk],
+        )
+
+    def test_employee_actions_are_icon_only_and_modal_fields_are_balanced(self):
+        employee = User.objects.create_user(
+            email='staff@example.com',
+            password='Staff-Password-649!',
+            company=self.company,
+            role='STAFF',
+            first_name='Malika',
+            last_name='Nazarova',
+        )
+
+        response = self.client.get(reverse('users:employee_list'))
+        html = response.content.decode()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f'data-edit-employee')
+        self.assertContains(response, f'data-delete-employee')
+        self.assertContains(response, 'employee-action-btn--edit')
+        self.assertContains(response, 'employee-action-btn--delete')
+        self.assertContains(response, 'aria-label="Tahrirlash Malika Nazarova"')
+        self.assertContains(response, 'aria-label="O&#x27;chirish Malika Nazarova"')
+        self.assertNotIn('<span>Tahrirlash</span>', html)
+        self.assertNotIn('<span>O\'chirish</span>', html)
+        self.assertContains(response, 'employee-modal-field--wide')
+        self.assertContains(response, 'grid-column: 1 / -1;')
+
+    def test_employee_create_edit_and_delete_modal_actions_work(self):
+        create_response = self.client.post(
+            reverse('users:employee_create'),
+            {
+                'first_name': 'Malika',
+                'last_name': 'Nazarova',
+                'email': 'malika@example.com',
+                'phone': '+998901234567',
+                'role': 'STAFF',
+                'password1': 'Pilot-Blue-Window-947!',
+                'password2': 'Pilot-Blue-Window-947!',
+            },
+        )
+        self.assertRedirects(create_response, reverse('users:employee_list'))
+        employee = User.objects.get(email='malika@example.com')
+        self.assertEqual(employee.company, self.company)
+
+        list_response = self.client.get(reverse('users:employee_list'))
+        self.assertContains(list_response, 'employee-create-modal')
+        self.assertContains(list_response, 'employee-edit-modal')
+        self.assertContains(list_response, 'employee-delete-modal')
+        self.assertContains(list_response, 'data-edit-employee')
+        self.assertContains(list_response, 'data-delete-employee')
+
+        update_response = self.client.post(
+            reverse('users:employee_update', kwargs={'pk': employee.pk}),
+            {
+                'first_name': 'Malika',
+                'last_name': 'Nazarova',
+                'phone': '+998901234568',
+                'role': 'MANAGER',
+                'is_active': 'on',
+            },
+        )
+        self.assertRedirects(update_response, reverse('users:employee_list'))
+        employee.refresh_from_db()
+        self.assertEqual(employee.role, 'MANAGER')
+        self.assertEqual(employee.phone, '+998901234568')
+
+        delete_response = self.client.post(
+            reverse('users:employee_delete', kwargs={'pk': employee.pk}),
+        )
+        self.assertRedirects(delete_response, reverse('users:employee_list'))
+        employee.refresh_from_db()
+        self.assertTrue(employee.is_deleted)
+
+    def test_employee_row_actions_and_modal_use_semantic_accents(self):
+        root = Path(__file__).resolve().parents[1]
+        template = (root / 'templates' / 'users' / 'employee_list.html').read_text(
+            encoding='utf-8'
+        )
+        tokens = (root / 'static' / 'css' / 'design-system.css').read_text(
+            encoding='utf-8'
+        )
+
+        self.assertIn('min-width: 0;', template)
+        self.assertIn(
+            'style="overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%;"',
+            template,
+        )
+        self.assertIn('overscroll-behavior-x: contain;', template)
+        self.assertIn('tbody tr:hover td', template)
+        self.assertIn('border-bottom: 1px solid var(--primary-800);', template)
+        self.assertIn('border-left-color: var(--primary-500);', template)
+        self.assertIn('background-color: var(--primary-50);', template)
+        self.assertIn('[data-theme="dark"] .employees-page select.input-pro', template)
+        self.assertIn('[data-theme="dark"] .employee-modal select.input-pro', template)
+        self.assertIn('@media (max-width: 640px)', template)
+        self.assertIn('var(--action-edit-frame)', template)
+        self.assertIn('var(--action-delete-frame)', template)
+        self.assertIn('var(--info-400)', template)
+        self.assertIn('var(--danger-400)', template)
+        self.assertIn('var(--modal-backdrop)', template)
+        self.assertIn('animation: none;', template)
+
+        self.assertIn('--action-edit-frame: rgba(59, 130, 246, 0.14);', tokens)
+        self.assertIn('--action-delete-frame: rgba(239, 68, 68, 0.16);', tokens)
+        self.assertIn('--modal-backdrop: rgba(2, 6, 23, 0.72);', tokens)
+        self.assertIn('--info-400: #60a5fa;', tokens)
+        self.assertIn('--danger-400: #f87171;', tokens)
+
+    def test_employee_modal_form_accents_use_tokens(self):
+        root = Path(__file__).resolve().parents[1]
+        template = (root / 'templates' / 'users' / 'employee_list.html').read_text(
+            encoding='utf-8'
+        )
+
+        self.assertIn('z-index: 999;', template)
+        self.assertIn('box-shadow: inset 3px 0 0 var(--primary-500);', template)
+        self.assertIn('.employee-modal label.input-pro-label', template)
+        self.assertIn('color: var(--info-700);', template)
+        self.assertIn('color: var(--gray-600);', template)
+        self.assertIn('.employee-required', template)
+        self.assertIn('color: var(--info-300);', template)
+        self.assertIn('input.input-pro::placeholder', template)
+        self.assertIn('color: var(--gray-500);', template)
+        self.assertIn('input.input-pro:focus', template)
+        self.assertIn('border-color: var(--primary-500);', template)
+        self.assertIn('box-shadow: 0 0 0 3px var(--select-focus-ring);', template)
+        self.assertIn('.employee-modal-footer .btn-pro-primary', template)
+        self.assertIn('border-color: var(--info-500);', template)
+        self.assertEqual(template.count('class="employee-required">*<'), 9)
+
+        for language in ('uz', 'uz_cyr', 'ru', 'en'):
+            with self.subTest(language=language):
+                self.set_language(language)
+                response = self.client.get(reverse('users:employee_list'))
+                html = unescape(response.content.decode())
+                label = get_translation('first_name', language)
+                self.assertIn(
+                    f'>{label} <span class="employee-required">*</span></label>',
+                    html,
+                )
+                self.assertIn(
+                    get_translation('employee_first_name_placeholder', language),
+                    html,
+                )
+
+    def test_create_button_and_modal_copy_are_consistent_in_all_languages(self):
+        for language in ('uz', 'uz_cyr', 'ru', 'en'):
+            with self.subTest(language=language):
+                self.set_language(language)
+                response = self.client.get(reverse('users:employee_list'))
+                html = unescape(response.content.decode())
+                label = get_translation('add_employee', language)
+
+                self.assertIn(f'>{label}</span>', html)
+                self.assertIn(
+                    f'id="employee-create-title">{label}</h2>',
+                    html,
+                )
+                self.assertIn(
+                    get_translation('employee_create_subtitle', language),
+                    html,
+                )
+                self.assertIn('id="employeeCreateButton" class="page-hero-btn"', html)
+
+    def test_all_visible_employee_page_strings_are_localized(self):
+        keys = (
+            'employees',
+            'employees_subtitle',
+            'employee_filters',
+            'search_placeholder',
+            'all_roles',
+            'employee_filter_button',
+            'employee_table_name',
+            'employee_table_email',
+            'employee_table_phone',
+            'employee_table_role',
+            'employee_table_status',
+            'employee_table_created',
+            'employee_table_actions',
+            'employee_status_active',
+            'employee_role_company_admin',
+            'employee_role_manager',
+            'employee_role_staff',
+            'employee_role_viewer',
+            'add_employee',
+            'employee_create_subtitle',
+            'employee_edit_subtitle',
+            'employee_delete_title',
+            'employee_delete_confirmation',
+            'first_name',
+            'last_name',
+            'email',
+            'phone',
+            'role',
+            'employee_password_label',
+            'employee_confirm_password_label',
+            'employee_first_name_placeholder',
+            'employee_last_name_placeholder',
+            'employee_email_placeholder',
+            'employee_phone_placeholder',
+            'employee_select_role',
+            'employee_password_placeholder',
+            'employee_confirm_password_placeholder',
+            'cancel',
+            'save',
+        )
+        for language in ('uz', 'uz_cyr', 'ru', 'en'):
+            with self.subTest(language=language):
+                self.set_language(language)
+                response = self.client.get(reverse('users:employee_list'))
+                html = unescape(response.content.decode())
+                for key in keys:
+                    self.assertIn(get_translation(key, language), html, key)

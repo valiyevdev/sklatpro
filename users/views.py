@@ -23,6 +23,15 @@ from django.core.paginator import Paginator
 from core.translations import get_translation
 
 
+EMPLOYEE_ROLE_TRANSLATIONS = {
+    'SUPER_ADMIN': 'employee_role_super_admin',
+    'COMPANY_ADMIN': 'employee_role_company_admin',
+    'MANAGER': 'employee_role_manager',
+    'STAFF': 'employee_role_staff',
+    'VIEWER': 'employee_role_viewer',
+}
+
+
 @csrf_protect
 @require_http_methods(["GET", "POST"])
 def register(request):
@@ -210,7 +219,8 @@ def employee_list(request):
         employees = employees.filter(
             Q(first_name__icontains=search_query) |
             Q(last_name__icontains=search_query) |
-            Q(email__icontains=search_query)
+            Q(email__icontains=search_query) |
+            Q(phone__icontains=search_query)
         )
     
     if role_filter:
@@ -219,11 +229,71 @@ def employee_list(request):
     paginator = Paginator(employees, 20)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
-    
+
+    role_options = [
+        {
+            'value': role,
+            'label': get_translation(
+                EMPLOYEE_ROLE_TRANSLATIONS.get(role, 'employee_role_other'),
+                lang,
+            ),
+        }
+        for role, _ in User.ROLE_CHOICES
+        if role != 'SUPER_ADMIN'
+    ]
+    for employee in page_obj.object_list:
+        employee.localized_role = get_translation(
+            EMPLOYEE_ROLE_TRANSLATIONS.get(
+                employee.role,
+                'employee_role_other',
+            ),
+            lang,
+        )
+        employee.role_badge = {
+            'SUPER_ADMIN': 'danger',
+            'COMPANY_ADMIN': 'danger',
+            'MANAGER': 'warning',
+            'STAFF': 'info',
+            'VIEWER': 'neutral',
+        }.get(employee.role, 'neutral')
+
+    def page_url(page):
+        query = request.GET.copy()
+        query['page'] = page
+        return f'?{query.urlencode()}'
+
+    page_links = [
+        {
+            'number': number,
+            'url': page_url(number),
+            'is_current': number == page_obj.number,
+        }
+        for number in range(
+            max(1, page_obj.number - 2),
+            min(paginator.num_pages, page_obj.number + 2) + 1,
+        )
+    ]
+
     return render(request, 'users/employee_list.html', {
         'page_obj': page_obj,
+        'employees': page_obj.object_list,
         'search_query': search_query,
         'role_filter': role_filter,
+        'role_options': role_options,
+        'employee_count': paginator.count,
+        'employee_count_text': get_translation(
+            'employee_count',
+            lang,
+        ).format(count=paginator.count),
+        'page_links': page_links,
+        'previous_page_url': (
+            page_url(page_obj.previous_page_number())
+            if page_obj.has_previous() else ''
+        ),
+        'next_page_url': (
+            page_url(page_obj.next_page_number())
+            if page_obj.has_next() else ''
+        ),
     })
 
 
@@ -250,7 +320,12 @@ def employee_create(request):
             employee.company = company
             employee.is_active = True
             employee.save()
-            messages.success(request, f'{employee.get_full_name()} muvaffaqiyatli qo\'shildi!')
+            messages.success(
+                request,
+                get_translation('employee_created_success', lang).format(
+                    name=employee.get_full_name()
+                ),
+            )
             return redirect('users:employee_list')
     else:
         form = EmployeeCreateForm()
@@ -280,7 +355,12 @@ def employee_update(request, pk):
         form = EmployeeUpdateForm(request.POST, instance=employee)
         if form.is_valid():
             form.save()
-            messages.success(request, f'{employee.get_full_name()} muvaffaqiyatli yangilandi!')
+            messages.success(
+                request,
+                get_translation('employee_updated_success', lang).format(
+                    name=employee.get_full_name()
+                ),
+            )
             return redirect('users:employee_list')
     else:
         form = EmployeeUpdateForm(instance=employee)
@@ -308,8 +388,14 @@ def employee_delete(request, pk):
     employee = get_object_or_404(User, pk=pk) if request.user.is_superuser else get_object_or_404(User, pk=pk, company=company)
     
     if request.method == 'POST':
+        employee_name = employee.get_full_name()
         employee.soft_delete()
-        messages.success(request, f'{employee.get_full_name()} muvaffaqiyatli o\'chirildi!')
+        messages.success(
+            request,
+            get_translation('employee_deleted_success', lang).format(
+                name=employee_name
+            ),
+        )
         return redirect('users:employee_list')
     
     return render(request, 'users/employee_confirm_delete.html', {

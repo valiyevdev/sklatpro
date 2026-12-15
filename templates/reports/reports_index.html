@@ -4,161 +4,357 @@
 {% block title %}{% t "reports" %} — SKLAT PRO{% endblock %}
 
 {% block content %}
-<header class="page-header">
-    <div class="page-header-content">
-        <h1 class="page-title">{% t "reports" %}</h1>
-        <p class="page-subtitle">{% t "reports_subtitle" %}</p>
-    </div>
-    <div class="page-actions">
-        <a href="{% url 'reports:saved_report_list' %}" class="btn-pro btn-pro-ghost"><i class="bi bi-bookmark"></i> {% t "saved_reports" %}</a>
-        <a href="{% url 'reports:saved_report_create' %}" class="btn-pro btn-pro-primary"><i class="bi bi-plus-lg"></i> {% t "save_report" %}</a>
-    </div>
-</header>
+<style>
+    .reports-page {
+        min-width: 0;
+    }
+
+    .reports-page-header .page-hero-actions {
+        min-width: 0;
+        flex-wrap: wrap;
+    }
+
+    .reports-kpi-grid,
+    .reports-category-grid,
+    .reports-analytics-grid {
+        display: grid;
+        gap: var(--sp-4);
+        min-width: 0;
+    }
+
+    .reports-kpi-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin-bottom: var(--sp-8);
+    }
+
+    .reports-category-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-bottom: var(--sp-6);
+    }
+
+    .reports-analytics-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .reports-page .stat-card,
+    .reports-page .card-pro {
+        border-color: var(--border-default);
+    }
+
+    .reports-page a.card-pro {
+        transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .reports-page a.card-pro:hover {
+        border-color: var(--primary-500);
+        background-color: var(--bg-surface-hover);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .reports-page .stat-card-value {
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+    }
+
+    .reports-category-card,
+    .reports-analytics-card {
+        min-width: 0;
+        color: var(--text-primary);
+    }
+
+    .reports-category-card .card-pro-body > div:last-child {
+        min-width: 0;
+    }
+
+    .reports-category-card .text-pro-xs,
+    .reports-analytics-card .text-pro-xs {
+        line-height: var(--leading-normal);
+    }
+
+    .reports-section-title {
+        color: var(--text-primary);
+        margin: 0 0 var(--sp-3);
+    }
+
+    .reports-filter-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-2);
+        flex-wrap: wrap;
+        align-self: flex-end;
+    }
+
+    .reports-filter-form .input-pro-group {
+        flex: 0 1 11rem;
+    }
+
+    .reports-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--sp-3);
+        flex-wrap: wrap;
+    }
+
+    .reports-modal.modal-overlay {
+        z-index: 999;
+        background-color: var(--modal-backdrop);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+    }
+
+    .reports-modal .modal {
+        display: block;
+        position: relative;
+        top: auto;
+        right: auto;
+        bottom: auto;
+        left: auto;
+        z-index: auto;
+        height: auto;
+        max-height: calc(100vh - var(--sp-8));
+        margin: 0;
+        animation: none;
+        border: 1px solid var(--border-default);
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-default) var(--bg-surface);
+    }
+
+    .reports-modal .modal::-webkit-scrollbar {
+        width: var(--sp-2);
+    }
+
+    .reports-modal .modal::-webkit-scrollbar-track {
+        background: var(--bg-surface);
+    }
+
+    .reports-modal .modal::-webkit-scrollbar-thumb {
+        background: var(--border-default);
+        border-radius: var(--radius-full);
+    }
+
+    .reports-modal .input-pro {
+        color: var(--text-primary);
+        background: var(--bg-surface);
+        border-color: var(--border-input);
+    }
+
+    .reports-modal-period {
+        margin: 0 0 var(--sp-4);
+        padding: var(--sp-3);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        background: var(--bg-surface-hover);
+    }
+
+    .reports-modal .input-pro:focus-visible,
+    .reports-modal button:focus-visible {
+        box-shadow: var(--shadow-focus);
+    }
+
+    @media (max-width: 1024px) {
+        .reports-kpi-grid,
+        .reports-analytics-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .reports-category-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 640px) {
+        .reports-kpi-grid,
+        .reports-category-grid,
+        .reports-analytics-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .reports-filter-actions {
+            width: 100%;
+        }
+
+        .reports-filter-actions .btn-pro {
+            flex: 1 1 auto;
+            justify-content: center;
+        }
+
+        .reports-filter-form .input-pro-group {
+            flex: 1 1 100%;
+            min-width: 0 !important;
+        }
+
+        .reports-footer {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .reports-modal.modal-overlay {
+            padding: var(--sp-3);
+        }
+
+        .reports-modal .modal-header {
+            padding: var(--sp-5) var(--sp-5) var(--sp-3);
+        }
+
+        .reports-modal .modal {
+            width: 100%;
+            max-width: calc(100vw - var(--sp-8));
+        }
+
+        .reports-modal .modal-body {
+            padding: 0 var(--sp-5) var(--sp-5);
+        }
+
+        .reports-modal .modal-footer {
+            padding: var(--sp-3) var(--sp-5);
+        }
+    }
+</style>
+
+<div class="reports-page min-w-0">
+{% url 'reports:saved_report_list' as saved_reports_url %}
+{% t "saved_reports" as saved_reports_label %}
+{% include 'components/hero_header.html' with title_key="reports" subtitle_key="reports_subtitle" secondary_url=saved_reports_url secondary_text=saved_reports_label secondary_icon="bi-bookmark" action_button_id="open-save-report" action_text_key="save_report" action_icon="bi-plus-lg" header_class="reports-page-header" %}
 
 {% include "reports/_filter_bar.html" %}
 
-<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem">
-    <div class="stat-card">
-        <div><div class="stat-card-value" style="color:var(--success-600)">{{ kpis.sales.gross_sales|floatformat:0 }}</div><div class="stat-card-label">{% t "total_sales" %}</div></div>
+<div class="reports-kpi-grid">
+    <div class="stat-card report-kpi-card">
+        <div><div class="stat-card-value" style="color:var(--success-600)">{{ kpis.sales.gross_sales|uzs }}</div><div class="stat-card-label">{% t "total_sales" %}</div></div>
         <div class="stat-card-icon primary"><i class="bi bi-cart-check"></i></div>
     </div>
-    <div class="stat-card">
-        <div><div class="stat-card-value" style="color:var(--info-600)">{{ kpis.purchases.gross_purchases|floatformat:0 }}</div><div class="stat-card-label">{% t "total_purchases" %}</div></div>
+    <div class="stat-card report-kpi-card">
+        <div><div class="stat-card-value" style="color:var(--info-600)">{{ kpis.purchases.gross_purchases|uzs }}</div><div class="stat-card-label">{% t "total_purchases" %}</div></div>
         <div class="stat-card-icon success"><i class="bi bi-bag-check"></i></div>
     </div>
-    <div class="stat-card">
-        <div><div class="stat-card-value" style="color:{% if kpis.finance.profit >= 0 %}var(--success-600){% else %}var(--danger-500){% endif %}">{{ kpis.finance.profit|floatformat:0 }}</div><div class="stat-card-label">{% t "net_profit" %}</div></div>
+    <div class="stat-card report-kpi-card">
+        <div><div class="stat-card-value" style="color:{% if kpis.finance.profit >= 0 %}var(--success-600){% else %}var(--danger-500){% endif %}">{{ kpis.finance.profit|uzs }}</div><div class="stat-card-label">{% t "net_profit" %}</div></div>
         <div class="stat-card-icon warning"><i class="bi bi-graph-up-arrow"></i></div>
     </div>
-    <div class="stat-card">
-        <div><div class="stat-card-value">{{ kpis.inventory.total_products }}</div><div class="stat-card-label">{% t "products" %}</div></div>
+    <div class="stat-card report-kpi-card">
+        <div><div class="stat-card-value">{{ kpis.inventory.total_products|num }}</div><div class="stat-card-label">{% t "products" %}</div></div>
         <div class="stat-card-icon info"><i class="bi bi-boxes"></i></div>
     </div>
 </div>
 
-<h3 class="fw-600 mb-3" style="color:var(--text-primary)">{% t "report_categories" %}</h3>
+<h2 class="fw-600 reports-section-title">{% t "report_categories" %}</h2>
 
-<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem">
-    <a href="{% url 'reports:report_sales' %}" class="card-pro" style="text-decoration:none">
+<div class="reports-category-grid">
+    <a href="{% url 'reports:report_sales' %}" class="card-pro reports-category-card" style="text-decoration:none">
         <div class="card-pro-body d-flex align-center gap-3">
             <div class="stat-card-icon primary" style="width:48px;height:48px;min-width:48px"><i class="bi bi-cart-check"></i></div>
             <div><div class="fw-600">{% t "sales_reports" %}</div><div class="text-pro-xs text-pro-muted">{% t "sales_report_desc" %}</div></div>
         </div>
     </a>
-    <a href="{% url 'reports:report_purchases' %}" class="card-pro" style="text-decoration:none">
+    <a href="{% url 'reports:report_purchases' %}" class="card-pro reports-category-card" style="text-decoration:none">
         <div class="card-pro-body d-flex align-center gap-3">
             <div class="stat-card-icon success" style="width:48px;height:48px;min-width:48px"><i class="bi bi-bag-check"></i></div>
             <div><div class="fw-600">{% t "purchase_reports" %}</div><div class="text-pro-xs text-pro-muted">{% t "purchase_report_desc" %}</div></div>
         </div>
     </a>
-    <a href="{% url 'reports:report_inventory' %}" class="card-pro" style="text-decoration:none">
+    <a href="{% url 'reports:report_inventory' %}" class="card-pro reports-category-card" style="text-decoration:none">
         <div class="card-pro-body d-flex align-center gap-3">
             <div class="stat-card-icon warning" style="width:48px;height:48px;min-width:48px"><i class="bi bi-boxes"></i></div>
             <div><div class="fw-600">{% t "inventory_reports" %}</div><div class="text-pro-xs text-pro-muted">{% t "inventory_report_desc" %}</div></div>
         </div>
     </a>
-    <a href="{% url 'reports:report_profit' %}" class="card-pro" style="text-decoration:none">
+    <a href="{% url 'reports:report_profit' %}" class="card-pro reports-category-card" style="text-decoration:none">
         <div class="card-pro-body d-flex align-center gap-3">
             <div class="stat-card-icon danger" style="width:48px;height:48px;min-width:48px"><i class="bi bi-graph-up-arrow"></i></div>
             <div><div class="fw-600">{% t "profitability" %}</div><div class="text-pro-xs text-pro-muted">{% t "profit_report_desc" %}</div></div>
         </div>
     </a>
-    <a href="{% url 'reports:report_finance' %}" class="card-pro" style="text-decoration:none">
+    <a href="{% url 'reports:report_finance' %}" class="card-pro reports-category-card" style="text-decoration:none">
         <div class="card-pro-body d-flex align-center gap-3">
             <div class="stat-card-icon info" style="width:48px;height:48px;min-width:48px"><i class="bi bi-wallet2"></i></div>
             <div><div class="fw-600">{% t "finance_reports" %}</div><div class="text-pro-xs text-pro-muted">{% t "finance_summary" %}</div></div>
         </div>
     </a>
-    <a href="{% url 'reports:report_customers' %}" class="card-pro" style="text-decoration:none">
+    <a href="{% url 'reports:report_customers' %}" class="card-pro reports-category-card" style="text-decoration:none">
         <div class="card-pro-body d-flex align-center gap-3">
             <div class="stat-card-icon primary" style="width:48px;height:48px;min-width:48px"><i class="bi bi-people"></i></div>
             <div><div class="fw-600">{% t "customer_analytics" %}</div><div class="text-pro-xs text-pro-muted">{% t "customer_insights" %}</div></div>
         </div>
     </a>
-    <a href="{% url 'reports:report_suppliers' %}" class="card-pro" style="text-decoration:none">
+    <a href="{% url 'reports:report_suppliers' %}" class="card-pro reports-category-card" style="text-decoration:none">
         <div class="card-pro-body d-flex align-center gap-3">
             <div class="stat-card-icon success" style="width:48px;height:48px;min-width:48px"><i class="bi bi-truck"></i></div>
             <div><div class="fw-600">{% t "supplier_analytics" %}</div><div class="text-pro-xs text-pro-muted">{% t "supplier_insights" %}</div></div>
         </div>
     </a>
-    <a href="{% url 'reports:report_orders' %}" class="card-pro" style="text-decoration:none">
+    <a href="{% url 'reports:report_orders' %}" class="card-pro reports-category-card" style="text-decoration:none">
         <div class="card-pro-body d-flex align-center gap-3">
             <div class="stat-card-icon warning" style="width:48px;height:48px;min-width:48px"><i class="bi bi-clipboard-check"></i></div>
             <div><div class="fw-600">{% t "order_analytics" %}</div><div class="text-pro-xs text-pro-muted">{% t "fulfillment_insights" %}</div></div>
         </div>
     </a>
-    <a href="{% url 'reports:report_pos' %}" class="card-pro" style="text-decoration:none">
+    <a href="{% url 'reports:report_pos' %}" class="card-pro reports-category-card" style="text-decoration:none">
         <div class="card-pro-body d-flex align-center gap-3">
             <div class="stat-card-icon info" style="width:48px;height:48px;min-width:48px"><i class="bi bi-upc-scan"></i></div>
             <div><div class="fw-600">{% t "pos_reports" %}</div><div class="text-pro-xs text-pro-muted">{% t "retail_insights" %}</div></div>
         </div>
     </a>
-    <a href="{% url 'reports:report_tasks' %}" class="card-pro" style="text-decoration:none">
+    <a href="{% url 'reports:report_tasks' %}" class="card-pro reports-category-card" style="text-decoration:none">
         <div class="card-pro-body d-flex align-center gap-3">
             <div class="stat-card-icon primary" style="width:48px;height:48px;min-width:48px"><i class="bi bi-list-task"></i></div>
             <div><div class="fw-600">{% t "task_analytics" %}</div><div class="text-pro-xs text-pro-muted">{% t "work_management_insights" %}</div></div>
         </div>
     </a>
-    <a href="{% url 'reports:report_warehouses' %}" class="card-pro" style="text-decoration:none">
+    <a href="{% url 'reports:report_warehouses' %}" class="card-pro reports-category-card" style="text-decoration:none">
         <div class="card-pro-body d-flex align-center gap-3">
             <div class="stat-card-icon success" style="width:48px;height:48px;min-width:48px"><i class="bi bi-building"></i></div>
             <div><div class="fw-600">{% t "warehouse_analytics" %}</div><div class="text-pro-xs text-pro-muted">{% t "warehouse_insights" %}</div></div>
         </div>
     </a>
-    <a href="{% url 'reports:report_kpi' %}" class="card-pro" style="text-decoration:none">
-        <div class="card-pro-body d-flex align-center gap-3">
-            <div class="stat-card-icon danger" style="width:48px;height:48px;min-width:48px"><i class="bi bi-speedometer2"></i></div>
-            <div><div class="fw-600">{% t "kpi_dashboard" %}</div><div class="text-pro-xs text-pro-muted">{% t "key_performance_indicators" %}</div></div>
-        </div>
-    </a>
 </div>
 
-<h3 class="fw-600 mb-3" style="color:var(--text-primary)">{% t "advanced_analytics" %}</h3>
+<h2 class="fw-600 reports-section-title">{% t "advanced_analytics" %}</h2>
 
-<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem">
-    <a href="{% url 'reports:report_abc' %}" class="card-pro" style="text-decoration:none">
+<div class="reports-analytics-grid">
+    <a href="{% url 'reports:report_abc' %}" class="card-pro reports-analytics-card" style="text-decoration:none">
         <div class="card-pro-body text-center" style="padding:1.25rem">
             <div class="fw-700 text-lg mb-1" style="color:var(--primary-600)">ABC</div>
             <div class="text-pro-xs text-pro-muted">{% t "abc_analysis_desc" %}</div>
         </div>
     </a>
-    <a href="{% url 'reports:report_xyz' %}" class="card-pro" style="text-decoration:none">
+    <a href="{% url 'reports:report_xyz' %}" class="card-pro reports-analytics-card" style="text-decoration:none">
         <div class="card-pro-body text-center" style="padding:1.25rem">
             <div class="fw-700 text-lg mb-1" style="color:var(--info-600)">XYZ</div>
             <div class="text-pro-xs text-pro-muted">{% t "xyz_analysis_desc" %}</div>
         </div>
     </a>
-    <a href="{% url 'reports:report_abc_xyz' %}" class="card-pro" style="text-decoration:none">
+    <a href="{% url 'reports:report_abc_xyz' %}" class="card-pro reports-analytics-card" style="text-decoration:none">
         <div class="card-pro-body text-center" style="padding:1.25rem">
             <div class="fw-700 text-lg mb-1" style="color:var(--warning-600)">ABC/XYZ</div>
             <div class="text-pro-xs text-pro-muted">{% t "matrix_analysis_desc" %}</div>
         </div>
     </a>
-    <a href="{% url 'reports:report_rfm' %}" class="card-pro" style="text-decoration:none">
+    <a href="{% url 'reports:report_rfm' %}" class="card-pro reports-analytics-card" style="text-decoration:none">
         <div class="card-pro-body text-center" style="padding:1.25rem">
             <div class="fw-700 text-lg mb-1" style="color:var(--success-600)">RFM</div>
             <div class="text-pro-xs text-pro-muted">{% t "rfm_analysis_desc" %}</div>
         </div>
     </a>
-    <a href="{% url 'reports:report_product_profitability' %}" class="card-pro" style="text-decoration:none">
+    <a href="{% url 'reports:report_product_profitability' %}" class="card-pro reports-analytics-card" style="text-decoration:none">
         <div class="card-pro-body text-center" style="padding:1.25rem">
             <div class="fw-700 text-lg mb-1" style="color:var(--success-600)">{% t "profit_short" %}</div>
             <div class="text-pro-xs text-pro-muted">{% t "product_profitability_desc" %}</div>
         </div>
     </a>
-    <a href="{% url 'reports:report_cash_flow' %}" class="card-pro" style="text-decoration:none">
+    <a href="{% url 'reports:report_cash_flow' %}" class="card-pro reports-analytics-card" style="text-decoration:none">
         <div class="card-pro-body text-center" style="padding:1.25rem">
             <div class="fw-700 text-lg mb-1" style="color:var(--info-600)">{% t "cash_flow" %}</div>
             <div class="text-pro-xs text-pro-muted">{% t "cash_flow_desc" %}</div>
         </div>
     </a>
-    <a href="{% url 'reports:report_budget' %}" class="card-pro" style="text-decoration:none">
+    <a href="{% url 'reports:report_budget' %}" class="card-pro reports-analytics-card" style="text-decoration:none">
         <div class="card-pro-body text-center" style="padding:1.25rem">
             <div class="fw-700 text-lg mb-1" style="color:var(--warning-600)">{% t "budget" %}</div>
             <div class="text-pro-xs text-pro-muted">{% t "budget_analysis_desc" %}</div>
         </div>
     </a>
-    <a href="{% url 'reports:report_stock_movement' %}" class="card-pro" style="text-decoration:none">
+    <a href="{% url 'reports:report_stock_movement' %}" class="card-pro reports-analytics-card" style="text-decoration:none">
         <div class="card-pro-body text-center" style="padding:1.25rem">
             <div class="fw-700 text-lg mb-1" style="color:var(--danger-500)">{% t "movements" %}</div>
             <div class="text-pro-xs text-pro-muted">{% t "stock_movement_desc" %}</div>
@@ -168,14 +364,138 @@
 
 <div class="card-pro mt-4">
     <div class="card-pro-body" style="padding:1rem 1.5rem">
-        <div class="d-flex align-center justify-between">
+        <div class="reports-footer">
             <div class="d-flex align-center gap-2 text-pro-xs text-pro-muted">
-                <i class="bi bi-clock"></i> {% t "last_updated" %}: {{ now|date:"d M Y H:i" }}
+                <i class="bi bi-clock"></i> {% t "last_updated" %}: {{ now|date:"d/m/Y H:i" }}
             </div>
             <div class="d-flex gap-2">
-                <span class="text-pro-xs text-pro-muted">{% t "company" %}: {{ company.company_name|default:"-" }}</span>
+                <span class="text-pro-xs text-pro-muted">{% t "company" %}: {% if company and company.company_name %}{{ company.company_name }}{% else %}{% t "report_company_unavailable" %}{% endif %}</span>
             </div>
         </div>
     </div>
 </div>
+</div>
+
+<div class="modal-overlay reports-modal" id="save-report-modal" aria-hidden="true">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="save-report-title" aria-describedby="save-report-subtitle" tabindex="-1">
+        <header class="modal-header">
+            <div>
+                <h2 class="modal-title" id="save-report-title">{% t "save_report_modal_title" %}</h2>
+                <p class="text-pro-sm text-pro-muted" id="save-report-subtitle">{% t "save_report_modal_subtitle" %}</p>
+            </div>
+            <button type="button" class="modal-close" id="close-save-report" aria-label="{% t 'close' %}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </header>
+        <form method="post" action="{% url 'reports:saved_report_create' %}" id="save-report-form">
+            {% csrf_token %}
+            <div class="modal-body">
+                <p class="reports-modal-period text-pro-xs text-pro-muted">
+                    <i class="bi bi-calendar3" aria-hidden="true"></i>
+                    {% t "report_period_label" %}:
+                    <time>{{ start_date|date:"d/m/Y" }}</time> – <time>{{ end_date|date:"d/m/Y" }}</time>
+                </p>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="saved-report-name">{% t "report_name_label" %}</label>
+                    <input class="input-pro" type="text" name="name" id="saved-report-name" maxlength="200" placeholder="{% t 'report_name_placeholder' %}" required>
+                </div>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="saved-report-type">{% t "report_type" %}</label>
+                    <select class="input-pro" name="report_type" id="saved-report-type" required>
+                        <option value="">{% t "select_type" %}</option>
+                        {% for value, label in saved_report_type_choices %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="saved-report-visibility">{% t "visibility" %}</label>
+                    <select class="input-pro" name="visibility" id="saved-report-visibility" required>
+                        <option value="">{% t "select_visibility" %}</option>
+                        {% for value, label in saved_report_visibility_choices %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <input type="hidden" name="filters" id="saved-report-filters" value="{}">
+            </div>
+            <footer class="modal-footer">
+                <button type="button" class="btn-pro btn-pro-secondary" id="cancel-save-report">{% t "cancel" %}</button>
+                <button type="submit" class="btn-pro btn-pro-primary"><i class="bi bi-bookmark-check" aria-hidden="true"></i> {% t "save" %}</button>
+            </footer>
+        </form>
+    </section>
+</div>
+
+<script>
+(function () {
+    var modal = document.getElementById('save-report-modal');
+    var dialog = modal.querySelector('[role="dialog"]');
+    var openButton = document.getElementById('open-save-report');
+    var closeButton = document.getElementById('close-save-report');
+    var cancelButton = document.getElementById('cancel-save-report');
+    var filtersInput = document.getElementById('saved-report-filters');
+    var nameInput = document.getElementById('saved-report-name');
+    var previousFocus = null;
+    var previousOverflow = '';
+
+    function closeModal() {
+        modal.classList.remove('show');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = previousOverflow;
+        if (previousFocus) {
+            previousFocus.focus();
+        }
+    }
+
+    function openModal() {
+        previousFocus = document.activeElement;
+        previousOverflow = document.body.style.overflow;
+        var filterForm = document.getElementById('report-filter-form');
+        var filterData = {};
+        if (filterForm) {
+            new FormData(filterForm).forEach(function (value, key) {
+                if (value) {
+                    filterData[key] = value;
+                }
+            });
+        }
+        filtersInput.value = JSON.stringify(filterData);
+        modal.classList.add('show');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        nameInput.focus();
+    }
+
+    openButton.addEventListener('click', openModal);
+    closeButton.addEventListener('click', closeModal);
+    cancelButton.addEventListener('click', closeModal);
+    modal.addEventListener('click', function (event) {
+        if (event.target === modal) {
+            closeModal();
+        }
+    });
+    document.addEventListener('keydown', function (event) {
+        if (!modal.classList.contains('show')) {
+            return;
+        }
+        if (event.key === 'Escape') {
+            closeModal();
+            return;
+        }
+        if (event.key === 'Tab') {
+            var focusable = dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]');
+            var first = focusable[0];
+            var last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+    });
+}());
+</script>
 {% endblock %}

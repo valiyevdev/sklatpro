@@ -25,6 +25,9 @@ ACTIVITY_TRANSLATION_KEYS = {
     'supplier_debt_created': 'activity_supplier_debt_created',
     'supplier_debt_updated': 'activity_supplier_debt_updated',
     'supplier_debt_paid': 'activity_supplier_debt_paid',
+    'shipment_status_changed': 'activity_shipment_status_changed',
+    'delivery_status_changed': 'activity_delivery_status_changed',
+    'shipment_assigned': 'activity_shipment_assigned',
 }
 
 ACTIVITY_AMOUNT_PATTERN = re.compile(
@@ -44,6 +47,20 @@ FINANCIAL_TRANSACTION_AMOUNT_PATTERN = re.compile(
     r'(?P<amount>\d[\d,]*(?:\.\d+)?)\s*$',
     re.IGNORECASE,
 )
+ACCOUNT_DESCRIPTION_PATTERN = re.compile(
+    r'^Financial account\s+["“](?P<name>.+?)["”]\s+'
+    r'(?P<action>created|updated|deleted)\.?$',
+    re.IGNORECASE,
+)
+BUDGET_DESCRIPTION_PATTERN = re.compile(
+    r'^Budget\s+["“](?P<name>.+?)["”]\s+created\.?$',
+    re.IGNORECASE,
+)
+TRANSFER_DESCRIPTION_PATTERN = re.compile(
+    r'^Transfer of (?P<amount>[\d, .]+) from ["“](?P<from>.+?)["”] '
+    r'to ["“](?P<to>.+?)["”]\.?$',
+    re.IGNORECASE,
+)
 
 
 def _format_amount(value):
@@ -57,23 +74,67 @@ def _format_amount(value):
     return f"{amount:,.0f}".replace(',', ' ') + " so'm"
 
 
-def _format_activity_description(description):
-    def replace_amount(match):
-        return (
-            f"{match.group('prefix')}{match.group('separator')}"
-            f"{_format_amount(match.group('amount'))}"
+def _extract_activity_amount(description):
+    match = ACTIVITY_AMOUNT_PATTERN.search(description)
+    if match:
+        return match.group('amount')
+    match = FINANCIAL_TRANSACTION_AMOUNT_PATTERN.search(description)
+    return match.group('amount') if match else None
+
+
+def _activity_semantics(activity_type):
+    if activity_type.endswith('_deleted'):
+        return 'danger', 'trash3'
+    if activity_type == 'stock_out':
+        return 'warning', 'box-arrow-up'
+    if activity_type.endswith('_updated') or activity_type.endswith('_changed'):
+        return 'warning', 'pencil-square'
+    if activity_type.endswith('_uncompleted'):
+        return 'warning', 'arrow-counterclockwise'
+    if activity_type.endswith('_paid'):
+        return 'success', 'cash-coin'
+    if activity_type.endswith('_completed'):
+        return 'success', 'check-circle'
+    if activity_type == 'stock_in':
+        return 'success', 'box-arrow-in-down'
+    if activity_type.endswith('_created') or activity_type.endswith('_added'):
+        return 'success', 'plus-circle'
+    if 'assigned' in activity_type or activity_type in {'user_login', 'user_logout'}:
+        return 'info', 'person-check'
+    return 'neutral', 'activity'
+
+
+def _localize_activity_description(activity, lang, localized_type):
+    description = (activity.description or '').strip()
+
+    account_match = ACCOUNT_DESCRIPTION_PATTERN.match(description)
+    if account_match and activity.activity_type.startswith('account_'):
+        action = activity.activity_type[len('account_'):]
+        message = get_translation(f'activity_message_account_{action}', lang)
+        if message != f'activity_message_account_{action}':
+            return message.format(name=account_match.group('name'))
+
+    budget_match = BUDGET_DESCRIPTION_PATTERN.match(description)
+    if budget_match and activity.activity_type == 'budget_created':
+        return get_translation('activity_message_budget_created', lang).format(
+            name=budget_match.group('name'),
         )
 
-    formatted = ACTIVITY_AMOUNT_PATTERN.sub(replace_amount, description)
-    transaction_match = FINANCIAL_TRANSACTION_AMOUNT_PATTERN.search(formatted)
-    if transaction_match:
-        formatted = FINANCIAL_TRANSACTION_AMOUNT_PATTERN.sub(
-            lambda match: (
-                f"{match.group('prefix')}{_format_amount(match.group('amount'))}"
-            ),
-            formatted,
+    transfer_match = TRANSFER_DESCRIPTION_PATTERN.match(description)
+    if transfer_match and activity.activity_type == 'transfer_created':
+        return get_translation('activity_message_transfer', lang).format(
+            amount=_format_amount(transfer_match.group('amount')),
+            from_account=transfer_match.group('from'),
+            to_account=transfer_match.group('to'),
         )
-    return formatted
+
+    amount = _extract_activity_amount(description)
+    if amount:
+        return get_translation('activity_message_amount', lang).format(
+            label=localized_type,
+            amount=_format_amount(amount),
+        )
+    return localized_type
 
 
 @login_required
@@ -167,8 +228,13 @@ def activity_timeline(request):
         activity.localized_type = get_translation(translation_key, lang)
         if activity.localized_type == translation_key:
             activity.localized_type = get_translation('activity_other', lang)
-        activity.display_description = _format_activity_description(
-            activity.description
+        activity.display_description = _localize_activity_description(
+            activity,
+            lang,
+            activity.localized_type,
+        )
+        activity.semantic_tone, activity.semantic_icon = _activity_semantics(
+            activity.activity_type,
         )
 
     context = {

@@ -1,87 +1,890 @@
 {% extends 'base.html' %}
 {% load i18n_tags %}
 
-{% block title %}{% t "employees" %} - SKLAT PRO{% endblock %}
+{% block title %}{% t "employees" %} — SKLAT PRO{% endblock %}
+
+{% block extra_css %}
+<style>
+    .employees-page,
+    .employees-page .min-w-0 {
+        min-width: 0;
+    }
+
+    .employees-page .page-hero {
+        align-items: center;
+    }
+
+    .employees-page .page-hero-title {
+        font-size: var(--text-3xl);
+    }
+
+    .employees-page #employeeCreateButton {
+        border-color: var(--primary-300);
+        background-image: linear-gradient(135deg, var(--primary-500), var(--primary-700));
+        box-shadow: var(--shadow-sm);
+    }
+
+    .employees-page #employeeCreateButton:hover {
+        border-color: var(--primary-200);
+        background-image: linear-gradient(135deg, var(--primary-400), var(--primary-600));
+    }
+
+    .employees-page #employeeCreateButton:focus-visible {
+        outline: none;
+        box-shadow: var(--shadow-focus);
+    }
+
+    .employees-page .page-hero-stat {
+        border-color: var(--border-default);
+        background: var(--bg-surface);
+        box-shadow: var(--shadow-xs);
+    }
+
+    .employee-filter-card,
+    .employee-table-card {
+        margin-top: var(--sp-5);
+        border-color: var(--border-default);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .employee-table-card {
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .employee-filter-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(180px, 260px) auto;
+        gap: var(--sp-3);
+        align-items: end;
+        margin: 0;
+    }
+
+    .employee-filter-form .input-pro-group {
+        margin: 0;
+        min-width: 0;
+    }
+
+    .employee-filter-submit {
+        min-height: 42px;
+    }
+
+    .employee-table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-default) transparent;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .employees-table {
+        min-width: 720px;
+    }
+
+    .employees-table thead th {
+        text-transform: none;
+        white-space: nowrap;
+        background: var(--bg-surface-hover);
+        border-bottom: 1px solid var(--border-default);
+    }
+
+    .employees-table td {
+        vertical-align: middle;
+    }
+
+    .employees-page .employees-table tbody td {
+        border-bottom: 1px solid var(--primary-800);
+    }
+
+    .employees-page .employees-table tbody td:first-child {
+        border-left: 3px solid transparent;
+    }
+
+    .employees-table tbody tr {
+        border-color: var(--border-default);
+        transition: background-color var(--transition-fast);
+    }
+
+    .employees-page .employees-table tbody tr:hover,
+    [data-theme="dark"] .employees-page .employees-table tbody tr:hover {
+        background-color: var(--primary-50);
+    }
+
+    .employees-page .employees-table tbody tr:hover td:first-child {
+        border-left-color: var(--primary-500);
+    }
+
+    .employees-page .employees-table tbody tr:hover td,
+    html:not([data-theme="dark"]) .employees-page .employees-table tbody tr:hover td {
+        background-color: transparent;
+    }
+
+    [data-theme="dark"] .employees-page .card-pro,
+    [data-theme="dark"] .employee-modal-dialog {
+        background-color: var(--bg-surface);
+    }
+
+    [data-theme="dark"] .employees-page .input-pro,
+    [data-theme="dark"] .employee-modal .input-pro,
+    [data-theme="dark"] .employees-page select.input-pro,
+    [data-theme="dark"] .employee-modal select.input-pro {
+        border-color: var(--border-input);
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
+        color-scheme: dark;
+    }
+
+    [data-theme="dark"] .employees-page select.input-pro option,
+    [data-theme="dark"] .employee-modal select.input-pro option {
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
+    }
+
+    .employees-page .badge-pro {
+        text-transform: none;
+    }
+
+    .employee-name {
+        color: var(--text-primary);
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .employee-contact {
+        color: var(--text-secondary);
+        overflow-wrap: anywhere;
+    }
+
+    .employee-row-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-2);
+        white-space: nowrap;
+    }
+
+    .employee-row-actions .btn-pro {
+        display: inline-flex;
+        width: var(--sp-10);
+        min-width: var(--sp-10);
+        height: var(--sp-10);
+        min-height: var(--sp-10);
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-md);
+        background: var(--bg-surface);
+        color: var(--text-secondary);
+        transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .employee-row-actions .employee-action-btn--edit {
+        border-color: var(--info-400);
+        background-color: var(--action-edit-frame);
+        color: var(--info-400);
+    }
+
+    .employee-row-actions .employee-action-btn--edit:hover {
+        border-color: var(--info-300);
+        background-color: var(--action-edit-frame-hover);
+        color: var(--info-300);
+    }
+
+    .employee-row-actions .employee-action-btn--delete {
+        border-color: var(--danger-400);
+        background-color: var(--action-delete-frame);
+        color: var(--danger-400);
+    }
+
+    .employee-row-actions .employee-action-btn--delete:hover {
+        border-color: var(--danger-300);
+        background-color: var(--action-delete-frame-hover);
+        color: var(--danger-300);
+    }
+
+    [data-theme="light"] .employee-row-actions .employee-action-btn--edit {
+        border-color: var(--info-500);
+        color: var(--info-600);
+    }
+
+    [data-theme="light"] .employee-row-actions .employee-action-btn--edit:hover {
+        border-color: var(--info-600);
+        color: var(--info-700);
+    }
+
+    [data-theme="light"] .employee-row-actions .employee-action-btn--delete {
+        border-color: var(--danger-500);
+        color: var(--danger-600);
+    }
+
+    [data-theme="light"] .employee-row-actions .employee-action-btn--delete:hover {
+        border-color: var(--danger-600);
+        color: var(--danger-700);
+    }
+
+    .employee-row-actions .btn-pro:focus-visible {
+        outline: none;
+        box-shadow: var(--shadow-focus);
+    }
+
+    .employee-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--sp-4);
+        margin-top: var(--sp-4);
+    }
+
+    .employee-modal[hidden] {
+        display: none;
+    }
+
+    .employee-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        display: grid;
+        place-items: center;
+        padding: var(--sp-4);
+        background-color: var(--modal-backdrop);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        animation: none;
+    }
+
+    .employee-modal-dialog {
+        width: min(100%, 640px);
+        max-height: calc(100vh - var(--sp-8));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-2xl);
+        background: var(--bg-surface);
+        box-shadow: var(--shadow-xl);
+        animation: none;
+    }
+
+    .employee-modal-dialog--compact {
+        width: min(100%, 440px);
+    }
+
+    .employee-modal-header,
+    .employee-modal-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--sp-3);
+        padding: var(--sp-4) var(--sp-5);
+    }
+
+    .employee-modal-header {
+        border-bottom: 1px solid var(--border-default);
+        box-shadow: inset 3px 0 0 var(--primary-500);
+    }
+
+    .employee-modal-header > div {
+        min-width: 0;
+    }
+
+    .employee-modal-footer {
+        justify-content: flex-end;
+        border-top: 1px solid var(--border-default);
+    }
+
+    .employee-modal-footer .btn-pro-secondary {
+        border-color: var(--border-input);
+        color: var(--text-secondary);
+    }
+
+    .employee-modal-footer .btn-pro-secondary:hover {
+        border-color: var(--info-400);
+        color: var(--text-primary);
+    }
+
+    .employee-modal-footer .btn-pro-primary,
+    .employee-modal-footer .btn-pro-danger {
+        border-color: var(--primary-500);
+        background-color: var(--primary-600);
+        box-shadow: var(--shadow-xs);
+    }
+
+    .employee-modal-footer .btn-pro-danger {
+        border-color: var(--danger-400);
+        background-color: var(--danger-500);
+    }
+
+    .employee-modal-footer .btn-pro-primary:hover,
+    .employee-modal-footer .btn-pro-danger:hover {
+        border-color: var(--primary-400);
+        background-color: var(--primary-700);
+    }
+
+    .employee-modal-footer .btn-pro-danger:hover {
+        border-color: var(--danger-300);
+        background-color: var(--danger-600);
+    }
+
+    .employee-modal-footer .btn-pro:focus-visible {
+        border-color: var(--info-500);
+        box-shadow: var(--shadow-focus);
+    }
+
+    .employee-modal-title {
+        margin: 0;
+        color: var(--text-primary);
+        font-size: var(--text-xl);
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .employee-modal-subtitle,
+    .employee-delete-copy {
+        margin: var(--sp-1) 0 0;
+        color: var(--text-secondary);
+        font-size: var(--text-sm);
+        overflow-wrap: anywhere;
+    }
+
+    .employee-modal-subtitle {
+        color: var(--info-700);
+    }
+
+    [data-theme="dark"] .employee-modal-subtitle {
+        color: var(--info-300);
+    }
+
+    .employee-modal-close {
+        display: inline-flex;
+        width: 40px;
+        height: 40px;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-md);
+        background: var(--bg-surface);
+        color: var(--text-secondary);
+        cursor: pointer;
+    }
+
+    .employee-modal-close:hover {
+        background: var(--bg-surface-hover);
+        color: var(--text-primary);
+    }
+
+    .employee-modal-close:focus-visible,
+    .employee-modal .input-pro:focus-visible,
+    .employee-modal button:focus-visible {
+        outline: none;
+        box-shadow: var(--shadow-focus);
+    }
+
+    .employee-modal-form {
+        padding: var(--sp-5);
+    }
+
+    .employee-modal-fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--sp-4);
+    }
+
+    .employee-modal-field--wide {
+        grid-column: 1 / -1;
+    }
+
+    .employee-modal .input-pro-group {
+        margin: 0;
+        min-width: 0;
+    }
+
+    .employee-modal label.input-pro-label {
+        color: var(--info-700);
+        font-weight: 600;
+    }
+
+    [data-theme="dark"] .employee-modal label.input-pro-label {
+        color: var(--gray-600);
+    }
+
+    .employee-modal .employee-required {
+        margin-left: var(--sp-1);
+        color: var(--info-600);
+        font-weight: 700;
+    }
+
+    [data-theme="dark"] .employee-modal .employee-required {
+        color: var(--info-300);
+    }
+
+    .employee-modal .input-pro {
+        min-height: 42px;
+        background: var(--bg-surface);
+        color: var(--text-primary);
+    }
+
+    .employee-modal input.input-pro:hover,
+    .employee-modal select.input-pro:hover:not(:disabled) {
+        border-color: var(--info-500);
+    }
+
+    .employee-modal input.input-pro:focus,
+    .employee-modal input.input-pro:focus-visible,
+    .employee-modal select.input-pro:focus:not(:disabled),
+    .employee-modal select.input-pro:focus-visible:not(:disabled) {
+        outline: none;
+        border-color: var(--primary-500);
+        box-shadow: 0 0 0 3px var(--select-focus-ring);
+    }
+
+    .employee-modal input.input-pro::placeholder {
+        color: var(--gray-500);
+        opacity: 1;
+    }
+
+    .employee-modal select.input-pro:invalid {
+        color: var(--info-700);
+    }
+
+    [data-theme="dark"] .employee-modal select.input-pro:invalid {
+        color: var(--info-300);
+    }
+
+    .employee-modal select.input-pro option {
+        background: var(--bg-surface);
+        color: var(--text-primary);
+    }
+
+    .employee-modal .employee-modal-footer {
+        margin-top: var(--sp-5);
+    }
+
+    .employee-modal-checkbox {
+        display: inline-flex;
+        grid-column: 1 / -1;
+        align-items: center;
+        gap: var(--sp-2);
+        min-height: 42px;
+        color: var(--text-secondary);
+    }
+
+    .employee-modal-checkbox input {
+        accent-color: var(--primary-600);
+    }
+
+    @media (max-width: 640px) {
+        .employee-table-card,
+        .employee-table-wrap {
+            max-width: 100%;
+        }
+
+        .employee-filter-form {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .employee-filter-submit {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .employee-pagination {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .employee-pagination .pagination-pro {
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .employee-modal {
+            padding: var(--sp-3);
+        }
+
+        .employee-modal-dialog {
+            max-height: calc(100vh - var(--sp-6));
+        }
+
+        .employee-modal-header,
+        .employee-modal-form {
+            padding: var(--sp-4);
+        }
+
+        .employee-modal-fields {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .employee-modal .employee-modal-footer {
+            margin-top: var(--sp-4);
+        }
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="d-flex align-center justify-between mb-4">
-    <div>
-        <h2 class="fw-700" style="font-size:1.5rem;color:var(--gray-900)">{% t "employees" %}</h2>
-        <p class="text-pro-sm text-pro-muted mb-0">{% t "employees_subtitle" %}</p>
-    </div>
-    <a href="{% url 'users:employee_create' %}" class="btn-pro btn-pro-primary"><i class="bi bi-plus-circle"></i> {% t "add_employee" %}</a>
-</div>
+<main class="employees-page min-w-0">
+    {% include 'components/hero_header.html' with title_key="employees" subtitle_key="employees_subtitle" stat_text=employee_count_text stat_icon="bi-people" action_button_id="employeeCreateButton" action_text_key="add_employee" action_icon="bi-person-plus" %}
 
-<div class="card-pro mb-4">
-    <div class="card-pro-body">
-        <form method="get" class="d-flex gap-2" style="flex-wrap:wrap;align-items:flex-end">
-            <div class="input-pro-group" style="flex:1;min-width:200px;margin-bottom:0">
-                <input class="input-pro" type="search" name="search" placeholder="{% t "search_placeholder" %}..." value="{{ search_query }}">
+    <section class="card-pro employee-filter-card" aria-label="{% t 'employee_filters' %}">
+        <div class="card-pro-body">
+            <form method="get" class="employee-filter-form">
+                <div class="input-pro-group">
+                    <label class="sr-only" for="employee-search">{% t "search" %}</label>
+                    <input
+                        id="employee-search"
+                        class="input-pro"
+                        type="search"
+                        name="search"
+                        placeholder="{% t 'search_placeholder' %}"
+                        value="{{ search_query }}"
+                    >
+                </div>
+                <div class="input-pro-group">
+                    <label class="sr-only" for="employee-role-filter">{% t "role" %}</label>
+                    <select id="employee-role-filter" class="input-pro" name="role">
+                        <option value="">{% t "all_roles" %}</option>
+                        {% for role in role_options %}
+                        <option value="{{ role.value }}" {% if role_filter == role.value %}selected{% endif %}>{{ role.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="btn-pro btn-pro-primary employee-filter-submit" type="submit">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <span>{% t "employee_filter_button" %}</span>
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <section class="card-pro employee-table-card">
+        <div class="employee-table-wrap min-w-0" style="overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%;">
+            <table class="table-pro employees-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{% t "employee_table_name" %}</th>
+                        <th scope="col">{% t "employee_table_email" %}</th>
+                        <th scope="col">{% t "employee_table_phone" %}</th>
+                        <th scope="col">{% t "employee_table_role" %}</th>
+                        <th scope="col">{% t "employee_table_status" %}</th>
+                        <th scope="col">{% t "employee_table_created" %}</th>
+                        <th scope="col">{% t "employee_table_actions" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for emp in employees %}
+                    <tr>
+                        <td><span class="employee-name">{{ emp.get_full_name|default:emp.email }}</span></td>
+                        <td class="employee-contact">{{ emp.email }}</td>
+                        <td class="employee-contact">{{ emp.phone|default:"—" }}</td>
+                        <td><span class="badge-pro badge-pro-{{ emp.role_badge }}">{{ emp.localized_role }}</span></td>
+                        <td>
+                            <span class="badge-pro badge-pro-{% if emp.is_active %}success{% else %}neutral{% endif %}">
+                                {% if emp.is_active %}{% t "employee_status_active" %}{% else %}{% t "employee_status_inactive" %}{% endif %}
+                            </span>
+                        </td>
+                        <td>{{ emp.created_at|date:"d/m/Y" }}</td>
+                        <td>
+                            <div class="employee-row-actions">
+                                <button
+                                    type="button"
+                                    class="btn-pro btn-pro-ghost btn-pro-sm employee-action-btn employee-action-btn--edit"
+                                    data-edit-employee
+                                    data-url="{% url 'users:employee_update' pk=emp.pk %}"
+                                    data-first-name="{{ emp.first_name }}"
+                                    data-last-name="{{ emp.last_name }}"
+                                    data-phone="{{ emp.phone }}"
+                                    data-role="{{ emp.role }}"
+                                    data-active="{{ emp.is_active|yesno:'true,false' }}"
+                                    aria-label="{% t 'edit' %} {{ emp.get_full_name|default:emp.email }}"
+                                    title="{% t 'edit' %}"
+                                >
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="btn-pro btn-pro-ghost btn-pro-sm employee-action-btn employee-action-btn--delete"
+                                    data-delete-employee
+                                    data-url="{% url 'users:employee_delete' pk=emp.pk %}"
+                                    data-name="{{ emp.get_full_name|default:emp.email }}"
+                                    aria-label="{% t 'delete' %} {{ emp.get_full_name|default:emp.email }}"
+                                    title="{% t 'delete' %}"
+                                >
+                                    <i class="bi bi-trash3" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <div class="empty-state-icon"><i class="bi bi-people" aria-hidden="true"></i></div>
+                                <h2 class="empty-state-title">
+                                    {% if search_query or role_filter %}{% t "employee_no_matching_results" %}{% else %}{% t "no_employees" %}{% endif %}
+                                </h2>
+                                <p class="empty-state-desc">
+                                    {% if search_query or role_filter %}{% t "employee_no_matching_description" %}{% else %}{% t "employee_empty_description" %}{% endif %}
+                                </p>
+                                <button type="button" class="btn-pro btn-pro-primary" data-open-employee-create>
+                                    <i class="bi bi-person-plus" aria-hidden="true"></i> {% t "add_employee" %}
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {% if page_obj.has_other_pages %}
+    <div class="employee-pagination">
+        <span class="text-pro-sm text-pro-muted">{% t "page" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        <nav class="pagination-pro" aria-label="{% t 'pagination' %}">
+            {% if previous_page_url %}
+            <a href="{{ previous_page_url }}" aria-label="{% t 'previous' %}">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i> {% t "previous" %}
+            </a>
+            {% endif %}
+            {% for page in page_links %}
+                {% if page.is_current %}
+                <span class="active" aria-current="page">{{ page.number }}</span>
+                {% else %}
+                <a href="{{ page.url }}">{{ page.number }}</a>
+                {% endif %}
+            {% endfor %}
+            {% if next_page_url %}
+            <a href="{{ next_page_url }}" aria-label="{% t 'next' %}">
+                {% t "next" %} <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+            {% endif %}
+        </nav>
+    </div>
+    {% endif %}
+</main>
+
+<div class="employee-modal" id="employee-create-modal" hidden>
+    <section class="employee-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="employee-create-title" aria-describedby="employee-create-subtitle">
+        <header class="employee-modal-header">
+            <div>
+                <h2 class="employee-modal-title" id="employee-create-title">{% t "add_employee" %}</h2>
+                <p class="employee-modal-subtitle" id="employee-create-subtitle">{% t "employee_create_subtitle" %}</p>
             </div>
-            <div class="input-pro-group" style="min-width:150px;margin-bottom:0">
-                <select class="input-pro" name="role">
-                    <option value="">{% t "all_roles" %}</option>
-                    <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Admin</option>
-                    <option value="manager" {% if role_filter == 'manager' %}selected{% endif %}>{% t "manager" %}</option>
-                    <option value="warehouse" {% if role_filter == 'warehouse' %}selected{% endif %}>{% t "warehouse_role" %}</option>
-                    <option value="cashier" {% if role_filter == 'cashier' %}selected{% endif %}>{% t "cashier" %}</option>
-                </select>
+            <button type="button" class="employee-modal-close" data-modal-close aria-label="{% t 'close' %}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </header>
+        <form class="employee-modal-form" method="post" action="{% url 'users:employee_create' %}">
+            {% csrf_token %}
+            <div class="employee-modal-fields">
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="employee-create-first-name">{% t "first_name" %} <span class="employee-required">*</span></label>
+                    <input class="input-pro" id="employee-create-first-name" name="first_name" type="text" maxlength="100" placeholder="{% t 'employee_first_name_placeholder' %}" autocomplete="given-name" required>
+                </div>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="employee-create-last-name">{% t "last_name" %} <span class="employee-required">*</span></label>
+                    <input class="input-pro" id="employee-create-last-name" name="last_name" type="text" maxlength="100" placeholder="{% t 'employee_last_name_placeholder' %}" autocomplete="family-name" required>
+                </div>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="employee-create-email">{% t "email" %} <span class="employee-required">*</span></label>
+                    <input class="input-pro" id="employee-create-email" name="email" type="email" placeholder="{% t 'employee_email_placeholder' %}" autocomplete="email" required>
+                </div>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="employee-create-phone">{% t "phone" %}</label>
+                    <input class="input-pro" id="employee-create-phone" name="phone" type="tel" placeholder="{% t 'employee_phone_placeholder' %}" autocomplete="tel">
+                </div>
+                <div class="input-pro-group employee-modal-field--wide">
+                    <label class="input-pro-label" for="employee-create-role">{% t "role" %} <span class="employee-required">*</span></label>
+                    <select class="input-pro" id="employee-create-role" name="role" required>
+                        <option value="" selected disabled>{% t "employee_select_role" %}</option>
+                        {% for role in role_options %}
+                        <option value="{{ role.value }}">{{ role.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="employee-create-password">{% t "employee_password_label" %} <span class="employee-required">*</span></label>
+                    <input class="input-pro" id="employee-create-password" name="password1" type="password" placeholder="{% t 'employee_password_placeholder' %}" autocomplete="new-password" required>
+                </div>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="employee-create-password-confirm">{% t "employee_confirm_password_label" %} <span class="employee-required">*</span></label>
+                    <input class="input-pro" id="employee-create-password-confirm" name="password2" type="password" placeholder="{% t 'employee_confirm_password_placeholder' %}" autocomplete="new-password" required>
+                </div>
             </div>
-            <button class="btn-pro btn-pro-primary" type="submit"><i class="bi bi-search"></i></button>
+            <footer class="employee-modal-footer">
+                <button type="button" class="btn-pro btn-pro-secondary" data-modal-close>{% t "cancel" %}</button>
+                <button type="submit" class="btn-pro btn-pro-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> {% t "save" %}</button>
+            </footer>
         </form>
-    </div>
+    </section>
 </div>
 
-<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem">
-    {% for emp in employees %}
-    <div class="card-pro">
-        <div class="card-pro-body">
-            <div class="d-flex align-center gap-3 mb-3">
-                <div style="width:48px;height:48px;border-radius:12px;background:var(--primary-50);display:flex;align-items:center;justify-content:center;color:var(--primary-600);font-size:1.125rem;font-weight:700;flex-shrink:0">
-                    {% if emp.profile_picture %}<img src="{{ emp.profile_picture.url }}" style="width:48px;height:48px;border-radius:12px;object-fit:cover" alt="">
-                    {% else %}{{ emp.get_full_name|default:emp.username|first|upper }}{% endif %}
+<div class="employee-modal" id="employee-edit-modal" hidden>
+    <section class="employee-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="employee-edit-title" aria-describedby="employee-edit-subtitle">
+        <header class="employee-modal-header">
+            <div>
+                <h2 class="employee-modal-title" id="employee-edit-title">{% t "edit_employee" %}</h2>
+                <p class="employee-modal-subtitle" id="employee-edit-subtitle">{% t "employee_edit_subtitle" %}</p>
+            </div>
+            <button type="button" class="employee-modal-close" data-modal-close aria-label="{% t 'close' %}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </header>
+        <form class="employee-modal-form" id="employee-edit-form" method="post" action="">
+            {% csrf_token %}
+            <div class="employee-modal-fields">
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="employee-edit-first-name">{% t "first_name" %} <span class="employee-required">*</span></label>
+                    <input class="input-pro" id="employee-edit-first-name" name="first_name" type="text" maxlength="100" placeholder="{% t 'employee_first_name_placeholder' %}" autocomplete="given-name" required>
                 </div>
-                <div style="flex:1;min-width:0">
-                    <h5 class="fw-600 mb-0" style="color:var(--gray-900)">{{ emp.get_full_name|default:emp.username }}</h5>
-                    <span class="badge-pro badge-pro-{% if emp.role == 'admin' %}danger{% elif emp.role == 'manager' %}warning{% elif emp.role == 'warehouse' %}info{% else %}primary{% endif %}">{{ emp.get_role_display }}</span>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="employee-edit-last-name">{% t "last_name" %} <span class="employee-required">*</span></label>
+                    <input class="input-pro" id="employee-edit-last-name" name="last_name" type="text" maxlength="100" placeholder="{% t 'employee_last_name_placeholder' %}" autocomplete="family-name" required>
                 </div>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="employee-edit-phone">{% t "phone" %}</label>
+                    <input class="input-pro" id="employee-edit-phone" name="phone" type="tel" placeholder="{% t 'employee_phone_placeholder' %}" autocomplete="tel">
+                </div>
+                <div class="input-pro-group">
+                    <label class="input-pro-label" for="employee-edit-role">{% t "role" %} <span class="employee-required">*</span></label>
+                    <select class="input-pro" id="employee-edit-role" name="role" required>
+                        {% for role in role_options %}
+                        <option value="{{ role.value }}">{{ role.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <label class="employee-modal-checkbox">
+                    <input id="employee-edit-active" name="is_active" type="checkbox">
+                    <span>{% t "employee_status_active" %}</span>
+                </label>
             </div>
-            <div class="mb-2">
-                {% if emp.position %}<div class="text-pro-sm text-pro-muted mb-1"><i class="bi bi-briefcase"></i> {{ emp.position }}</div>{% endif %}
-                {% if emp.phone %}<div class="text-pro-sm text-pro-muted mb-1"><i class="bi bi-telephone"></i> {{ emp.phone }}</div>{% endif %}
-                {% if emp.email %}<div class="text-pro-sm text-pro-muted"><i class="bi bi-envelope"></i> {{ emp.email }}</div>{% endif %}
-            </div>
-            <div class="d-flex gap-1" style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid var(--gray-100)">
-                <a href="{% url 'users:employee_update' pk=emp.pk %}" class="btn-pro btn-pro-ghost btn-pro-sm" style="flex:1;justify-content:center"><i class="bi bi-pencil"></i> {% t "edit" %}</a>
-                <a href="{% url 'users:employee_delete' pk=emp.pk %}" class="btn-pro btn-pro-ghost btn-pro-sm"><i class="bi bi-trash" style="color:var(--danger-500)"></i></a>
-            </div>
-        </div>
-    </div>
-    {% empty %}
-    <div class="card-pro" style="grid-column:1/-1">
-        <div class="card-pro-body">
-            <div class="empty-state">
-                <div class="empty-state-icon"><i class="bi bi-people"></i></div>
-                <h5 class="empty-state-title">{% t "no_employees" %}</h5>
-                <p class="empty-state-desc">{% t "add_first_product" %}</p>
-                <a href="{% url 'users:employee_create' %}" class="btn-pro btn-pro-primary"><i class="bi bi-plus-circle"></i> {% t "add_employee" %}</a>
-            </div>
-        </div>
-    </div>
-    {% endfor %}
+            <footer class="employee-modal-footer">
+                <button type="button" class="btn-pro btn-pro-secondary" data-modal-close>{% t "cancel" %}</button>
+                <button type="submit" class="btn-pro btn-pro-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> {% t "save" %}</button>
+            </footer>
+        </form>
+    </section>
 </div>
 
-{% if page_obj.has_other_pages %}
-<div class="d-flex justify-between align-center mt-4">
-    <span class="text-pro-sm text-pro-muted">{% t "page" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-    <div class="pagination-pro">
-        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if role_filter %}&role={{ role_filter }}{% endif %}"><i class="bi bi-chevron-left"></i></a>{% endif %}
-        {% for num in page_obj.paginator.page_range %}
-            {% if page_obj.number == num %}<span class="active">{{ num }}</span>
-            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}<a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if role_filter %}&role={{ role_filter }}{% endif %}">{{ num }}</a>{% endif %}
-        {% endfor %}
-        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if role_filter %}&role={{ role_filter }}{% endif %}"><i class="bi bi-chevron-right"></i></a>{% endif %}
-    </div>
+<div class="employee-modal" id="employee-delete-modal" hidden>
+    <section class="employee-modal-dialog employee-modal-dialog--compact" role="dialog" aria-modal="true" aria-labelledby="employee-delete-title" aria-describedby="employee-delete-description">
+        <header class="employee-modal-header">
+            <h2 class="employee-modal-title" id="employee-delete-title">{% t "employee_delete_title" %}</h2>
+            <button type="button" class="employee-modal-close" data-modal-close aria-label="{% t 'close' %}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </header>
+        <form class="employee-modal-form" id="employee-delete-form" method="post" action="">
+            {% csrf_token %}
+            <p class="employee-delete-copy" id="employee-delete-description">{% t "employee_delete_confirmation" %}</p>
+            <p class="employee-name" id="employee-delete-name"></p>
+            <footer class="employee-modal-footer">
+                <button type="button" class="btn-pro btn-pro-secondary" data-modal-close>{% t "cancel" %}</button>
+                <button type="submit" class="btn-pro btn-pro-danger"><i class="bi bi-trash3" aria-hidden="true"></i> {% t "delete" %}</button>
+            </footer>
+        </form>
+    </section>
 </div>
-{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+    const createModal = document.getElementById('employee-create-modal');
+    const editModal = document.getElementById('employee-edit-modal');
+    const deleteModal = document.getElementById('employee-delete-modal');
+    const editForm = document.getElementById('employee-edit-form');
+    const deleteForm = document.getElementById('employee-delete-form');
+    const deleteName = document.getElementById('employee-delete-name');
+    let activeModal = null;
+    let returnFocus = null;
+
+    const focusableSelector = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+
+    function openModal(modal, trigger) {
+        if (activeModal) {
+            activeModal.hidden = true;
+        }
+        returnFocus = trigger;
+        activeModal = modal;
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        const firstFocusable = modal.querySelector(focusableSelector);
+        if (firstFocusable) firstFocusable.focus();
+    }
+
+    function closeModal() {
+        if (!activeModal) return;
+        activeModal.hidden = true;
+        activeModal = null;
+        document.body.style.removeProperty('overflow');
+        if (returnFocus && returnFocus.isConnected) returnFocus.focus();
+        returnFocus = null;
+    }
+
+    document.getElementById('employeeCreateButton').addEventListener('click', event => {
+        openModal(createModal, event.currentTarget);
+    });
+
+    document.querySelectorAll('[data-open-employee-create]').forEach(button => {
+        button.addEventListener('click', () => openModal(createModal, button));
+    });
+
+    document.querySelectorAll('[data-edit-employee]').forEach(button => {
+        button.addEventListener('click', () => {
+            editForm.action = button.dataset.url;
+            editForm.elements.first_name.value = button.dataset.firstName || '';
+            editForm.elements.last_name.value = button.dataset.lastName || '';
+            editForm.elements.phone.value = button.dataset.phone || '';
+            editForm.elements.role.value = button.dataset.role || '';
+            editForm.elements.is_active.checked = button.dataset.active === 'true';
+            openModal(editModal, button);
+        });
+    });
+
+    document.querySelectorAll('[data-delete-employee]').forEach(button => {
+        button.addEventListener('click', () => {
+            deleteForm.action = button.dataset.url;
+            deleteName.textContent = button.dataset.name || '';
+            openModal(deleteModal, button);
+        });
+    });
+
+    document.querySelectorAll('[data-modal-close]').forEach(button => {
+        button.addEventListener('click', closeModal);
+    });
+
+    [createModal, editModal, deleteModal].forEach(modal => {
+        modal.addEventListener('click', event => {
+            if (event.target === modal) closeModal();
+        });
+    });
+
+    document.addEventListener('keydown', event => {
+        if (!activeModal) return;
+        if (event.key === 'Escape') {
+            closeModal();
+            return;
+        }
+        if (event.key !== 'Tab') return;
+
+        const focusable = [...activeModal.querySelectorAll(focusableSelector)]
+            .filter(element => element.getClientRects().length);
+        if (!focusable.length) {
+            event.preventDefault();
+            return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
+})();
+</script>
 {% endblock %}

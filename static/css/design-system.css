@@ -82,6 +82,8 @@ html[data-theme="dark"] body {
   --danger-50: #fef2f2;
   --danger-100: #fee2e2;
   --danger-200: #fecaca;
+  --danger-300: #fca5a5;
+  --danger-400: #f87171;
   --danger-500: #ef4444;
   --danger-600: #dc2626;
   --danger-700: #b91c1c;
@@ -90,6 +92,8 @@ html[data-theme="dark"] body {
   --info-50: #eff6ff;
   --info-100: #dbeafe;
   --info-200: #bfdbfe;
+  --info-300: #93c5fd;
+  --info-400: #60a5fa;
   --info-500: #3b82f6;
   --info-600: #2563eb;
   --info-700: #1d4ed8;
@@ -225,6 +229,16 @@ html[data-theme="dark"] body {
   --shadow-card: 0 20px 25px -5px rgba(15, 23, 42, 0.10), 0 8px 10px -6px rgba(15, 23, 42, 0.05);
   --shadow-focus: 0 0 0 3px rgba(79, 70, 229, 0.20);
   --shadow-focus-error: 0 0 0 3px rgba(239, 68, 68, 0.20);
+
+  /* --- Semantic icon-action frames ---
+     Fixed tints keep the blue edit / red delete icon buttons distinct from
+     neutral ghost controls in both themes. The backdrop is shared by the
+     three employee dialogs so they open with the same instant dark scrim. */
+  --action-edit-frame: rgba(59, 130, 246, 0.14);
+  --action-edit-frame-hover: rgba(59, 130, 246, 0.24);
+  --action-delete-frame: rgba(239, 68, 68, 0.16);
+  --action-delete-frame-hover: rgba(239, 68, 68, 0.26);
+  --modal-backdrop: rgba(2, 6, 23, 0.72);
 
   /* --- Typography scale --- */
   --text-xs: 0.7rem;

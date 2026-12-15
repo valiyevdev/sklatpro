@@ -111,6 +111,9 @@ class ActivityTimelineTests(TestCase):
             'transaction_updated',
             'transaction_deleted',
             'transfer_created',
+            'shipment_status_changed',
+            'delivery_status_changed',
+            'shipment_assigned',
         )
         for language in ('uz', 'uz_cyr', 'ru', 'en'):
             for activity_type in activity_types:
@@ -180,7 +183,7 @@ class ActivityTimelineTests(TestCase):
                 'Financial transaction created: Customer payment 20000.00',
                 '20 000 so\'m',
             ),
-            ('income_created', 'Income of 1250000 created.', '1 250 000 so\'m created.'),
+            ('income_created', 'Income of 1250000 created.', '1 250 000 so\'m'),
             ('supplier_debt_paid', 'Miqdor: 12 500 so\'m', '12 500 so\'m'),
         )
         for activity_type, description, expected_amount in descriptions:
@@ -202,3 +205,121 @@ class ActivityTimelineTests(TestCase):
                 self.assertTrue(
                     any(expected_amount in description for description in rendered_descriptions)
                 )
+
+    def test_finance_descriptions_are_localized_and_preserve_dynamic_values(self):
+        examples = (
+            (
+                'account_created',
+                'Financial account "Cash wallet" created.',
+                'activity_message_account_created',
+                {'name': 'Cash wallet'},
+            ),
+            (
+                'account_updated',
+                'Financial account "Cash wallet" updated.',
+                'activity_message_account_updated',
+                {'name': 'Cash wallet'},
+            ),
+            (
+                'account_deleted',
+                'Financial account "Cash wallet" deleted.',
+                'activity_message_account_deleted',
+                {'name': 'Cash wallet'},
+            ),
+            (
+                'budget_created',
+                'Budget "Quarterly plan" created.',
+                'activity_message_budget_created',
+                {'name': 'Quarterly plan'},
+            ),
+            (
+                'transfer_created',
+                'Transfer of 125000 from "Cash" to "Bank".',
+                'activity_message_transfer',
+                {
+                    'amount': "125 000 so'm",
+                    'from_account': 'Cash',
+                    'to_account': 'Bank',
+                },
+            ),
+            (
+                'expense_created',
+                'Expense created: 20000',
+                'activity_message_amount',
+                {'amount': "20 000 so'm"},
+            ),
+            (
+                'transaction_created',
+                'Financial transaction created: Customer payment 20000.00',
+                'activity_message_amount',
+                {'amount': "20 000 so'm"},
+            ),
+            (
+                'income_created',
+                'Income of 1250000 created.',
+                'activity_message_amount',
+                {'amount': "1 250 000 so'm"},
+            ),
+        )
+        activities = {}
+        for activity_type, description, _, _ in examples:
+            activities[activity_type] = Activity.objects.create(
+                company=self.company,
+                activity_type=activity_type,
+                description=description,
+                user=self.user,
+            )
+
+        for language in ('uz', 'uz_cyr', 'ru', 'en'):
+            with self.subTest(language=language):
+                self.set_language(language)
+                response = self.client.get(reverse('activity:activity_timeline'))
+                page_activities = {
+                    activity.activity_type: activity
+                    for activity in response.context['page_obj']
+                }
+                localized_descriptions = ' '.join(
+                    activity.display_description
+                    for activity in page_activities.values()
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertNotIn('Financial account', localized_descriptions)
+                if language != 'en':
+                    self.assertNotIn(
+                        'Budget "Quarterly plan" created.',
+                        localized_descriptions,
+                    )
+                for activity_type, _, translation_key, values in examples:
+                    with self.subTest(activity_type=activity_type):
+                        if translation_key == 'activity_message_amount':
+                            values = {
+                                **values,
+                                'label': get_translation(
+                                    f'activity_{activity_type}',
+                                    language,
+                                ),
+                            }
+                        expected = get_translation(translation_key, language).format(
+                            **values,
+                        )
+                        self.assertEqual(
+                            page_activities[activity_type].display_description,
+                            expected,
+                        )
+
+    def test_activity_badges_use_semantic_colors_for_create_update_and_delete(self):
+        for activity_type in ('account_created', 'account_updated', 'account_deleted'):
+            action = activity_type[len('account_'):]
+            Activity.objects.create(
+                company=self.company,
+                activity_type=activity_type,
+                description=f'Financial account "Reserve" {action}.',
+                user=self.user,
+            )
+
+        response = self.client.get(reverse('activity:activity_timeline'))
+
+        self.assertContains(response, 'act-badge--success')
+        self.assertContains(response, 'act-badge--warning')
+        self.assertContains(response, 'act-badge--danger')

@@ -9,16 +9,64 @@ from pathlib import Path
 
 from playwright.sync_api import Page, sync_playwright
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from core.translations import get_translation
+
 
 BASE_URL = os.environ.get("SKLAT_BASE_URL", "http://127.0.0.1:8000")
 POS_PATH = os.environ.get("SKLAT_POS_PATH", "/pos/workspace/")
 INVENTORY_PATH = os.environ.get("SKLAT_INVENTORY_PATH", "/inventory/table/")
+EMPLOYEES_PATH = os.environ.get("SKLAT_EMPLOYEES_PATH", "/users/employees/")
 EMAIL = os.environ.get("SKLAT_DEMO_EMAIL", "demo@sklat.local")
 PASSWORD = os.environ.get("SKLAT_DEMO_PASSWORD", "demo12345")
 TERMINAL_ID = os.environ.get("SKLAT_TERMINAL_ID", "")
 SCREEN_DIR = Path(__file__).resolve().parent / "screens"
 VIEWPORTS = ((1024, 768), (1280, 720), (1440, 900), (1536, 864), (1920, 1080), (390, 844))
 INVENTORY_VIEWPORTS = ((1280, 720), (1536, 864), (1920, 1080), (390, 844))
+EMPLOYEE_VIEWPORTS = ((1280, 720), (1024, 768), (390, 844))
+EMPLOYEE_LANGUAGES = ("uz", "uz_cyr", "ru", "en")
+EMPLOYEE_TRANSLATION_KEYS = (
+    "employees",
+    "employees_subtitle",
+    "employee_filters",
+    "search_placeholder",
+    "all_roles",
+    "employee_filter_button",
+    "employee_table_name",
+    "employee_table_email",
+    "employee_table_phone",
+    "employee_table_role",
+    "employee_table_status",
+    "employee_table_created",
+    "employee_table_actions",
+    "employee_status_active",
+    "employee_role_company_admin",
+    "employee_role_manager",
+    "employee_role_staff",
+    "employee_role_viewer",
+    "add_employee",
+    "edit_employee",
+    "employee_create_subtitle",
+    "employee_edit_subtitle",
+    "employee_delete_title",
+    "employee_delete_confirmation",
+    "first_name",
+    "last_name",
+    "email",
+    "phone",
+    "role",
+    "employee_password_label",
+    "employee_confirm_password_label",
+    "employee_first_name_placeholder",
+    "employee_last_name_placeholder",
+    "employee_email_placeholder",
+    "employee_phone_placeholder",
+    "employee_select_role",
+    "employee_password_placeholder",
+    "employee_confirm_password_placeholder",
+    "cancel",
+    "save",
+)
 
 
 def login_if_needed(page: Page) -> None:
@@ -135,6 +183,352 @@ INVENTORY_AUDIT = """() => {
     }
     return {failures, tableVisible, cards, rows: tableVisible ? table.querySelectorAll('.table-pro__row').length : 0};
 }"""
+
+
+EMPLOYEE_AUDIT = """() => {
+    const failures = [];
+    const add = (type, selector, numbers) => failures.push({type, selector, numbers});
+    const visible = (node) => {
+        const style = getComputedStyle(node);
+        const box = node.getBoundingClientRect();
+        return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) !== 0 && box.width > 0 && box.height > 0;
+    };
+    const label = (node) => node.getAttribute('aria-label') || node.innerText?.trim().slice(0, 60) || node.tagName.toLowerCase();
+    const root = document.querySelector('.employees-page');
+    if (!root) return {failures: [{type:'missing-page', selector:'.employees-page', numbers:'not found'}], rows: 0};
+
+    if (document.documentElement.scrollWidth > innerWidth + 1) add('page-horizontal-overflow', 'html', `scrollWidth=${document.documentElement.scrollWidth}, width=${innerWidth}`);
+    const wrap = root.querySelector('.employee-table-wrap');
+    if (!wrap || getComputedStyle(wrap).overflowX !== 'auto') add('table-scroll', '.employee-table-wrap', wrap ? getComputedStyle(wrap).overflowX : 'missing');
+    if (wrap) {
+        const style = wrap.getAttribute('style') || '';
+        for (const part of ['overflow-x: auto', '-webkit-overflow-scrolling: touch', 'width: 100%', 'max-width: 100%']) {
+            if (!style.includes(part)) add('scroll-style', '.employee-table-wrap', part);
+        }
+    }
+
+    const table = root.querySelector('.employees-table');
+    const rows = [...table.querySelectorAll('tbody tr')].filter(visible);
+    if (!rows.length) add('empty-table', '.employees-table', 'no visible rows');
+    const header = table.querySelector('thead th');
+    const row = rows[0];
+    const tokenColor = (name) => {
+        const probe = document.createElement('div');
+        probe.style.backgroundColor = `var(${name})`;
+        document.body.appendChild(probe);
+        const value = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return value;
+    };
+    if (header && row) {
+        const headBg = getComputedStyle(header).backgroundColor;
+        const rowBg = getComputedStyle(row).backgroundColor;
+        if (headBg === rowBg) add('hover-header-clash', 'tbody tr:hover', `header=${headBg}, row=${rowBg}`);
+        if (headBg === 'rgba(0, 0, 0, 0)' || rowBg === 'rgba(0, 0, 0, 0)') add('hover-tint-missing', 'tbody tr:hover', `header=${headBg}, row=${rowBg}`);
+        if (rowBg === tokenColor('--bg-surface-hover')) add('hover-blend', 'tbody tr:hover', rowBg);
+        const cell = row.querySelector('td');
+        const cellBorder = getComputedStyle(cell).borderBottomColor;
+        if (cellBorder === 'rgba(0, 0, 0, 0)' || cellBorder === headBg) add('row-border', 'tbody td', cellBorder);
+        if (getComputedStyle(cell).borderLeftColor === headBg) add('hover-accent', 'tbody td:first-child', getComputedStyle(cell).borderLeftColor);
+    }
+
+    if (document.documentElement.dataset.theme === 'dark') {
+        const darkSurfaces = [
+            [document.body, '--bg-page', 'body'],
+            [root.querySelector('.employee-filter-card'), '--bg-surface', 'filter-card'],
+            [root.querySelector('.employee-table-card'), '--bg-surface', 'table-card'],
+            [document.getElementById('employee-search'), '--bg-surface', 'search-input'],
+            [document.getElementById('employee-role-filter'), '--bg-surface', 'role-select'],
+        ];
+        for (const [node, token, name] of darkSurfaces) {
+            if (!node) continue;
+            const actual = getComputedStyle(node).backgroundColor;
+            if (actual !== tokenColor(token)) add('dark-surface', name, `${actual} != ${token}`);
+        }
+    }
+
+    const parseRgb = (value) => (value.match(/\\d+(\\.\\d+)?/g) || []).slice(0, 3).map(Number);
+    const edit = root.querySelector('.employee-action-btn--edit');
+    const del = root.querySelector('.employee-action-btn--delete');
+    if (!edit || !del) add('missing-actions', '.employee-row-actions', 'edit/delete button missing');
+    else {
+        const editStyle = getComputedStyle(edit);
+        const delStyle = getComputedStyle(del);
+        const [er, eg, eb] = parseRgb(editStyle.color);
+        const [dr, dg, db] = parseRgb(delStyle.color);
+        if (!(eb > er && eg > er)) add('edit-icon-color', '.employee-action-btn--edit', editStyle.color);
+        if (!(dr > dg && dr > db)) add('delete-icon-color', '.employee-action-btn--delete', delStyle.color);
+        if (editStyle.backgroundColor === 'rgba(0, 0, 0, 0)') add('edit-frame', '.employee-action-btn--edit', editStyle.backgroundColor);
+        if (delStyle.backgroundColor === 'rgba(0, 0, 0, 0)') add('delete-frame', '.employee-action-btn--delete', delStyle.backgroundColor);
+        if (edit.querySelector('span') || del.querySelector('span')) add('action-text-label', '.employee-row-actions', 'text label inside icon button');
+    }
+
+    const create = document.getElementById('employeeCreateButton');
+    if (!create) add('missing-create', '#employeeCreateButton', 'not found');
+    else {
+        const style = getComputedStyle(create);
+        if (!style.backgroundImage.includes('linear-gradient')) add('create-gradient', '#employeeCreateButton', style.backgroundImage);
+        if (style.boxShadow === 'none') add('create-shadow', '#employeeCreateButton', 'none');
+        if (parseRgb(style.borderTopColor).length !== 3) add('create-border', '#employeeCreateButton', style.borderTopColor);
+    }
+
+    const interactive = [...root.querySelectorAll('button,a,input,select')].filter(visible);
+    const isParent = (a, b) => a.contains(b) || b.contains(a);
+    for (let i = 0; i < interactive.length; i++) for (let j = i + 1; j < interactive.length; j++) {
+        const a = interactive[i], b = interactive[j];
+        if (isParent(a, b)) continue;
+        const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
+        const w = Math.min(ar.right, br.right) - Math.max(ar.left, br.left);
+        const h = Math.min(ar.bottom, br.bottom) - Math.max(ar.top, br.top);
+        if (w > 2 && h > 2) add('interactive-intersection', `${label(a)} <> ${label(b)}`, `intersection=${w.toFixed(1)}x${h.toFixed(1)}`);
+    }
+    for (const node of [...root.querySelectorAll('button,a,span,h1,p')].filter(visible)) {
+        if (node.closest('[data-allow-truncate]') || node.closest('.employee-table-wrap')) continue;
+        if (node.scrollWidth > node.clientWidth + 1) add('text-clipping', label(node), `scrollWidth=${node.scrollWidth}, clientWidth=${node.clientWidth}`);
+    }
+    return {failures, rows: rows.length};
+}"""
+
+
+EMPLOYEE_MODAL_AUDIT = """async () => {
+    const failures = [];
+    const add = (type, selector, numbers) => failures.push({type, selector, numbers});
+    const modal = document.querySelector('.employee-modal:not([hidden])');
+    if (!modal) return {failures: [{type:'modal-not-open', selector:'.employee-modal', numbers:'hidden'}]};
+    const root = document.documentElement;
+    const dark = (root.dataset.theme || (root.classList.contains('dark') ? 'dark' : 'light')) === 'dark';
+    const colorOfVar = (name) => {
+        const probe = document.createElement('span');
+        probe.style.color = `var(${name})`;
+        document.body.appendChild(probe);
+        const value = getComputedStyle(probe).color;
+        probe.remove();
+        return value;
+    };
+    const labelColor = colorOfVar(dark ? '--gray-600' : '--info-700');
+    const requiredColor = colorOfVar(dark ? '--info-300' : '--info-600');
+    const placeholderColor = colorOfVar('--gray-500');
+    const selectPlaceholderColor = colorOfVar(dark ? '--info-300' : '--info-700');
+    const focusBorder = colorOfVar('--primary-500');
+    const secondaryBorder = colorOfVar('--border-input');
+    const style = getComputedStyle(modal);
+    if (style.backgroundColor !== 'rgba(2, 6, 23, 0.72)') add('modal-backdrop', '.employee-modal', style.backgroundColor);
+    if (!/blur\\(4px\\)/.test(style.backdropFilter || style.webkitBackdropFilter || '')) add('modal-backdrop-blur', '.employee-modal', style.backdropFilter || style.webkitBackdropFilter);
+    if (style.zIndex !== '999') add('modal-z-index', '.employee-modal', style.zIndex);
+    if (style.animationName !== 'none') add('modal-animation', '.employee-modal', style.animationName);
+    const dialog = modal.querySelector('.employee-modal-dialog');
+    const box = dialog.getBoundingClientRect();
+    if (box.left < -1 || box.right > innerWidth + 1) add('modal-viewport-boundary', '.employee-modal-dialog', `left=${box.left.toFixed(1)}, right=${box.right.toFixed(1)}, width=${innerWidth}`);
+    if (box.top < -1 || box.bottom > innerHeight + 1) add('modal-viewport-height', '.employee-modal-dialog', `top=${box.top.toFixed(1)}, bottom=${box.bottom.toFixed(1)}, height=${innerHeight}`);
+    if (dialog.scrollWidth > dialog.clientWidth + 1) add('modal-overflow', '.employee-modal-dialog', `scrollWidth=${dialog.scrollWidth}, clientWidth=${dialog.clientWidth}`);
+    const header = modal.querySelector('.employee-modal-header');
+    if (!header || !getComputedStyle(header).boxShadow.includes('inset')) add('modal-header-accent', '.employee-modal-header', header ? getComputedStyle(header).boxShadow : 'missing');
+    const title = modal.querySelector('.employee-modal-title');
+    if (!title || !title.innerText.trim()) add('modal-title', '.employee-modal-title', 'empty');
+    const subtitle = modal.querySelector('.employee-modal-subtitle');
+    if (subtitle && getComputedStyle(subtitle).color !== selectPlaceholderColor) add('modal-subtitle-accent', '.employee-modal-subtitle', getComputedStyle(subtitle).color);
+    const labels = [...modal.querySelectorAll('label.input-pro-label')];
+    if (!labels.length) add('modal-labels', 'label.input-pro-label', 'missing');
+    for (const label of labels) {
+        if (!label.innerText.trim()) add('modal-label-empty', label.getAttribute('for') || 'label', 'empty');
+        if (getComputedStyle(label).color !== labelColor) add('modal-label-color', label.getAttribute('for') || 'label', `${getComputedStyle(label).color} != ${labelColor}`);
+    }
+    for (const marker of modal.querySelectorAll('.employee-required')) {
+        if (marker.innerText.trim() !== '*') add('modal-required-marker', marker.parentElement.getAttribute('for') || 'label', marker.innerText.trim());
+        if (getComputedStyle(marker).color !== requiredColor) add('modal-required-color', marker.parentElement.getAttribute('for') || 'label', `${getComputedStyle(marker).color} != ${requiredColor}`);
+    }
+    for (const field of modal.querySelectorAll('input.input-pro[placeholder]')) {
+        const color = getComputedStyle(field, '::placeholder').color;
+        if (color !== placeholderColor) add('modal-placeholder', field.id || field.name, `${color} != ${placeholderColor}`);
+    }
+    for (const field of modal.querySelectorAll('select.input-pro:invalid')) {
+        const color = getComputedStyle(field).color;
+        if (color !== selectPlaceholderColor) add('modal-select-placeholder', field.id || field.name, `${color} != ${selectPlaceholderColor}`);
+    }
+    const scrollTop = dialog.scrollTop;
+    for (const field of modal.querySelectorAll('input.input-pro, select.input-pro')) {
+        field.focus();
+        await new Promise(resolve => setTimeout(resolve, 250));
+        const focused = getComputedStyle(field);
+        if (focused.borderTopColor !== focusBorder) add('modal-focus-border', field.id || field.name, `${focused.borderTopColor} != ${focusBorder}`);
+        if (!focused.boxShadow || focused.boxShadow === 'none' || focused.boxShadow.includes('rgba(0, 0, 0, 0) 0px 0px 0px 0px') || !focused.boxShadow.includes('3px')) add('modal-focus-ring', field.id || field.name, focused.boxShadow);
+        field.blur();
+    }
+    dialog.scrollTop = scrollTop;
+    const secondary = modal.querySelector('.employee-modal-footer .btn-pro-secondary');
+    if (secondary && getComputedStyle(secondary).borderTopColor !== secondaryBorder) add('modal-cancel-border', '.btn-pro-secondary', getComputedStyle(secondary).borderTopColor);
+    const primary = modal.querySelector('.employee-modal-footer .btn-pro-primary');
+    if (primary && getComputedStyle(primary).borderTopColor !== focusBorder) add('modal-save-border', '.btn-pro-primary', getComputedStyle(primary).borderTopColor);
+    const visible = [...modal.querySelectorAll('button,a,input,select')].filter(node => {
+        const s = getComputedStyle(node), b = node.getBoundingClientRect();
+        return s.display !== 'none' && s.visibility !== 'hidden' && b.width > 0 && b.height > 0;
+    });
+    const isParent = (a, b) => a.contains(b) || b.contains(a);
+    for (let i = 0; i < visible.length; i++) for (let j = i + 1; j < visible.length; j++) {
+        const a = visible[i], b = visible[j];
+        if (isParent(a, b)) continue;
+        const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
+        const w = Math.min(ar.right, br.right) - Math.max(ar.left, br.left);
+        const h = Math.min(ar.bottom, br.bottom) - Math.max(ar.top, br.top);
+        if (w > 2 && h > 2) add('modal-control-overlap', a.getAttribute('aria-label') || a.innerText.slice(0, 30), `intersection=${w.toFixed(1)}x${h.toFixed(1)}`);
+    }
+    return {failures, title: title ? title.innerText.trim() : '', labelColor, requiredColor, placeholderColor, focusBorder};
+}"""
+
+
+EMPLOYEE_SCROLL_CHECK = """() => {
+    const wrap = document.querySelector('.employee-table-wrap');
+    if (!wrap) return {failures: [{type:'missing-scroll-wrap', selector:'.employee-table-wrap', numbers:'not found'}]};
+    wrap.scrollLeft = wrap.scrollWidth;
+    const last = document.querySelector('.employees-table thead th:last-child');
+    const button = document.querySelector('.employee-action-btn--delete');
+    const box = button.getBoundingClientRect();
+    const failures = [];
+    if (last && getComputedStyle(last).display === 'none') failures.push({type:'actions-hidden', selector:'thead th:last-child', numbers:'display:none'});
+    if (box.right > innerWidth + 1 || box.left < -1) failures.push({type:'actions-unreachable', selector:'.employee-action-btn--delete', numbers:`left=${box.left.toFixed(1)}, right=${box.right.toFixed(1)}, width=${innerWidth}`});
+    return {failures, scrollLeft: wrap.scrollLeft, maxScroll: wrap.scrollWidth - wrap.clientWidth};
+}"""
+
+
+def verify_employees_viewport(page: Page, width: int, height: int) -> dict:
+    console_errors: list[str] = []
+    failed_requests: list[str] = []
+    failures: list[dict] = []
+    page.on("console", lambda message: console_errors.append(message.text) if message.type == "error" else None)
+    page.on("pageerror", lambda error: console_errors.append(f"pageerror: {error}"))
+    page.on("response", lambda response: failed_requests.append(f"{response.status} {response.url}") if response.status >= 400 else None)
+    url = f"{BASE_URL}{EMPLOYEES_PATH}"
+    page.goto(url, wait_until="domcontentloaded")
+    login_if_needed(page)
+    page.goto(url, wait_until="domcontentloaded")
+    page.locator(".employees-table").wait_for(state="visible", timeout=15000)
+    page.wait_for_timeout(300)
+
+    page.locator(".employees-table tbody tr").first.hover()
+    page.wait_for_timeout(150)
+    audit = page.evaluate(EMPLOYEE_AUDIT)
+    failures.extend(audit["failures"])
+    shot = SCREEN_DIR / f"employees-{width}x{height}.png"
+    page.screenshot(path=str(shot), full_page=True)
+
+    scroll_state = page.evaluate(EMPLOYEE_SCROLL_CHECK)
+    failures.extend(scroll_state["failures"])
+    if width < 768:
+        scrolled_shot = SCREEN_DIR / f"employees-scrolled-{width}x{height}.png"
+        page.screenshot(path=str(scrolled_shot), full_page=False)
+    else:
+        scrolled_shot = ""
+
+    try:
+        page.locator("#employeeCreateButton").click()
+        modal = page.evaluate(EMPLOYEE_MODAL_AUDIT)
+        failures.extend(modal["failures"])
+        modal_shot = SCREEN_DIR / f"employees-modal-{width}x{height}.png"
+        page.screenshot(path=str(modal_shot), full_page=False)
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(120)
+        if page.locator(".employee-modal:not([hidden])").count():
+            failures.append({"type": "modal-close", "selector": ".employee-modal", "numbers": "stayed open"})
+    except Exception as exc:
+        modal_shot = ""
+        failures.append({"type": "interaction-exception", "selector": "create modal", "numbers": str(exc)})
+
+    try:
+        page.locator(".employee-action-btn--edit").first.click()
+        edit_modal = page.evaluate(EMPLOYEE_MODAL_AUDIT)
+        failures.extend(
+            {"type": f"edit-{item['type']}", "selector": item["selector"], "numbers": item["numbers"]}
+            for item in edit_modal["failures"]
+        )
+        edit_shot = SCREEN_DIR / f"employees-modal-edit-{width}x{height}.png"
+        page.screenshot(path=str(edit_shot), full_page=False)
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(120)
+        if page.locator(".employee-modal:not([hidden])").count():
+            failures.append({"type": "edit-modal-close", "selector": ".employee-modal", "numbers": "stayed open"})
+    except Exception as exc:
+        edit_shot = ""
+        failures.append({"type": "interaction-exception", "selector": "edit modal", "numbers": str(exc)})
+
+    if width < 768:
+        try:
+            page.locator(".mobile-lang-toggle").click()
+            if not page.locator("#mobileLangPanel.show").count():
+                failures.append({"type": "mobile-language-panel", "selector": "#mobileLangPanel", "numbers": "did not open"})
+            page.locator(".mobile-lang-toggle").evaluate("(el) => el.click()")
+        except Exception as exc:
+            failures.append({"type": "mobile-language-panel", "selector": ".mobile-lang-toggle", "numbers": str(exc)})
+
+    if width in (1280, 390):
+        for language in EMPLOYEE_LANGUAGES:
+            try:
+                if width < 768:
+                    option = page.locator(f'.mobile-lang-option[data-lang-code="{language}"]')
+                else:
+                    option = page.locator(f'.lang-btn[data-lang-code="{language}"]')
+                with page.expect_navigation(wait_until="domcontentloaded"):
+                    if width < 768:
+                        option.evaluate("(el) => el.click()")
+                    else:
+                        option.click()
+                page.locator("#employeeCreateButton").wait_for(state="visible", timeout=15000)
+                body_text = page.locator("body").inner_text()
+                html = (
+                    page.content()
+                    .replace("&#x27;", "'")
+                    .replace("&quot;", '"')
+                    .replace("&amp;", "&")
+                )
+                for key in EMPLOYEE_TRANSLATION_KEYS:
+                    expected = get_translation(key, language)
+                    if expected not in body_text and expected not in html:
+                        failures.append({"type": f"{language}-missing-copy", "selector": key, "numbers": expected})
+                page.locator("#employeeCreateButton").click()
+                result = page.evaluate(EMPLOYEE_MODAL_AUDIT)
+                failures.extend(
+                    {"type": f"{language}-{item['type']}", "selector": item["selector"], "numbers": item["numbers"]}
+                    for item in result["failures"]
+                )
+                title = page.locator("#employee-create-title").inner_text().strip()
+                subtitle = page.locator("#employee-create-subtitle").inner_text().strip()
+                expected_title = get_translation("add_employee", language)
+                expected_subtitle = get_translation("employee_create_subtitle", language)
+                if title != expected_title:
+                    failures.append({"type": f"{language}-modal-title", "selector": "#employee-create-title", "numbers": f"{title} != {expected_title}"})
+                if subtitle != expected_subtitle:
+                    failures.append({"type": f"{language}-modal-subtitle", "selector": "#employee-create-subtitle", "numbers": f"{subtitle} != {expected_subtitle}"})
+                page.keyboard.press("Escape")
+                page.wait_for_timeout(100)
+                page.locator(".employee-action-btn--edit").first.click()
+                edit_result = page.evaluate(EMPLOYEE_MODAL_AUDIT)
+                failures.extend(
+                    {"type": f"{language}-edit-{item['type']}", "selector": item["selector"], "numbers": item["numbers"]}
+                    for item in edit_result["failures"]
+                )
+                edit_title = page.locator("#employee-edit-title").inner_text().strip()
+                edit_subtitle = page.locator("#employee-edit-subtitle").inner_text().strip()
+                expected_edit_title = get_translation("edit_employee", language)
+                expected_edit_subtitle = get_translation("employee_edit_subtitle", language)
+                if edit_title != expected_edit_title:
+                    failures.append({"type": f"{language}-edit-modal-title", "selector": "#employee-edit-title", "numbers": f"{edit_title} != {expected_edit_title}"})
+                if edit_subtitle != expected_edit_subtitle:
+                    failures.append({"type": f"{language}-edit-modal-subtitle", "selector": "#employee-edit-subtitle", "numbers": f"{edit_subtitle} != {expected_edit_subtitle}"})
+                page.keyboard.press("Escape")
+                page.wait_for_timeout(100)
+            except Exception as exc:
+                failures.append({"type": f"{language}-language-check", "selector": "#employeeCreateButton", "numbers": str(exc)})
+
+    return {
+        "viewport": f"{width}x{height}",
+        "rows": audit.get("rows", 0),
+        "failures": failures,
+        "console_errors": console_errors,
+        "failed_requests": failed_requests,
+        "screenshot": str(shot),
+        "scrolled_screenshot": str(scrolled_shot),
+        "modal_screenshot": str(modal_shot),
+        "edit_modal_screenshot": str(edit_shot),
+    }
 
 
 def verify_inventory_viewport(page: Page, width: int, height: int) -> dict:
@@ -762,6 +1156,7 @@ def main() -> int:
     parser.add_argument("--debt-only", action="store_true", help="Check customer debt page only")
     parser.add_argument("--transactions-only", action="store_true", help="Check finance transactions page only")
     parser.add_argument("--accounts-only", action="store_true", help="Check finance accounts page only")
+    parser.add_argument("--employees-only", action="store_true", help="Check employees page only")
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -771,11 +1166,14 @@ def main() -> int:
     debt_results = []
     txn_results = []
     account_results = []
-    run_pos = not (args.inventory_only or args.debt_only or args.transactions_only or args.accounts_only)
-    run_inventory = not (args.debt_only or args.transactions_only or args.accounts_only)
-    run_debt = args.debt_only or not (args.inventory_only or args.transactions_only or args.accounts_only)
-    run_txn = args.transactions_only or not (args.inventory_only or args.debt_only or args.accounts_only)
-    run_accounts = args.accounts_only or not (args.inventory_only or args.debt_only or args.transactions_only)
+    employee_results = []
+    other_only = (args.inventory_only, args.debt_only, args.transactions_only, args.accounts_only, args.employees_only)
+    run_pos = not any(other_only)
+    run_inventory = not any((args.debt_only, args.transactions_only, args.accounts_only, args.employees_only))
+    run_debt = args.debt_only or not any((args.inventory_only, args.transactions_only, args.accounts_only, args.employees_only))
+    run_txn = args.transactions_only or not any((args.inventory_only, args.debt_only, args.accounts_only, args.employees_only))
+    run_accounts = args.accounts_only or not any((args.inventory_only, args.debt_only, args.transactions_only, args.employees_only))
+    run_employees = args.employees_only or not any(other_only[:-1])
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
         if run_pos:
@@ -788,7 +1186,7 @@ def main() -> int:
                     results.append({'viewport': f'{width}x{height}', 'product_cards': 0, 'console_errors': [str(exc)], 'failed_requests': [], 'failures': [{'type':'verifier-exception', 'selector':'page', 'numbers':str(exc)}], 'exercise_error':'', 'screenshot':''})
                 page.close()
                 context.close()
-        if run_inventory and not args.transactions_only and not args.accounts_only:
+        if run_inventory and not args.transactions_only and not args.accounts_only and not args.employees_only:
             for width, height in INVENTORY_VIEWPORTS:
                 context = browser.new_context(viewport={'width': width, 'height': height})
                 page = context.new_page()
@@ -798,7 +1196,7 @@ def main() -> int:
                     inventory_results.append({'viewport': f'{width}x{height}', 'table_visible': False, 'rows': 0, 'cards': 0, 'console_errors': [str(exc)], 'failed_requests': [], 'failures': [{'type':'verifier-exception', 'selector':'page', 'numbers':str(exc)}], 'screenshot':''})
                 page.close()
                 context.close()
-        if run_debt and not args.transactions_only and not args.accounts_only:
+        if run_debt and not args.transactions_only and not args.accounts_only and not args.employees_only:
             for width, height in DEBT_VIEWPORTS:
                 context = browser.new_context(viewport={'width': width, 'height': height})
                 page = context.new_page()
@@ -808,7 +1206,7 @@ def main() -> int:
                     debt_results.append({'viewport': f'{width}x{height}', 'rows': 0, 'cards': 0, 'has_empty': False, 'console_errors': [str(exc)], 'failed_requests': [], 'failures': [{'type':'verifier-exception', 'selector':'page', 'numbers':str(exc)}], 'screenshot':''})
                 page.close()
                 context.close()
-        if run_txn:
+        if run_txn and not args.employees_only:
             for width, height in TXN_VIEWPORTS:
                 context = browser.new_context(viewport={'width': width, 'height': height})
                 page = context.new_page()
@@ -818,7 +1216,7 @@ def main() -> int:
                     txn_results.append({'viewport': f'{width}x{height}', 'rows': 0, 'empty': False, 'console_errors': [str(exc)], 'failed_requests': [], 'failures': [{'type':'verifier-exception', 'selector':'page', 'numbers':str(exc)}], 'screenshot':'', 'modal_screenshot':''})
                 page.close()
                 context.close()
-        if run_accounts:
+        if run_accounts and not args.employees_only:
             for width, height in ACCOUNTS_VIEWPORTS:
                 context = browser.new_context(viewport={'width': width, 'height': height})
                 page = context.new_page()
@@ -826,6 +1224,16 @@ def main() -> int:
                     account_results.append(verify_accounts_viewport(page, width, height))
                 except Exception as exc:
                     account_results.append({'viewport': f'{width}x{height}', 'rows': 0, 'has_table': False, 'empty': False, 'console_errors': [str(exc)], 'failed_requests': [], 'failures': [{'type':'verifier-exception', 'selector':'page', 'numbers':str(exc)}], 'screenshot':''})
+                page.close()
+                context.close()
+        if run_employees:
+            for width, height in EMPLOYEE_VIEWPORTS:
+                context = browser.new_context(viewport={'width': width, 'height': height})
+                page = context.new_page()
+                try:
+                    employee_results.append(verify_employees_viewport(page, width, height))
+                except Exception as exc:
+                    employee_results.append({'viewport': f'{width}x{height}', 'rows': 0, 'console_errors': [str(exc)], 'failed_requests': [], 'failures': [{'type':'verifier-exception', 'selector':'page', 'numbers':str(exc)}], 'screenshot':'', 'modal_screenshot':''})
                 page.close()
                 context.close()
         browser.close()
@@ -876,6 +1284,15 @@ def main() -> int:
             print(f"FAIL | accounts {result['viewport']} | console | page | {error}")
         for response in result['failed_requests']:
             print(f"FAIL | accounts {result['viewport']} | http | page | {response}")
+        failed |= bool(result['failures'] or result['console_errors'] or result['failed_requests'])
+    for result in employee_results:
+        print(f"\n[employees {result['viewport']}] rows={result['rows']} screenshot={result['screenshot']} scrolled={result.get('scrolled_screenshot', '')} modal={result.get('modal_screenshot', '')} edit_modal={result.get('edit_modal_screenshot', '')}")
+        for failure in result['failures']:
+            print(f"FAIL | employees {result['viewport']} | {failure['type']} | {failure['selector']} | {failure['numbers']}")
+        for error in result['console_errors']:
+            print(f"FAIL | employees {result['viewport']} | console | page | {error}")
+        for response in result['failed_requests']:
+            print(f"FAIL | employees {result['viewport']} | http | page | {response}")
         failed |= bool(result['failures'] or result['console_errors'] or result['failed_requests'])
     return 1 if failed else 0
 

@@ -486,7 +486,7 @@ class AdjustmentFormRenderTests(TestCase):
         resp = self.client.get(self.url())
         self.assertEqual(resp.status_code, 200)
         html = resp.content.decode()
-        self.assertIn('adjf-head', html)
+        self.assertIn('adjf-shell', html)
         self.assertIn('adjf-card', html)
         self.assertIn('adjf-form', html)
         self.assertIn('adjf-actions', html)

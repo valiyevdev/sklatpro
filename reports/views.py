@@ -13,6 +13,47 @@ from .forms import ReportFilterForm, SavedReportForm
 from .export import export_csv
 
 
+REPORT_TYPE_TRANSLATION_KEYS = {
+    'sales_summary': 'saved_type_sales_summary',
+    'sales_trend': 'saved_type_sales_trend',
+    'sales_by_product': 'saved_type_sales_by_product',
+    'sales_by_customer': 'saved_type_sales_by_customer',
+    'sales_by_employee': 'saved_type_sales_by_employee',
+    'purchase_summary': 'saved_type_purchase_summary',
+    'purchase_by_supplier': 'saved_type_purchase_by_supplier',
+    'inventory_summary': 'saved_type_inventory_summary',
+    'stock_movement': 'saved_type_stock_movement',
+    'stock_by_warehouse': 'saved_type_stock_by_warehouse',
+    'finance_summary': 'saved_type_finance_summary',
+    'cash_flow': 'cash_flow',
+    'budget_vs_actual': 'saved_type_budget_vs_actual',
+    'abc_analysis': 'saved_type_abc_analysis',
+    'xyz_analysis': 'saved_type_xyz_analysis',
+    'abc_xyz_matrix': 'saved_type_abc_xyz_matrix',
+    'rfm_analysis': 'rfm',
+    'customer_analytics': 'customer_analytics',
+    'supplier_analytics': 'supplier_analytics',
+    'product_profitability': 'saved_type_product_profitability',
+    'order_analytics': 'order_analytics',
+    'pos_analytics': 'pos_reports',
+    'task_analytics': 'task_analytics',
+    'warehouse_analytics': 'warehouse_analytics',
+    'kpi_summary': 'kpi_dashboard',
+}
+
+
+def _saved_report_choices(language):
+    report_types = [
+        (value, _t(REPORT_TYPE_TRANSLATION_KEYS[value], language))
+        for value, _label in SavedReport.REPORT_TYPES
+    ]
+    visibility = [
+        (value, _t('visibility_' + value, language))
+        for value, _label in SavedReport.VISIBILITY
+    ]
+    return report_types, visibility
+
+
 def _ctx(request, **extra):
     company = get_company(request)
     start_date, end_date = get_date_range(request)
@@ -31,9 +72,15 @@ def reports_index(request):
     start_date, end_date = get_date_range(request)
     kpis = services.kpi_summary(company, start_date, end_date)
     saved = SavedReport.objects.filter(company=company, owner=request.user)[:10]
+    report_type_choices, visibility_choices = _saved_report_choices(
+        getattr(request, 'LANGUAGE_CODE', 'uz')
+    )
     return render(request, 'reports/reports_index.html', {
         'kpis': kpis, 'saved_reports': saved,
         'start_date': start_date, 'end_date': end_date,
+        'company': company, 'now': timezone.now(),
+        'saved_report_type_choices': report_type_choices,
+        'saved_report_visibility_choices': visibility_choices,
     })
 
 
@@ -351,14 +398,33 @@ def report_kpi(request):
 @never_cache
 def saved_report_list(request):
     company = get_company(request)
-    reports = SavedReport.objects.filter(company=company, owner=request.user)
-    return render(request, 'reports/saved_report_list.html', {'reports': reports})
+    language = getattr(request, 'LANGUAGE_CODE', 'uz')
+    reports = list(SavedReport.objects.filter(company=company, owner=request.user))
+    report_type_choices, visibility_choices = _saved_report_choices(language)
+    report_type_labels = dict(report_type_choices)
+    visibility_labels = dict(visibility_choices)
+    for report in reports:
+        report.report_type_display = report_type_labels.get(
+            report.report_type,
+            report.get_report_type_display(),
+        )
+        report.visibility_display = visibility_labels.get(
+            report.visibility,
+            report.get_visibility_display(),
+        )
+    return render(request, 'reports/saved_report_list.html', {
+        'reports': reports,
+        'report_type_choices': report_type_choices,
+        'visibility_choices': visibility_choices,
+    })
 
 
 @login_required
 @never_cache
 def saved_report_create(request):
     company = get_company(request)
+    language = getattr(request, 'LANGUAGE_CODE', 'uz')
+    report_type_choices, visibility_choices = _saved_report_choices(language)
     if request.method == 'POST':
         form = SavedReportForm(request.POST)
         if form.is_valid():
@@ -370,7 +436,11 @@ def saved_report_create(request):
             return redirect('reports:saved_report_list')
     else:
         form = SavedReportForm()
-    return render(request, 'reports/saved_report_form.html', {'form': form})
+    return render(request, 'reports/saved_report_form.html', {
+        'form': form,
+        'report_type_choices': report_type_choices,
+        'visibility_choices': visibility_choices,
+    })
 
 
 @login_required
