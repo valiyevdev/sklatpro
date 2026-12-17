@@ -4,6 +4,57 @@
 {% block title %}{% t "sales_by_customer" %} — SKLAT PRO{% endblock %}
 
 {% block content %}
+{% include "reports/_empty_state_styles.html" %}
+<style>
+    .report-export-csv-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--sp-2);
+        padding: 9px 24px;
+        min-width: 120px;
+        justify-content: center;
+        border-radius: 10px;
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-surface, #ffffff);
+        color: var(--text-primary);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+        text-decoration: none;
+        font-weight: 600;
+        transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .report-export-csv-btn:hover,
+    .report-export-csv-btn:focus-visible {
+        border-color: var(--border-focus);
+        background: var(--bg-surface-hover);
+        color: var(--text-primary);
+        box-shadow: var(--shadow-md);
+    }
+
+    .report-export-csv-btn:focus-visible {
+        box-shadow: var(--shadow-focus);
+    }
+
+    [data-theme="light"] .report-export-csv-btn {
+        color: #000000;
+        border-color: #334155;
+    }
+
+    [data-theme="dark"] .report-export-csv-btn {
+        background: rgba(15, 23, 42, 0.78);
+        color: #e2e8f0;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        box-shadow: 0 4px 12px rgba(2, 6, 23, 0.4);
+    }
+
+    [data-theme="dark"] .report-export-csv-btn:hover,
+    [data-theme="dark"] .report-export-csv-btn:focus-visible {
+        border-color: rgba(129, 140, 248, 0.6);
+        background: rgba(30, 41, 59, 0.92);
+        color: #f8fafc;
+        box-shadow: 0 6px 16px rgba(2, 6, 23, 0.5);
+    }
+</style>
 <div class="page-head">
     <a href="{% url 'reports:reports_index' %}" class="back-btn" aria-label="Orqaga">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
@@ -13,7 +64,7 @@
         <p class="page-subtitle" style="margin-top:4px">{{ start_date|date:"d M Y" }} — {{ end_date|date:"d M Y" }}</p>
     </div>
     <div class="page-actions">
-        <a href="{% url 'reports:export_sales_csv' %}?{{ request.GET.urlencode }}" class="btn-pro btn-pro-ghost"><i class="bi bi-download"></i> CSV</a>
+        <a href="{% url 'reports:export_sales_csv' %}?{{ request.GET.urlencode }}" class="btn-pro btn-pro-ghost report-export-csv-btn"><i class="bi bi-download" aria-hidden="true"></i> {% t "export" %} CSV</a>
     </div>
 </div>
 
@@ -41,9 +92,7 @@
 </div>
 {% else %}
 <div class="card-pro">
-    <div class="card-pro-body text-center" style="padding:2rem">
-        <p class="text-pro-muted">{% t "no_data" %}</p>
-    </div>
+    <div class="card-pro-body">{% include "reports/_empty_state.html" with hint_uz="Bu davr bo'yicha mijozlar bo'yicha sotuvlar topilmadi" hint_uz_cyr="Бу давр бӧйича мижозлар бӧйича сотувлар топилмади" hint_ru="Продажи по клиентам за выбранный период не найдены" hint_en="No customer sales found for the selected period" %}</div>
 </div>
 {% endif %}
 {% endblock %}

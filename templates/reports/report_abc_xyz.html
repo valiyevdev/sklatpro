@@ -1,84 +1,284 @@
 {% extends 'base.html' %}
 {% load i18n_tags %}
 
-{% block title %}{% t "abc_xyz_matrix" %} — SKLAT PRO{% endblock %}
+{% block title %}{% t "abc_xyz_matrix" %} - SKLAT PRO{% endblock %}
 
 {% block content %}
+{% current_lang as lang %}
+<style>
+    .analytics-report-page,
+    .analytics-report-page .page-header-content { min-width: 0; }
+    .analytics-report-page .page-head,
+    .analytics-report-page .card-pro,
+    .analytics-report-page .empty-state {
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        box-shadow: var(--shadow-lg), var(--shadow-sm);
+    }
+    .analytics-report-page .report-export-csv-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+        padding: var(--sp-2) var(--sp-6); border: 1px solid var(--border-input);
+        border-radius: var(--radius-md); background: var(--bg-surface); color: var(--text-primary);
+        box-shadow: var(--shadow-xs), var(--shadow-sm); text-decoration: none; font-weight: 600;
+        transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+    .analytics-report-page .report-export-csv-btn:hover { border-color: var(--border-focus); background: var(--bg-surface-hover); color: var(--text-primary); box-shadow: var(--shadow-md); }
+    .analytics-report-page .report-export-csv-btn:focus-visible { box-shadow: var(--shadow-focus); }
+    .abcxyz-matrix-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; }
+    .abcxyz-matrix {
+        min-width: 760px;
+        display: grid;
+        grid-template-columns: 180px repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        align-items: stretch;
+    }
+    .abcxyz-corner {
+        border-radius: 12px;
+        padding: 16px 14px;
+        background: var(--bg-surface-hover);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-muted);
+        font-size: 0.78rem;
+        display: flex;
+        align-items: flex-end;
+    }
+    .abcxyz-head {
+        border-radius: 12px;
+        padding: 14px 14px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-default);
+        box-shadow: var(--shadow-xs);
+        text-align: center;
+    }
+    .abcxyz-head .abcxyz-head-code {
+        display: inline-flex; align-items: center; justify-content: center;
+        min-width: 30px; height: 30px; padding: 0 8px; border-radius: 999px;
+        font-weight: 700; font-size: 0.8rem; margin-bottom: 8px;
+        background: var(--bg-surface-hover); color: var(--text-primary); border: 1px solid var(--border-subtle);
+    }
+    .abcxyz-head-x .abcxyz-head-code { color: #059669; background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.28); }
+    .abcxyz-head-y .abcxyz-head-code { color: #2563eb; background: rgba(59,130,246,.12); border-color: rgba(59,130,246,.28); }
+    .abcxyz-head-z .abcxyz-head-code { color: #d97706; background: rgba(245,158,11,.12); border-color: rgba(245,158,11,.28); }
+    .abcxyz-head-title { display:block; font-weight: 700; color: var(--text-primary); font-size: 0.9rem; line-height: 1.3; }
+    .abcxyz-head-sub { display:block; margin-top: 4px; color: var(--text-muted); font-size: 0.74rem; line-height: 1.35; }
+    .abcxyz-rowhead {
+        border-radius: 12px; padding: 16px 14px;
+        background: var(--bg-surface); border: 1px solid var(--border-default);
+        box-shadow: var(--shadow-xs); display:flex; flex-direction:column; justify-content:center; gap:8px;
+    }
+    .abcxyz-rowhead .badge-pro { width: fit-content; }
+    .abcxyz-rowhead-title { font-weight: 700; color: var(--text-primary); font-size: 0.92rem; line-height: 1.3; }
+    .abcxyz-rowhead-sub { color: var(--text-muted); font-size: 0.74rem; line-height: 1.35; }
+    .abcxyz-cell {
+        border-radius: 12px;
+        padding: 16px 14px;
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+        min-height: 132px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+    }
+    .abcxyz-cell:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+    .abcxyz-cell-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom: 10px; }
+    .abcxyz-pill {
+        display:inline-flex; align-items:center; justify-content:center;
+        padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+        letter-spacing: .02em; border: 1px solid transparent;
+    }
+    .abcxyz-count { font-size: 1.35rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .abcxyz-hint { margin-top: 10px; font-size: 0.76rem; line-height: 1.45; color: var(--text-secondary); }
+    .abcxyz-products { margin-top: 6px; font-size: 0.7rem; color: var(--text-muted); }
+
+    .abcxyz-tone-high { background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.28); }
+    .abcxyz-tone-high .abcxyz-count { color: #059669; }
+    .abcxyz-tone-high .abcxyz-pill { color: #059669; background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.24); }
+    [data-theme="dark"] .abcxyz-tone-high .abcxyz-count, [data-theme="dark"] .abcxyz-tone-high .abcxyz-pill { color: #34d399; }
+
+    .abcxyz-tone-mid { background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.28); }
+    .abcxyz-tone-mid .abcxyz-count { color: #2563eb; }
+    .abcxyz-tone-mid .abcxyz-pill { color: #2563eb; background: rgba(59,130,246,.12); border-color: rgba(59,130,246,.24); }
+    [data-theme="dark"] .abcxyz-tone-mid .abcxyz-count, [data-theme="dark"] .abcxyz-tone-mid .abcxyz-pill { color: #60a5fa; }
+
+    .abcxyz-tone-watch { background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.28); }
+    .abcxyz-tone-watch .abcxyz-count { color: #d97706; }
+    .abcxyz-tone-watch .abcxyz-pill { color: #b45309; background: rgba(245,158,11,.12); border-color: rgba(245,158,11,.24); }
+    [data-theme="dark"] .abcxyz-tone-watch .abcxyz-count, [data-theme="dark"] .abcxyz-tone-watch .abcxyz-pill { color: #fbbf24; }
+
+    .abcxyz-tone-risk { background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.28); }
+    .abcxyz-tone-risk .abcxyz-count { color: #dc2626; }
+    .abcxyz-tone-risk .abcxyz-pill { color: #dc2626; background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.24); }
+    [data-theme="dark"] .abcxyz-tone-risk .abcxyz-count, [data-theme="dark"] .abcxyz-tone-risk .abcxyz-pill { color: #f87171; }
+
+    .abcxyz-legend {
+        margin-top: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        align-items: center;
+    }
+    .abcxyz-legend-item { display:inline-flex; align-items:center; gap:8px; font-size: 0.76rem; color: var(--text-secondary); }
+    .abcxyz-dot { width: 10px; height: 10px; border-radius: 999px; border: 1px solid transparent; flex: 0 0 auto; }
+    .abcxyz-dot-high { background: rgba(16,185,129,.45); border-color: rgba(16,185,129,.7); }
+    .abcxyz-dot-mid { background: rgba(59,130,246,.45); border-color: rgba(59,130,246,.7); }
+    .abcxyz-dot-watch { background: rgba(245,158,11,.45); border-color: rgba(245,158,11,.7); }
+    .abcxyz-dot-risk { background: rgba(239,68,68,.45); border-color: rgba(239,68,68,.7); }
+
+    .abcxyz-outer { box-shadow: 0 10px 28px -4px rgba(2, 6, 23, 0.65); border-radius: 14px; }
+    @media (max-width: 768px) { .analytics-report-page .page-head { align-items: flex-start; } }
+    @media (max-width: 640px) {
+        .analytics-report-page .page-actions { display: grid; grid-template-columns: minmax(0, 1fr); overflow: visible; }
+        .analytics-report-page .page-actions .report-export-csv-btn { width: 100%; box-sizing: border-box; }
+        .abcxyz-outer .card-pro-body { padding: 12px 8px; }
+        .abcxyz-matrix-wrap { overflow: visible; width: 100%; }
+        .abcxyz-matrix {
+            min-width: 0;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 0.88fr repeat(3, minmax(0, 1fr));
+            gap: 5px;
+            overflow: visible;
+        }
+        .abcxyz-corner { font-size: 9px; padding: 6px; border-radius: 8px; min-height: 64px; }
+        .abcxyz-head { padding: 7px 5px; border-radius: 8px; min-height: 64px; }
+        .abcxyz-head .abcxyz-head-code {
+            width: 18px; height: 18px; min-width: 18px; padding: 0;
+            font-size: 9px; margin-bottom: 4px; border-radius: 999px;
+        }
+        .abcxyz-head-title { font-size: 9.5px; line-height: 1.15; }
+        .abcxyz-head-sub { font-size: 7.5px; line-height: 1.15; margin-top: 2px; }
+        .abcxyz-rowhead { padding: 7px 5px; border-radius: 8px; min-height: 64px; gap: 4px; }
+        .abcxyz-rowhead .badge-pro {
+            width: 18px; height: 18px; min-width: 18px; padding: 0;
+            font-size: 9px; border-radius: 999px;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .abcxyz-rowhead-title { font-size: 9.5px; line-height: 1.15; }
+        .abcxyz-rowhead-sub { font-size: 7.5px; line-height: 1.15; }
+        .abcxyz-cell { padding: 7px 5px; border-radius: 8px; min-height: 64px; }
+        .abcxyz-cell-top { gap: 4px; margin-bottom: 4px; }
+        .abcxyz-pill { font-size: 8px; padding: 1px 4px; }
+        .abcxyz-count { font-size: 13px; font-weight: 700; }
+        .abcxyz-hint {
+            margin-top: 4px;
+            font-size: 7.5px;
+            line-height: 1.15;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .abcxyz-products { font-size: 7px; line-height: 1.15; }
+        .abcxyz-legend { gap: 6px 10px; font-size: 9.5px; margin-top: 10px; }
+        .abcxyz-dot { width: 7px; height: 7px; }
+        .abcxyz-legend-item { gap: 5px; font-size: 9.5px; }
+    }
+</style>
+<div class="analytics-report-page">
 <div class="page-head">
-    <a href="{% url 'reports:reports_index' %}" class="back-btn" aria-label="Orqaga">
+    <a href="{% url 'reports:reports_index' %}" class="back-btn" aria-label="{% t 'back' %}">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
     </a>
     <div class="page-header-content">
         <h1 class="page-title" style="margin:0">{% t "abc_xyz_matrix" %}</h1>
-        <p class="page-subtitle" style="margin-top:4px">{{ start_date|date:"d M Y" }} — {{ end_date|date:"d M Y" }}</p>
+        <p class="page-subtitle" style="margin-top:4px;margin-bottom:0">{{ start_date|date:"d/m/Y" }} &mdash; {{ end_date|date:"d/m/Y" }}</p>
+    </div>
+    <div class="page-actions">
+        <a href="?{% if request.GET %}{{ request.GET.urlencode }}&{% endif %}export=csv" class="btn-pro btn-pro-ghost report-export-csv-btn"><i class="bi bi-download" aria-hidden="true"></i> {% t "export" %} CSV</a>
     </div>
 </div>
 
 {% include "reports/_filter_bar.html" %}
 
-<div class="card-pro">
-    <div class="card-pro-header"><span class="card-pro-title">{% t "abc_xyz_matrix" %}</span></div>
-    <div class="card-pro-body">
-        <p class="text-pro-sm text-pro-muted mb-4">{% t "abc_xyz_methodology" %}</p>
-        <div style="overflow-x:auto">
-            <table class="table-pro">
-                <thead>
-                    <tr>
-                        <th></th>
-                        <th class="text-center" style="width:33%">{% t "x_stable" %} (CV &le; 0.2)</th>
-                        <th class="text-center" style="width:33%">{% t "y_variable" %} (0.2 &lt; CV &le; 0.5)</th>
-                        <th class="text-center" style="width:33%">{% t "z_irregular" %} (CV &gt; 0.5)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td class="fw-700" style="background:var(--success-50)"><span class="badge-pro badge-pro-success">A</span> {% t "high_value" %}</td>
-                        <td style="text-align:center;padding:1rem">
-                            <div class="fw-700 text-lg" style="color:var(--success-600)">{{ matrix_dict.AX.count|default:0 }}</div>
-                            <div class="text-pro-xs text-pro-muted">{% t "ax_desc" %}</div>
-                        </td>
-                        <td style="text-align:center;padding:1rem">
-                            <div class="fw-700 text-lg" style="color:var(--info-600)">{{ matrix_dict.AY.count|default:0 }}</div>
-                            <div class="text-pro-xs text-pro-muted">{% t "ay_desc" %}</div>
-                        </td>
-                        <td style="text-align:center;padding:1rem">
-                            <div class="fw-700 text-lg" style="color:var(--warning-600)">{{ matrix_dict.AZ.count|default:0 }}</div>
-                            <div class="text-pro-xs text-pro-muted">{% t "az_desc" %}</div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="fw-700" style="background:var(--info-50)"><span class="badge-pro badge-pro-info">B</span> {% t "medium_value" %}</td>
-                        <td style="text-align:center;padding:1rem">
-                            <div class="fw-700 text-lg" style="color:var(--success-600)">{{ matrix_dict.BX.count|default:0 }}</div>
-                            <div class="text-pro-xs text-pro-muted">{% t "bx_desc" %}</div>
-                        </td>
-                        <td style="text-align:center;padding:1rem">
-                            <div class="fw-700 text-lg" style="color:var(--info-600)">{{ matrix_dict.BY.count|default:0 }}</div>
-                            <div class="text-pro-xs text-pro-muted">{% t "by_desc" %}</div>
-                        </td>
-                        <td style="text-align:center;padding:1rem">
-                            <div class="fw-700 text-lg" style="color:var(--warning-600)">{{ matrix_dict.BZ.count|default:0 }}</div>
-                            <div class="text-pro-xs text-pro-muted">{% t "bz_desc" %}</div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="fw-700" style="background:var(--warning-50)"><span class="badge-pro badge-pro-warning">C</span> {% t "low_value" %}</td>
-                        <td style="text-align:center;padding:1rem">
-                            <div class="fw-700 text-lg" style="color:var(--success-600)">{{ matrix_dict.CX.count|default:0 }}</div>
-                            <div class="text-pro-xs text-pro-muted">{% t "cx_desc" %}</div>
-                        </td>
-                        <td style="text-align:center;padding:1rem">
-                            <div class="fw-700 text-lg" style="color:var(--info-600)">{{ matrix_dict.CY.count|default:0 }}</div>
-                            <div class="text-pro-xs text-pro-muted">{% t "cy_desc" %}</div>
-                        </td>
-                        <td style="text-align:center;padding:1rem">
-                            <div class="fw-700 text-lg" style="color:var(--danger-500)">{{ matrix_dict.CZ.count|default:0 }}</div>
-                            <div class="text-pro-xs text-pro-muted">{% t "cz_desc" %}</div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+<div class="card-pro abcxyz-outer">
+    <div class="card-pro-header" style="padding-bottom:0;">
+        <span class="card-pro-title" style="display:block;margin-bottom:6px;">{% t "abc_xyz_matrix" %}</span>
+    </div>
+    <div class="card-pro-body" style="padding-top:0;">
+        <p class="text-pro-sm text-pro-muted" style="margin-top:0;margin-bottom:16px;">{% t "abc_xyz_methodology" %}</p>
+        <div class="abcxyz-matrix-wrap">
+            <div class="abcxyz-matrix" role="table" aria-label="{% t 'abc_xyz_matrix' %}">
+                <div class="abcxyz-corner" role="presentation">
+                    {% if lang == 'ru' %}ABC / XYZ{% elif lang == 'uz_cyr' %}ABC / XYZ{% else %}ABC / XYZ{% endif %}
+                </div>
+                <div class="abcxyz-head abcxyz-head-x" role="columnheader">
+                    <span class="abcxyz-head-code">X</span>
+                    <span class="abcxyz-head-title">{% t "x_stable" %}</span>
+                    <span class="abcxyz-head-sub">CV &le; 0.2</span>
+                </div>
+                <div class="abcxyz-head abcxyz-head-y" role="columnheader">
+                    <span class="abcxyz-head-code">Y</span>
+                    <span class="abcxyz-head-title">{% t "y_variable" %}</span>
+                    <span class="abcxyz-head-sub">0.2 &lt; CV &le; 0.5</span>
+                </div>
+                <div class="abcxyz-head abcxyz-head-z" role="columnheader">
+                    <span class="abcxyz-head-code">Z</span>
+                    <span class="abcxyz-head-title">{% t "z_irregular" %}</span>
+                    <span class="abcxyz-head-sub">CV &gt; 0.5</span>
+                </div>
+
+                <div class="abcxyz-rowhead" role="rowheader">
+                    <span class="badge-pro badge-pro-success">A</span>
+                    <span class="abcxyz-rowhead-title">{% t "high_value" %}</span>
+                    <span class="abcxyz-rowhead-sub">{% if lang == 'ru' %}??????? ???? ???????{% elif lang == 'uz_cyr' %}????? ????? ?????{% elif lang == 'en' %}High revenue share{% else %}Yuqori tushum ulushi{% endif %}</span>
+                </div>
+                <div class="abcxyz-cell abcxyz-tone-high" role="cell">
+                    <div class="abcxyz-cell-top"><span class="abcxyz-pill">AX</span><span class="abcxyz-count">{{ matrix_dict.AX.count|default:0 }}</span></div>
+                    <div class="abcxyz-hint">{% if lang == 'ru' %}?????????? ?????, ??????? ????????{% elif lang == 'uz_cyr' %}?????? ??????, ?????? ???????{% elif lang == 'en' %}Keep in stock, tight control{% else %}Doimiy zaxira, qat'iy nazorat{% endif %}</div>
+                </div>
+                <div class="abcxyz-cell abcxyz-tone-mid" role="cell">
+                    <div class="abcxyz-cell-top"><span class="abcxyz-pill">AY</span><span class="abcxyz-count">{{ matrix_dict.AY.count|default:0 }}</span></div>
+                    <div class="abcxyz-hint">{% if lang == 'ru' %}?????????? ????, ??????? ?? ???????{% elif lang == 'uz_cyr' %}???????? ????, ???????? ????????{% elif lang == 'en' %}Stable plan, monitor stock{% else %}Barqaror reja, zaxirani kuzating{% endif %}</div>
+                </div>
+                <div class="abcxyz-cell abcxyz-tone-watch" role="cell">
+                    <div class="abcxyz-cell-top"><span class="abcxyz-pill">AZ</span><span class="abcxyz-count">{{ matrix_dict.AZ.count|default:0 }}</span></div>
+                    <div class="abcxyz-hint">{% if lang == 'ru' %}?????????? ???????, ??????? ?? ???????{% elif lang == 'uz_cyr' %}????????? ???????, ??????? ????????{% elif lang == 'en' %}Order carefully, watch demand{% else %}Ehtiyotkor buyurtma, talabni kuzating{% endif %}</div>
+                </div>
+
+                <div class="abcxyz-rowhead" role="rowheader">
+                    <span class="badge-pro badge-pro-info">B</span>
+                    <span class="abcxyz-rowhead-title">{% t "medium_value" %}</span>
+                    <span class="abcxyz-rowhead-sub">{% if lang == 'ru' %}??????? ???? ???????{% elif lang == 'uz_cyr' %}?????? ????? ?????{% elif lang == 'en' %}Medium revenue share{% else %}O'rtacha tushum ulushi{% endif %}</span>
+                </div>
+                <div class="abcxyz-cell abcxyz-tone-high" role="cell">
+                    <div class="abcxyz-cell-top"><span class="abcxyz-pill">BX</span><span class="abcxyz-count">{{ matrix_dict.BX.count|default:0 }}</span></div>
+                    <div class="abcxyz-hint">{% if lang == 'ru' %}?????? ????????, ?????????? ????????{% elif lang == 'uz_cyr' %}?????? ????????, ???????? ???????{% elif lang == 'en' %}Smooth supply, regular control{% else %}Silliq ta'minot, muntazam nazorat{% endif %}</div>
+                </div>
+                <div class="abcxyz-cell abcxyz-tone-mid" role="cell">
+                    <div class="abcxyz-cell-top"><span class="abcxyz-pill">BY</span><span class="abcxyz-count">{{ matrix_dict.BY.count|default:0 }}</span></div>
+                    <div class="abcxyz-hint">{% if lang == 'ru' %}???????????????? ????? ?? ?????{% elif lang == 'uz_cyr' %}??????????? ??????, ???? ???????{% elif lang == 'en' %}Balanced stock, plan-based{% else %}Muvozanatli zaxira, reja asosida{% endif %}</div>
+                </div>
+                <div class="abcxyz-cell abcxyz-tone-watch" role="cell">
+                    <div class="abcxyz-cell-top"><span class="abcxyz-pill">BZ</span><span class="abcxyz-count">{{ matrix_dict.BZ.count|default:0 }}</span></div>
+                    <div class="abcxyz-hint">{% if lang == 'ru' %}????? ????????, ?????????? ?????{% elif lang == 'uz_cyr' %}????? ????????, ???????? ???????{% elif lang == 'en' %}Demand shifts, limit stock{% else %}Talab o'zgaradi, zaxirani cheklang{% endif %}</div>
+                </div>
+
+                <div class="abcxyz-rowhead" role="rowheader">
+                    <span class="badge-pro badge-pro-warning">C</span>
+                    <span class="abcxyz-rowhead-title">{% t "low_value" %}</span>
+                    <span class="abcxyz-rowhead-sub">{% if lang == 'ru' %}?????? ???? ???????{% elif lang == 'uz_cyr' %}???? ????? ?????{% elif lang == 'en' %}Low revenue share{% else %}Past tushum ulushi{% endif %}</span>
+                </div>
+                <div class="abcxyz-cell abcxyz-tone-mid" role="cell">
+                    <div class="abcxyz-cell-top"><span class="abcxyz-pill">CX</span><span class="abcxyz-count">{{ matrix_dict.CX.count|default:0 }}</span></div>
+                    <div class="abcxyz-hint">{% if lang == 'ru' %}??????? ???????, ??????? ??????{% elif lang == 'uz_cyr' %}????? ???????, ??? ???????{% elif lang == 'en' %}Simple reorder, low effort{% else %}Oddiy buyurtma, kam xarajat{% endif %}</div>
+                </div>
+                <div class="abcxyz-cell abcxyz-tone-watch" role="cell">
+                    <div class="abcxyz-cell-top"><span class="abcxyz-pill">CY</span><span class="abcxyz-count">{{ matrix_dict.CY.count|default:0 }}</span></div>
+                    <div class="abcxyz-hint">{% if lang == 'ru' %}????????? ?? ???? ?????????????{% elif lang == 'uz_cyr' %}????? ???????? ??????? ??????{% elif lang == 'en' %}Order only when needed{% else %}Kerak bo'lganda buyurtma qiling{% endif %}</div>
+                </div>
+                <div class="abcxyz-cell abcxyz-tone-risk" role="cell">
+                    <div class="abcxyz-cell-top"><span class="abcxyz-pill">CZ</span><span class="abcxyz-count">{{ matrix_dict.CZ.count|default:0 }}</span></div>
+                    <div class="abcxyz-hint">{% if lang == 'ru' %}??????????? ????? ??? ?????????{% elif lang == 'uz_cyr' %}??????? ?????? ??? ????? ??????{% elif lang == 'en' %}Minimize stock or discontinue{% else %}Minimal zaxira yoki bekor qiling{% endif %}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="abcxyz-legend" aria-label="Legend">
+            <span class="abcxyz-legend-item"><span class="abcxyz-dot abcxyz-dot-high"></span>{% if lang == 'ru' %}??????? ?????????{% elif lang == 'uz_cyr' %}????? ??????????{% elif lang == 'en' %}High priority{% else %}Yuqori ustuvorlik{% endif %}</span>
+            <span class="abcxyz-legend-item"><span class="abcxyz-dot abcxyz-dot-mid"></span>{% if lang == 'ru' %}?????????? ????????{% elif lang == 'uz_cyr' %}???????? ???????{% elif lang == 'en' %}Stable control{% else %}Barqaror nazorat{% endif %}</span>
+            <span class="abcxyz-legend-item"><span class="abcxyz-dot abcxyz-dot-watch"></span>{% if lang == 'ru' %}?????????? ??????????{% elif lang == 'uz_cyr' %}????????? ????????{% elif lang == 'en' %}Careful management{% else %}Ehtiyotkor boshqaruv{% endif %}</span>
+            <span class="abcxyz-legend-item"><span class="abcxyz-dot abcxyz-dot-risk"></span>{% if lang == 'ru' %}???????????{% elif lang == 'uz_cyr' %}???????????????{% elif lang == 'en' %}Optimization{% else %}Optimallashtirish{% endif %}</span>
         </div>
     </div>
+</div>
 </div>
 {% endblock %}

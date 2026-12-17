@@ -67,7 +67,7 @@
     border-top: none;
     font-weight: 600;
     font-size: 0.875rem;
-    text-transform: uppercase;
+    text-transform: none;
     letter-spacing: 0.05em;
     background-color: #f8f9fa;
 }

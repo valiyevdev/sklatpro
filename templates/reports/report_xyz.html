@@ -4,19 +4,61 @@
 {% block title %}{% t "xyz_analysis" %} — SKLAT PRO{% endblock %}
 
 {% block content %}
+{% include "reports/_empty_state_styles.html" %}
+<style>
+    .analytics-report-page,
+    .analytics-report-page .page-header-content,
+    .analytics-report-page .stat-card > div:first-child { min-width: 0; }
+    .analytics-report-page .page-head,
+    .analytics-report-page .card-pro,
+    .analytics-report-page .stat-card,
+    .analytics-report-page .empty-state {
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        box-shadow: var(--shadow-lg), var(--shadow-sm);
+    }
+    .analytics-report-page .report-export-csv-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+        padding: var(--sp-2) var(--sp-6); border: 1px solid var(--border-input);
+        border-radius: var(--radius-md); background: var(--bg-surface); color: var(--text-primary);
+        box-shadow: var(--shadow-xs), var(--shadow-sm); text-decoration: none; font-weight: 600;
+        transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+    .analytics-report-page .report-export-csv-btn:hover { border-color: var(--border-focus); background: var(--bg-surface-hover); color: var(--text-primary); box-shadow: var(--shadow-md); }
+    .analytics-report-page .report-export-csv-btn:focus-visible { box-shadow: var(--shadow-focus); }
+    .analytics-report-page .report-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-6); }
+    .analytics-report-page .report-table-scroll { min-width: 0; width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .analytics-report-page .report-table-scroll .table-pro { min-width: 42rem; }
+    @media (max-width: 768px) {
+        .analytics-report-page .report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .analytics-report-page .page-head { align-items: flex-start; }
+    }
+    @media (max-width: 640px) {
+        .analytics-report-page .report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .analytics-report-page .report-kpis .stat-card { padding: 12px; min-width: 0; }
+        .analytics-report-page .report-kpis .stat-card-value { font-size: 1.05rem; line-height: 1.25; white-space: nowrap; }
+        .analytics-report-page .report-kpis .stat-card-icon { width: 34px; height: 34px; min-width: 34px; }
+        .analytics-report-page .page-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+        .analytics-report-page .page-actions .btn-pro { min-width: 0; white-space: normal; }
+        .analytics-report-page .page-actions .report-export-csv-btn { grid-column: 1 / -1; width: 100%; box-sizing: border-box; }
+    }
+</style>
+<div class="analytics-report-page">
 <div class="page-head">
-    <a href="{% url 'reports:reports_index' %}" class="back-btn" aria-label="Orqaga">
+    <a href="{% url 'reports:reports_index' %}" class="back-btn" aria-label="{% t 'back' %}">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
     </a>
     <div class="page-header-content">
         <h1 class="page-title" style="margin:0">{% t "xyz_analysis" %}</h1>
-        <p class="page-subtitle" style="margin-top:4px">{{ start_date|date:"d M Y" }} — {{ end_date|date:"d M Y" }}</p>
+        <p class="page-subtitle" style="margin-top:4px;margin-bottom:0">{{ start_date|date:"d/m/Y" }} — {{ end_date|date:"d/m/Y" }}</p>
+    </div>
+    <div class="page-actions">
+        <a href="?{% if request.GET %}{{ request.GET.urlencode }}&{% endif %}export=csv" class="btn-pro btn-pro-ghost report-export-csv-btn"><i class="bi bi-download" aria-hidden="true"></i> {% t "export" %} CSV</a>
     </div>
 </div>
 
 {% include "reports/_filter_bar.html" %}
 
-<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem">
+<div class="report-kpis">
     <div class="stat-card">
         <div><div class="stat-card-value" style="color:var(--success-600)">{{ x_count|floatformat:0 }}</div><div class="stat-card-label">{% t "class_x" %}</div></div>
         <div class="stat-card-icon success"><i class="bi bi-check-circle-fill"></i></div>
@@ -31,14 +73,14 @@
     </div>
 </div>
 
-{% if xyz_list %}
+{% if xyz %}
 <div class="card-pro">
     <div class="card-pro-header"><span class="card-pro-title">{% t "xyz_details" %}</span></div>
-    <div style="overflow-x:auto">
+    <div class="report-table-scroll">
         <table class="table-pro">
             <thead><tr><th>{% t "product" %}</th><th>{% t "avg_sales" %}</th><th>{% t "coefficient_of_variation" %}</th><th>{% t "class" %}</th></tr></thead>
             <tbody>
-                {% for item in xyz_list %}
+                {% for item in xyz %}
                 <tr>
                     <td class="fw-500">{{ item.product }}</td>
                     <td class="fw-600">{{ item.avg|floatformat:0 }}</td>
@@ -58,5 +100,10 @@
         </table>
     </div>
 </div>
+{% else %}
+<div class="card-pro empty-state">
+    <div class="card-pro-body">{% include "reports/_empty_state.html" with hint_uz="Bu davr bo'yicha XYZ tahlili ma'lumotlari topilmadi" hint_uz_cyr="Бу давр бӧйича XYZ таҳлили маълумотлари топилмади" hint_ru="Данные XYZ-анализа за выбранный период не найдены" hint_en="No XYZ analysis data found for the selected period" %}</div>
+</div>
 {% endif %}
+</div>
 {% endblock %}

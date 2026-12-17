@@ -1,0 +1,21 @@
+{% load i18n_tags %}
+<div class="report-empty-state{% if compact %} report-empty-state--compact{% endif %}">
+    <div class="report-empty-visual" aria-hidden="true">
+        <span class="report-empty-orbit"></span>
+        <span class="report-empty-halo"></span>
+        <span class="report-empty-core"><i class="bi bi-inbox"></i></span>
+    </div>
+    <div class="report-empty-title">{% t "no_data" %}</div>
+    <div class="report-empty-hint">
+        {% current_lang as lang %}
+        {% if lang == 'ru' %}
+            {% if hint_ru %}{{ hint_ru }}{% elif hint_en %}{{ hint_en }}{% elif hint_uz %}{{ hint_uz }}{% else %}За выбранный период данные не найдены{% endif %}
+        {% elif lang == 'uz_cyr' %}
+            {% if hint_uz_cyr %}{{ hint_uz_cyr }}{% elif hint_uz %}{{ hint_uz }}{% elif hint_en %}{{ hint_en }}{% else %}Танланган давр бўйича маълумот топилмади{% endif %}
+        {% elif lang == 'en' %}
+            {% if hint_en %}{{ hint_en }}{% elif hint_uz %}{{ hint_uz }}{% else %}No data found for the selected period{% endif %}
+        {% else %}
+            {% if hint_uz %}{{ hint_uz }}{% elif hint_en %}{{ hint_en }}{% else %}Tanlangan davr bo'yicha ma'lumot topilmadi{% endif %}
+        {% endif %}
+    </div>
+</div>

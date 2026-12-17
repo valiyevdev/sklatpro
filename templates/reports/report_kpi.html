@@ -451,9 +451,12 @@
     }
     @media (max-width: 680px) {
         .kpi-grid {
-            grid-template-columns: 1fr;
-            gap: 12px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
         }
+        .kpi-card { padding: 12px; min-width: 0; }
+        .kpi-card-value { font-size: 1.05rem; line-height: 1.25; white-space: nowrap; }
+        .kpi-icon { width: 34px; height: 34px; min-width: 34px; }
         .kpi-filter-form {
             flex-direction: column;
             align-items: stretch;

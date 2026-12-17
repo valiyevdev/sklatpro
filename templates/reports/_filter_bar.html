@@ -1,7 +1,48 @@
 {% load i18n_tags %}
-<div class="card-pro mb-4">
+<style>
+    .reports-filter-form input[type="date"].input-pro,
+    .reports-filter-form input[type="date"].form-control,
+    .reports-filter-form select.input-pro,
+    .reports-filter-form select.form-select {
+        background-color: var(--bg-input, var(--bg-surface));
+        color: var(--text-primary);
+        border-color: var(--border-input);
+        color-scheme: light;
+    }
+    .reports-filter-form select.input-pro option,
+    .reports-filter-form select.form-select option {
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
+    }
+    [data-theme="dark"] .reports-filter-form input[type="date"].input-pro,
+    [data-theme="dark"] .reports-filter-form input[type="date"].form-control,
+    [data-theme="dark"] .reports-filter-form select.input-pro,
+    [data-theme="dark"] .reports-filter-form select.form-select {
+        background-color: var(--bg-input, #0f172a);
+        color: var(--text-primary, #f1f5f9);
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        color-scheme: dark;
+    }
+    [data-theme="dark"] .reports-filter-form select.input-pro option,
+    [data-theme="dark"] .reports-filter-form select.form-select option {
+        background-color: #0f172a;
+        color: #f1f5f9;
+    }
+    .reports-filter-card .card-pro-body { padding: 20px 22px; }
+    .reports-filter-form { gap: 14px 16px !important; align-items: flex-end; }
+    .reports-filter-form .input-pro-label { margin-bottom: 8px; display: inline-block; }
+    .reports-filter-form .reports-filter-actions { display:flex; align-items:center; gap:var(--sp-2); align-self:flex-end; }
+    @media (max-width: 640px) {
+        .reports-filter-form .reports-filter-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; width:100%; }
+        .reports-filter-form .reports-filter-actions > .btn-pro { width:100%; min-width:0; justify-content:center; }
+        .reports-filter-form > .input-pro-group { flex:1 1 100%; min-width:0 !important; }
+        .reports-filter-form > .input-pro-group:first-child { width:100%; display:flex; flex-direction:column; }
+        .reports-filter-form > .input-pro-group:first-child #date-preset { width:100%; max-width:100%; box-sizing:border-box; }
+    }
+</style>
+<div class="card-pro reports-filter-card" style="margin-bottom:18px;">
     <div class="card-pro-body">
-        <form method="get" class="d-flex gap-2 reports-filter-form" style="flex-wrap:wrap;align-items:flex-end" id="report-filter-form">
+        <form method="get" class="d-flex reports-filter-form" style="flex-wrap:wrap;align-items:flex-end" id="report-filter-form">
             <div class="input-pro-group" style="min-width:120px;margin-bottom:0">
                 <label class="input-pro-label">{% t "period" %}</label>
                 <select class="input-pro" name="preset" id="date-preset" onchange="toggleCustomDates(this.value)">

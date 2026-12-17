@@ -5,6 +5,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from django.db.models import Sum, Count, F
 from django.utils import timezone
+from datetime import date
 from .utils import get_date_range, get_company, fmt_number
 from core.translations import t as _t
 from . import services
@@ -143,11 +144,39 @@ def report_purchases(request):
 @never_cache
 def report_inventory(request):
     company = get_company(request)
+    start_date, end_date = get_date_range(request)
     summary = services.inventory_summary(company)
     by_warehouse = services.stock_by_warehouse(company)
     by_category = services.stock_by_category(company)
     low_stock = services.low_stock_products(company)
+
+    def format_number(value):
+        return fmt_number(value).replace(',', ' ')
+
+    summary['total_stock_value'] = sum(
+        (item.get('total_value') or 0 for item in by_category),
+        0,
+    )
+    summary['total_stock_value_display'] = format_number(
+        summary['total_stock_value'],
+    )
+    for key in ('total_products', 'low_stock_count', 'out_of_stock_count'):
+        summary[key + '_display'] = format_number(summary.get(key, 0))
+
+    for item in by_warehouse + by_category:
+        for key in ('total_qty', 'total_value', 'product_count'):
+            item[key + '_display'] = format_number(item.get(key, 0))
+
+    for item in low_stock:
+        for key in ('quantity', 'max_stock', 'price'):
+            setattr(
+                item,
+                key + '_display',
+                format_number(getattr(item, key, 0)),
+            )
+
     return render(request, 'reports/report_inventory.html', {
+        'start_date': start_date, 'end_date': end_date,
         'summary': summary, 'by_warehouse': by_warehouse,
         'by_category': by_category, 'low_stock': low_stock,
     })
@@ -185,6 +214,7 @@ def report_profit(request):
         'total_revenue': net_sales, 'total_cost': cogs,
         'net_profit': gross_profit, 'profit_margin': margin_data,
         'monthly_profit': trend,
+        'export_url_name': 'reports:export_profit_csv',
     })
 
 
@@ -196,6 +226,7 @@ def report_finance(request):
     summary = services.finance_summary(company, sd, ed)
     return render(request, 'reports/report_finance.html', {
         'start_date': sd, 'end_date': ed, 'summary': summary,
+        'export_url_name': 'reports:export_finance_csv',
     })
 
 
@@ -208,6 +239,8 @@ def report_cash_flow(request):
     flow = services.cash_flow(company, sd, ed, period)
     total_in = sum(r['income'] for r in flow)
     total_out = sum(r['expense'] for r in flow)
+    if request.GET.get('export') == 'csv':
+        return export_csv(flow, 'cash_flow_report')
     return render(request, 'reports/report_cash_flow.html', {
         'start_date': sd, 'end_date': ed, 'period': period,
         'flow': flow, 'total_in': total_in, 'total_out': total_out, 'net': total_in - total_out,
@@ -220,8 +253,31 @@ def report_budget(request):
     company = get_company(request)
     year = int(request.GET.get('year', timezone.now().year))
     budgets = services.budget_vs_actual(company, year)
+    for budget in budgets:
+        planned = budget['planned'] or 0
+        actual = budget['actual'] or 0
+        budget['variance'] = actual - planned
+        budget['variance_percent'] = (
+            services.safe_pct(budget['variance'], planned) if planned else 0
+        )
+    start_date = date(year, 1, 1)
+    end_date = date(year, 12, 31)
+    if request.GET.get('export') == 'csv':
+        return export_csv([
+            {
+                'year': year,
+                'category': budget['category__name'],
+                'month': budget['month'],
+                'planned': budget['planned'] or 0,
+                'actual': budget['actual'] or 0,
+                'variance': budget['variance'],
+                'variance_percent': budget['variance_percent'],
+            }
+            for budget in budgets
+        ], 'budget_report')
     return render(request, 'reports/report_budget.html', {
         'year': year, 'budgets': budgets,
+        'start_date': start_date, 'end_date': end_date,
     })
 
 
@@ -250,6 +306,8 @@ def report_xyz(request):
     x_count = sum(1 for x in xyz if x['class'] == 'X')
     y_count = sum(1 for x in xyz if x['class'] == 'Y')
     z_count = sum(1 for x in xyz if x['class'] == 'Z')
+    if request.GET.get('export') == 'csv':
+        return export_csv(xyz, 'xyz_analysis')
     return render(request, 'reports/report_xyz.html', {
         'start_date': sd, 'end_date': ed,
         'xyz': xyz, 'x_count': x_count, 'y_count': y_count, 'z_count': z_count,
@@ -269,6 +327,16 @@ def report_abc_xyz(request):
     for combo in all_combos:
         data = matrix.get(combo, {'count': 0, 'products': []})
         matrix_dict[combo] = data
+    if request.GET.get('export') == 'csv':
+        return export_csv([
+            {
+                'abc_class': combo[0],
+                'xyz_class': combo[1],
+                'count': matrix_dict[combo]['count'],
+                'products': ', '.join(matrix_dict[combo]['products']),
+            }
+            for combo in all_combos
+        ], 'abc_xyz_matrix')
     return render(request, 'reports/report_abc_xyz.html', {
         'start_date': sd, 'end_date': ed, 'matrix_dict': matrix_dict,
     })
@@ -291,9 +359,18 @@ def report_customers(request):
     company = get_company(request)
     sd, ed = get_date_range(request)
     analytics = services.customer_analytics(company, sd, ed)
-    return render(request, 'reports/report_customers.html', {
-        'start_date': sd, 'end_date': ed, 'analytics': analytics,
-    })
+    context = {
+        'start_date': sd, 'end_date': ed,
+        'analytics': analytics,
+        'total_customers': analytics.get('total_customers') or 0,
+        'active_customers': analytics.get('active_customers') or 0,
+        'new_customers': analytics.get('new_customers') or 0,
+        'repeat_customers': analytics.get('repeat_customers') or 0,
+        'repeat_rate': analytics.get('repeat_rate') if analytics.get('repeat_rate') is not None else 0,
+        'top_customers': analytics.get('top_customers') or [],
+        'export_url_name': 'reports:export_customers_csv',
+    }
+    return render(request, 'reports/report_customers.html', context)
 
 
 @login_required
@@ -303,7 +380,12 @@ def report_suppliers(request):
     sd, ed = get_date_range(request)
     analytics = services.supplier_analytics(company, sd, ed)
     return render(request, 'reports/report_suppliers.html', {
-        'start_date': sd, 'end_date': ed, 'analytics': analytics,
+        'start_date': sd, 'end_date': ed,
+        'analytics': analytics,
+        'total_suppliers': analytics.get('total_suppliers') or 0,
+        'total_debt': analytics.get('total_debt') or 0,
+        'supplier_data': analytics.get('supplier_data') or [],
+        'export_url_name': 'reports:export_suppliers_csv',
     })
 
 
@@ -313,8 +395,15 @@ def report_product_profitability(request):
     company = get_company(request)
     sd, ed = get_date_range(request)
     products = services.product_profitability(company, sd, ed, 20)
+    total_revenue = sum((item['revenue'] for item in products), 0)
+    total_cost = sum((item['cost'] for item in products), 0)
+    total_profit = sum((item['profit'] for item in products), 0)
+    if request.GET.get('export') == 'csv':
+        return export_csv(products, 'product_profitability')
     return render(request, 'reports/report_product_profitability.html', {
         'start_date': sd, 'end_date': ed, 'products': products,
+        'total_revenue': total_revenue, 'total_cost': total_cost,
+        'total_profit': total_profit,
     })
 
 
@@ -324,9 +413,18 @@ def report_orders(request):
     company = get_company(request)
     sd, ed = get_date_range(request)
     analytics = services.order_analytics(company, sd, ed)
-    return render(request, 'reports/report_orders.html', {
-        'start_date': sd, 'end_date': ed, 'analytics': analytics,
-    })
+    context = {
+        'start_date': sd, 'end_date': ed,
+        'analytics': analytics,
+        'total_orders': analytics.get('total_orders') or 0,
+        'confirmed': analytics.get('confirmed') or 0,
+        'completed': analytics.get('completed') or 0,
+        'cancelled': analytics.get('cancelled') or 0,
+        'fulfillment_rate': analytics.get('fulfillment_rate') if analytics.get('fulfillment_rate') is not None else 0,
+        'total_value': analytics.get('total_value') or 0,
+        'export_url_name': 'reports:export_orders_csv',
+    }
+    return render(request, 'reports/report_orders.html', context)
 
 
 @login_required
@@ -335,29 +433,66 @@ def report_pos(request):
     company = get_company(request)
     sd, ed = get_date_range(request)
     analytics = services.pos_analytics(company, sd, ed)
-    return render(request, 'reports/report_pos.html', {
-        'start_date': sd, 'end_date': ed, 'analytics': analytics,
-    })
+    context = {
+        'start_date': sd, 'end_date': ed,
+        'analytics': analytics,
+        'total_transactions': analytics.get('total_transactions') or 0,
+        'revenue': analytics.get('revenue') or 0,
+        'avg_check': analytics.get('avg_check') or 0,
+        'total_shifts': analytics.get('total_shifts') or 0,
+        'payment_methods': analytics.get('payment_methods') or [],
+        'export_url_name': 'reports:export_pos_csv',
+    }
+    return render(request, 'reports/report_pos.html', context)
 
 
 @login_required
 @never_cache
 def report_tasks(request):
     company = get_company(request)
+    sd, ed = get_date_range(request)
     analytics = services.task_analytics(company)
-    return render(request, 'reports/report_tasks.html', {
+    context = {
+        'start_date': sd, 'end_date': ed,
         'analytics': analytics,
-    })
+        'total': analytics.get('total') or 0,
+        'completed': analytics.get('completed') or 0,
+        'overdue': analytics.get('overdue') or 0,
+        'in_progress': analytics.get('in_progress') or 0,
+        'completion_rate': analytics.get('completion_rate') if analytics.get('completion_rate') is not None else 0,
+        'by_type': analytics.get('by_type') or [],
+        'by_priority': analytics.get('by_priority') or [],
+        'by_employee': analytics.get('by_employee') or [],
+        'export_url_name': 'reports:export_tasks_csv',
+    }
+    return render(request, 'reports/report_tasks.html', context)
 
 
 @login_required
 @never_cache
 def report_warehouses(request):
     company = get_company(request)
+    sd, ed = get_date_range(request)
     analytics = services.warehouse_analytics(company)
-    return render(request, 'reports/report_warehouses.html', {
+    warehouses = analytics.get('warehouses') or []
+    # ensure stable keys
+    norm = []
+    for w in warehouses:
+        norm.append({
+            'name': w.get('warehouse__name') or w.get('name') or '',
+            'total_qty': w.get('total_qty') or 0,
+            'total_reserved': w.get('total_reserved') or 0,
+            'total_value': w.get('total_value') or 0,
+            'product_count': w.get('product_count') or 0,
+        })
+    context = {
+        'start_date': sd, 'end_date': ed,
         'analytics': analytics,
-    })
+        'warehouses': norm,
+        'low_stock_by_warehouse': analytics.get('low_stock_by_warehouse') or [],
+        'export_url_name': 'reports:export_warehouses_csv',
+    }
+    return render(request, 'reports/report_warehouses.html', context)
 
 
 @login_required
@@ -519,6 +654,152 @@ def export_inventory_csv(request):
         'name', 'sku', 'category_fk__name', 'quantity', 'price', 'purchase_price', 'min_stock', 'max_stock'
     )
     return export_csv(list(products), 'inventory_report')
+
+
+@login_required
+def export_profit_csv(request):
+    company = get_company(request)
+    sd, ed = get_date_range(request)
+    summary = services.sales_summary(company, sd, ed)
+    purch = services.purchase_summary(company, sd, ed)
+    net_sales = summary['net_sales']
+    cogs = purch['net_purchases']
+    gross_profit = net_sales - cogs
+    rows = [{
+        'start_date': sd,
+        'end_date': ed,
+        'total_revenue': net_sales,
+        'total_cost': cogs,
+        'net_profit': gross_profit,
+        'profit_margin': services.safe_pct(gross_profit, net_sales) if net_sales else 0,
+    }]
+    return export_csv(rows, 'profit_report')
+
+
+@login_required
+def export_finance_csv(request):
+    company = get_company(request)
+    sd, ed = get_date_range(request)
+    summary = services.finance_summary(company, sd, ed)
+    rows = [{
+        'start_date': sd,
+        'end_date': ed,
+        'income': summary.get('income', 0),
+        'expense': summary.get('expense', 0),
+        'profit': summary.get('profit', 0),
+        'margin': summary.get('margin', 0),
+        'growth': summary.get('growth', 0),
+        'total_balance': summary.get('total_balance', 0),
+    }]
+    return export_csv(rows, 'finance_report')
+
+
+@login_required
+def export_customers_csv(request):
+    company = get_company(request)
+    sd, ed = get_date_range(request)
+    analytics = services.customer_analytics(company, sd, ed)
+    rows = []
+    for item in analytics.get('top_customers', []):
+        rows.append({
+            'start_date': sd,
+            'end_date': ed,
+            'customer': item.get('customer__name') or '',
+            'revenue': item.get('revenue') or 0,
+            'orders': item.get('orders') or 0,
+            'avg_order': item.get('avg_order') or 0,
+        })
+    if not rows:
+        rows = [{
+            'start_date': sd,
+            'end_date': ed,
+            'total_customers': analytics.get('total_customers') or 0,
+            'active_customers': analytics.get('active_customers') or 0,
+            'new_customers': analytics.get('new_customers') or 0,
+            'repeat_customers': analytics.get('repeat_customers') or 0,
+            'repeat_rate': analytics.get('repeat_rate') or 0,
+        }]
+    return export_csv(rows, 'customers_report')
+
+@login_required
+def export_suppliers_csv(request):
+    company = get_company(request)
+    sd, ed = get_date_range(request)
+    analytics = services.supplier_analytics(company, sd, ed)
+    rows = []
+    for item in analytics.get('supplier_data', []):
+        rows.append({
+            'start_date': sd, 'end_date': ed,
+            'supplier': item.get('supplier__name') or '',
+            'total_value': item.get('total_value') or 0,
+            'count': item.get('count') or 0,
+            'avg_value': item.get('avg_value') or 0,
+        })
+    if not rows:
+        rows = [{'start_date': sd, 'end_date': ed, 'total_suppliers': analytics.get('total_suppliers') or 0, 'total_debt': analytics.get('total_debt') or 0}]
+    return export_csv(rows, 'suppliers_report')
+
+@login_required
+def export_orders_csv(request):
+    company = get_company(request)
+    sd, ed = get_date_range(request)
+    a = services.order_analytics(company, sd, ed)
+    rows = [{
+        'start_date': sd, 'end_date': ed,
+        'total_orders': a.get('total_orders') or 0,
+        'confirmed': a.get('confirmed') or 0,
+        'completed': a.get('completed') or 0,
+        'cancelled': a.get('cancelled') or 0,
+        'fulfillment_rate': a.get('fulfillment_rate') or 0,
+        'total_value': a.get('total_value') or 0,
+    }]
+    return export_csv(rows, 'orders_report')
+
+@login_required
+def export_pos_csv(request):
+    company = get_company(request)
+    sd, ed = get_date_range(request)
+    a = services.pos_analytics(company, sd, ed)
+    rows = []
+    for pm in a.get('payment_methods', []):
+        rows.append({'start_date': sd, 'end_date': ed, 'payment_method': pm.get('payment_method') or '', 'count': pm.get('count') or 0, 'total': pm.get('total') or 0})
+    if not rows:
+        rows = [{'start_date': sd, 'end_date': ed, 'total_transactions': a.get('total_transactions') or 0, 'revenue': a.get('revenue') or 0, 'avg_check': a.get('avg_check') or 0, 'total_shifts': a.get('total_shifts') or 0}]
+    return export_csv(rows, 'pos_report')
+
+@login_required
+def export_tasks_csv(request):
+    company = get_company(request)
+    sd, ed = get_date_range(request)
+    a = services.task_analytics(company)
+    rows = [{
+        'start_date': sd, 'end_date': ed,
+        'total': a.get('total') or 0,
+        'completed': a.get('completed') or 0,
+        'overdue': a.get('overdue') or 0,
+        'in_progress': a.get('in_progress') or 0,
+        'completion_rate': a.get('completion_rate') or 0,
+    }]
+    return export_csv(rows, 'tasks_report')
+
+@login_required
+def export_warehouses_csv(request):
+    company = get_company(request)
+    sd, ed = get_date_range(request)
+    a = services.warehouse_analytics(company)
+    rows = []
+    for w in a.get('warehouses', []):
+        rows.append({
+            'start_date': sd, 'end_date': ed,
+            'warehouse': w.get('warehouse__name') or w.get('name') or '',
+            'total_qty': w.get('total_qty') or 0,
+            'total_reserved': w.get('total_reserved') or 0,
+            'total_value': w.get('total_value') or 0,
+            'product_count': w.get('product_count') or 0,
+        })
+    if not rows:
+        rows = [{'start_date': sd, 'end_date': ed, 'warehouse': '', 'total_qty': 0, 'total_reserved': 0, 'total_value': 0, 'product_count': 0}]
+    return export_csv(rows, 'warehouses_report')
 
 
 @login_required

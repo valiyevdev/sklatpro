@@ -1,9 +1,12 @@
 from decimal import Decimal
 from html import unescape
+from types import SimpleNamespace
 from unittest.mock import patch
 
+from django.template.loader import render_to_string
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from core.translations import get_translation
 from reports.models import SavedReport
@@ -161,6 +164,134 @@ class ReportsIndexPageTests(TestCase):
         self.assertNotIn('Company: -', html)
 
 
+class InventoryReportPageTests(TestCase):
+    def setUp(self):
+        self.company = Company.objects.create(
+            company_name='Inventory Report Page Test',
+            slug='inventory-report-page-test',
+            email='inventory-report-page-test@example.com',
+        )
+        self.user = User.objects.create_user(
+            email='inventory-report-admin@example.com',
+            password='Secure-Inventory-Report-Password-58!',
+            company=self.company,
+            role='COMPANY_ADMIN',
+        )
+        self.client.force_login(self.user)
+
+    def set_language(self, language):
+        session = self.client.session
+        session['language'] = language
+        session.save()
+
+    @patch('reports.views.services.low_stock_products')
+    @patch('reports.views.services.stock_by_category')
+    @patch('reports.views.services.stock_by_warehouse')
+    @patch('reports.views.services.inventory_summary')
+    def test_inventory_report_range_value_format_and_localization(
+        self,
+        inventory_summary,
+        stock_by_warehouse,
+        stock_by_category,
+        low_stock_products,
+    ):
+        inventory_summary.return_value = {
+            'total_stock_value': Decimal('0'),
+            'total_products': 1,
+            'low_stock_count': 1,
+            'out_of_stock_count': 0,
+            'in_stock_count': 1,
+        }
+        stock_by_warehouse.return_value = [{
+            'warehouse__name': 'Main warehouse',
+            'total_qty': 1,
+            'total_value': Decimal('400000'),
+            'product_count': 1,
+        }]
+        stock_by_category.return_value = [{
+            'category_fk__name': 'General',
+            'total_qty': 1,
+            'total_value': Decimal('400000'),
+            'product_count': 1,
+        }]
+        low_stock_products.return_value = [SimpleNamespace(
+            name='Low item',
+            sku='SKU-001',
+            quantity=3,
+            max_stock=10,
+            price=Decimal('250000'),
+        )]
+        translated_keys = (
+            'inventory_report',
+            'total_stock_value',
+            'total_products',
+            'low_stock',
+            'out_of_stock',
+            'stock_by_warehouse',
+            'warehouse',
+            'stock_by_category',
+            'category',
+            'units',
+            'value',
+            'products',
+            'low_stock_products',
+            'product_name',
+            'sku',
+            'quantity',
+            'max_stock',
+            'price',
+            'back',
+            'export',
+            'period',
+            'today',
+            'yesterday',
+            'this_week',
+            'last_week',
+            'this_month',
+            'last_month',
+            'this_quarter',
+            'last_quarter',
+            'this_year',
+            'last_year',
+            'custom',
+            'start_date_label',
+            'end_date_label',
+            'filter',
+            'clear',
+        )
+
+        for language in ('uz', 'uz_cyr', 'ru', 'en'):
+            with self.subTest(language=language):
+                self.set_language(language)
+                response = self.client.get(
+                    reverse('reports:report_inventory'),
+                    {
+                        'preset': 'custom',
+                        'start_date': '2026-11-16',
+                        'end_date': '2026-12-16',
+                    },
+                )
+                html = unescape(response.content.decode())
+
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    response.context['summary']['total_stock_value'],
+                    Decimal('400000'),
+                )
+                self.assertEqual(
+                    response.context['summary']['total_stock_value_display'],
+                    '400 000',
+                )
+                self.assertIn('16/11/2026 — 16/12/2026', html)
+                self.assertIn('400 000', html)
+                self.assertIn('250 000', html)
+                for key in translated_keys:
+                    self.assertIn(get_translation(key, language), html, key)
+                self.assertIn('inventory-report-table-scroll', html)
+                self.assertIn('rgba(255, 255, 255, 0.04)', html)
+                self.assertIn('overflow-x: auto', html)
+
+
 class SavedReportListPageTests(TestCase):
     def setUp(self):
         self.company = Company.objects.create(
@@ -259,7 +390,10 @@ class SavedReportListPageTests(TestCase):
                     response,
                     get_translation('visibility_private', language),
                 )
-                self.assertContains(response, report.created_at.strftime('%d/%m/%Y'))
+                self.assertContains(
+                    response,
+                    timezone.localtime(report.created_at).strftime('%d/%m/%Y'),
+                )
                 self.assertContains(response, '.saved-reports-table th')
                 self.assertContains(response, 'text-transform: none')
                 self.assertContains(
@@ -327,3 +461,40 @@ class SavedReportListPageTests(TestCase):
 
         self.assertRedirects(response, reverse('reports:saved_report_list'))
         self.assertFalse(SavedReport.objects.filter(pk=report.pk).exists())
+
+
+class ReportEmptyStateTests(TestCase):
+    def test_empty_state_has_orbit_and_animated_icon(self):
+        html = render_to_string('reports/_empty_state.html', {'current_language': 'uz'})
+        for token in (
+            'report-empty-visual',
+            'report-empty-orbit',
+            'report-empty-halo',
+            'report-empty-core',
+            'bi bi-inbox',
+        ):
+            self.assertIn(token, html)
+
+        styles = render_to_string('reports/_empty_state_styles.html')
+        for token in (
+            'sklatOrbitSpin',
+            'sklatHaloPulse',
+            'sklatIconFloat',
+            'prefers-reduced-motion: reduce',
+        ):
+            self.assertIn(token, styles)
+
+    def test_empty_state_default_hints_are_localized(self):
+        expected = {
+            'uz': "Tanlangan davr bo'yicha ma'lumot topilmadi",
+            'uz_cyr': 'Танланган давр бўйича маълумот топилмади',
+            'ru': 'За выбранный период данные не найдены',
+            'en': 'No data found for the selected period',
+        }
+        for language, hint in expected.items():
+            with self.subTest(language=language):
+                html = render_to_string(
+                    'reports/_empty_state.html',
+                    {'current_language': language},
+                )
+                self.assertIn(hint, html)

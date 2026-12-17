@@ -1,140 +1,154 @@
 {% extends 'base.html' %}
 {% load i18n_tags %}
 
+{% block title %}{% t "tasks_report" %} - SKLAT PRO{% endblock %}
+
 {% block content %}
-<div class="d-flex flex-column gap-4">
-    <div class="d-flex align-items-center justify-content-between">
-        <h1 class="text-pro-2xl fw-bold">{% t "tasks_report" %}</h1>
+{% include "reports/_empty_state_styles.html" %}
+<style>
+    .tasks-report-page,.tasks-report-page .page-header-content,.tasks-report-page .stat-card > div:first-child{min-width:0;}
+    .tasks-report-page .page-head,.tasks-report-filter > .card-pro,.tasks-report-kpis .stat-card,.tasks-report-table-card{border:1px solid rgba(255,255,255,.04);box-shadow:0 10px 28px -4px rgba(2,6,23,.65),0 4px 12px -2px rgba(2,6,23,.45);}
+    .tasks-report-page .report-table-card{border-radius:14px;}
+    .tasks-report-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp-4);margin-bottom:var(--sp-6);}
+    .tasks-report-kpis .stat-card{min-width:0;gap:10px;}
+    .tasks-report-kpis .stat-card-icon{flex:0 0 auto;}
+    .tasks-report-kpis .stat-card-label{overflow-wrap:anywhere;}
+    .tasks-report-filter > .reports-filter-card{margin-bottom:18px !important;}
+    .tasks-report-filter > .reports-filter-card > .card-pro-body{padding:20px 22px;}
+    .tasks-report-filter .reports-filter-form{gap:14px 16px !important;}
+    .tasks-report-filter .reports-filter-form .input-pro-label{display:inline-block;margin-bottom:8px;}
+    .tasks-report-filter .reports-filter-form .reports-filter-actions{gap:14px 16px !important;}
+    .tasks-report-page .report-export-csv-btn{display:inline-flex;align-items:center;gap:var(--sp-2);padding:9px 24px;min-width:120px;justify-content:center;border-radius:10px;border:1px solid var(--border-subtle);background:var(--bg-surface,#fff);color:var(--text-primary);box-shadow:0 2px 8px rgba(15,23,42,.08);text-decoration:none;font-weight:600;transition:border-color var(--transition-fast),background-color var(--transition-fast),color var(--transition-fast),box-shadow var(--transition-fast);}
+    .tasks-report-page .report-export-csv-btn:hover,.tasks-report-page .report-export-csv-btn:focus-visible{border-color:var(--border-focus);background:var(--bg-surface-hover);color:var(--text-primary);box-shadow:var(--shadow-md);}
+    .tasks-report-page .report-export-csv-btn:focus-visible{box-shadow:var(--shadow-focus);}
+    [data-theme="light"] .tasks-report-page .report-export-csv-btn{color:#000;border-color:#334155;}
+    [data-theme="dark"] .tasks-report-page .report-export-csv-btn{background:rgba(15,23,42,.78);color:#e2e8f0;border:1px solid rgba(148,163,184,.28);box-shadow:0 4px 12px rgba(2,6,23,.4);}
+    [data-theme="dark"] .tasks-report-page .report-export-csv-btn:hover,[data-theme="dark"] .tasks-report-page .report-export-csv-btn:focus-visible{border-color:rgba(129,140,248,.6);background:rgba(30,41,59,.92);color:#f8fafc;box-shadow:0 6px 16px rgba(2,6,23,.5);}
+    .tasks-report-table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%;max-width:100%;}
+    .tasks-report-page .table-pro th{text-transform:none;}
+    .tasks-report-page .report-empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:28px 16px;min-height:120px;width:100%;box-sizing:border-box;}
+    .tasks-report-page .report-empty-icon{width:44px;height:44px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:var(--bg-surface-hover);color:var(--text-muted);font-size:1.1rem;}
+    .tasks-report-page .report-empty-title{font-weight:600;color:var(--text-primary);font-size:.95rem;}
+    .tasks-report-page .report-empty-hint{color:var(--text-muted);font-size:.8rem;line-height:1.45;max-width:320px;}
+    .tasks-report-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);margin-bottom:var(--sp-4);}
+    @media (max-width: 1100px){.tasks-report-kpis{grid-template-columns:repeat(3,minmax(0,1fr));}}
+    @media (max-width: 768px){.tasks-report-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}.tasks-report-split{grid-template-columns:minmax(0,1fr);}}
+    @media (max-width: 640px){.tasks-report-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;} .tasks-report-kpis .stat-card{padding:12px;min-width:0;} .tasks-report-kpis .stat-card-value{font-size:1.05rem;line-height:1.25;white-space:nowrap;} .tasks-report-kpis .stat-card-icon{width:34px;height:34px;min-width:34px;} .tasks-report-page .page-actions,.tasks-report-page .report-export-csv-btn{width:100%;} .tasks-report-page .page-head{align-items:flex-start;}}
+    @media (max-width: 640px){
+        .tasks-report-filter .reports-filter-form .reports-filter-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px !important;width:100%;}
+        .tasks-report-filter .reports-filter-form .reports-filter-actions > .btn-pro{width:100%;min-width:0;justify-content:center;text-align:center;box-sizing:border-box;}
+    }
+</style>
+<div class="tasks-report-page min-w-0">
+<div class="page-head">
+    <a href="{% url 'reports:reports_index' %}" class="back-btn" aria-label="{% t 'back' %}">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+    </a>
+    <div class="page-header-content">
+        <h1 class="page-title" style="margin:0">{% t "tasks_report" %}</h1>
+        <p class="page-subtitle" style="margin-top:4px">{{ start_date|date:"d/m/Y" }} &mdash; {{ end_date|date:"d/m/Y" }}</p>
     </div>
-
-    <div class="card-pro">
-        <div class="d-flex gap-3 flex-wrap">
-            <div class="d-flex flex-column gap-1">
-                <label class="text-pro-sm fw-semibold">{% t "date_from" %}</label>
-                <input type="date" name="date_from" value="{{ date_from }}" class="form-control">
-            </div>
-            <div class="d-flex flex-column gap-1">
-                <label class="text-pro-sm fw-semibold">{% t "date_to" %}</label>
-                <input type="date" name="date_to" value="{{ date_to }}" class="form-control">
-            </div>
-            <div class="d-flex flex-column gap-1">
-                <label class="text-pro-sm fw-semibold">{% t "employee" %}</label>
-                <select name="employee" class="form-select">
-                    <option value="">{% t "all_employees" %}</option>
-                    {% for emp in employees %}
-                    <option value="{{ emp.id }}" {% if emp.id|stringformat:"s" == selected_employee %}selected{% endif %}>{{ emp.full_name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="d-flex align-items-end">
-                <button type="submit" class="btn-pro btn-pro-primary">{% t "apply" %}</button>
-            </div>
-        </div>
+    <div class="page-actions">
+        <a href="{% url 'reports:export_tasks_csv' %}?{{ request.GET.urlencode }}" class="btn-pro btn-pro-ghost report-export-csv-btn"><i class="bi bi-download" aria-hidden="true"></i> {% t "export" %} CSV</a>
     </div>
+</div>
 
-    <div class="d-flex gap-3 flex-wrap">
-        <div class="stat-card">
-            <span class="text-pro-sm text-pro-muted">{% t "total" %}</span>
-            <span class="text-pro-2xl fw-bold">{{ total|floatformat:0 }}</span>
-        </div>
-        <div class="stat-card">
-            <span class="text-pro-sm text-pro-muted">{% t "completed" %}</span>
-            <span class="text-pro-2xl fw-bold text-pro-success">{{ completed|floatformat:0 }}</span>
-        </div>
-        <div class="stat-card">
-            <span class="text-pro-sm text-pro-muted">{% t "overdue" %}</span>
-            <span class="text-pro-2xl fw-bold text-pro-danger">{{ overdue|floatformat:0 }}</span>
-        </div>
-        <div class="stat-card">
-            <span class="text-pro-sm text-pro-muted">{% t "in_progress" %}</span>
-            <span class="text-pro-2xl fw-bold text-pro-info">{{ in_progress|floatformat:0 }}</span>
-        </div>
-        <div class="stat-card">
-            <span class="text-pro-sm text-pro-muted">{% t "completion_rate" %}</span>
-            <span class="text-pro-2xl fw-bold">{{ completion_rate|floatformat:1 }}%</span>
-        </div>
+<div class="tasks-report-filter">
+    {% include "reports/_filter_bar.html" %}
+</div>
+
+<div class="tasks-report-kpis">
+    <div class="stat-card">
+        <div><div class="stat-card-value">{{ total|default_if_none:0|floatformat:0 }}</div><div class="stat-card-label">{% t "total" %}</div></div>
+        <div class="stat-card-icon primary"><i class="bi bi-list-task"></i></div>
     </div>
-
-    <div class="d-flex gap-3 flex-wrap">
-        <div class="card-pro flex-1">
-            <h2 class="text-pro-lg fw-bold mb-3">{% t "by_type" %}</h2>
-            <div class="table-pro-wrapper">
-                <table class="table-pro">
-                    <thead>
-                        <tr>
-                            <th>{% t "task_type" %}</th>
-                            <th>{% t "count" %}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for row in by_type %}
-                        <tr>
-                            <td class="fw-semibold">{{ row.task_type }}</td>
-                            <td>{{ row.count|floatformat:0 }}</td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="2" class="text-center text-pro-muted">{% t "no_data" %}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="card-pro flex-1">
-            <h2 class="text-pro-lg fw-bold mb-3">{% t "by_priority" %}</h2>
-            <div class="table-pro-wrapper">
-                <table class="table-pro">
-                    <thead>
-                        <tr>
-                            <th>{% t "priority" %}</th>
-                            <th>{% t "count" %}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for row in by_priority %}
-                        <tr>
-                            <td class="fw-semibold">{{ row.priority }}</td>
-                            <td>{{ row.count|floatformat:0 }}</td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="2" class="text-center text-pro-muted">{% t "no_data" %}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+    <div class="stat-card">
+        <div><div class="stat-card-value" style="color:var(--success-600)">{{ completed|default_if_none:0|floatformat:0 }}</div><div class="stat-card-label">{% t "completed" %}</div></div>
+        <div class="stat-card-icon success"><i class="bi bi-check2-circle"></i></div>
     </div>
+    <div class="stat-card">
+        <div><div class="stat-card-value" style="color:var(--danger-500)">{{ overdue|default_if_none:0|floatformat:0 }}</div><div class="stat-card-label">{% t "overdue" %}</div></div>
+        <div class="stat-card-icon danger"><i class="bi bi-exclamation-triangle"></i></div>
+    </div>
+    <div class="stat-card">
+        <div><div class="stat-card-value" style="color:var(--info-600)">{{ in_progress|default_if_none:0|floatformat:0 }}</div><div class="stat-card-label">{% t "in_progress" %}</div></div>
+        <div class="stat-card-icon info"><i class="bi bi-hourglass-split"></i></div>
+    </div>
+    <div class="stat-card">
+        <div><div class="stat-card-value">{% if completion_rate %}{{ completion_rate|floatformat:1 }}%{% else %}0,0%{% endif %}</div><div class="stat-card-label">{% t "completion_rate" %}</div></div>
+        <div class="stat-card-icon warning"><i class="bi bi-percent"></i></div>
+    </div>
+</div>
 
-    <div class="card-pro">
-        <h2 class="text-pro-lg fw-bold mb-3">{% t "by_employee" %}</h2>
-        <div class="table-pro-wrapper">
+<div class="tasks-report-split">
+    <div class="card-pro tasks-report-table-card report-table-card">
+        <div class="card-pro-header"><span class="card-pro-title">{% t "by_type" %}</span></div>
+        {% if by_type %}
+        <div class="tasks-report-table-scroll">
             <table class="table-pro">
-                <thead>
-                    <tr>
-                        <th>{% t "employee" %}</th>
-                        <th>{% t "total" %}</th>
-                        <th>{% t "completed" %}</th>
-                    </tr>
-                </thead>
+                <thead><tr><th>{% t "task_type" %}</th><th>{% t "count" %}</th></tr></thead>
                 <tbody>
-                    {% for row in by_employee %}
-                    <tr>
-                        <td class="fw-semibold">{{ row.first_name }} {{ row.last_name }}</td>
-                        <td>{{ row.total|floatformat:0 }}</td>
-                        <td>{{ row.completed|floatformat:0 }}</td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="3" class="text-center text-pro-muted">{% t "no_data" %}</td>
-                    </tr>
+                    {% for row in by_type %}
+                    <tr><td class="fw-500">{{ row.task_type|default:"?" }}</td><td>{{ row.count|default_if_none:0|floatformat:0 }}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
+        {% else %}
+        <div class="report-empty-state">
+            <div class="report-empty-visual" aria-hidden="true"><span class="report-empty-orbit"></span><span class="report-empty-halo"></span><span class="report-empty-core"><i class="bi bi-inbox"></i></span></div>
+            <div class="report-empty-title">{% t "no_data" %}</div>
+            <div class="report-empty-hint">{% current_lang as lang %}{% if lang == 'ru' %}За выбранный период данные по задачам не найдены{% elif lang == 'uz_cyr' %}Танланган давр бўйича вазифалар маълумотлари топилмади{% elif lang == 'en' %}No task data found for the selected period{% else %}Tanlangan davr bo'yicha vazifalar ma'lumotlari topilmadi{% endif %}</div>
+        </div>
+        {% endif %}
     </div>
+    <div class="card-pro tasks-report-table-card report-table-card">
+        <div class="card-pro-header"><span class="card-pro-title">{% t "by_priority" %}</span></div>
+        {% if by_priority %}
+        <div class="tasks-report-table-scroll">
+            <table class="table-pro">
+                <thead><tr><th>{% t "priority" %}</th><th>{% t "count" %}</th></tr></thead>
+                <tbody>
+                    {% for row in by_priority %}
+                    <tr><td class="fw-500">{{ row.priority|default:"?" }}</td><td>{{ row.count|default_if_none:0|floatformat:0 }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="report-empty-state">
+            <div class="report-empty-visual" aria-hidden="true"><span class="report-empty-orbit"></span><span class="report-empty-halo"></span><span class="report-empty-core"><i class="bi bi-inbox"></i></span></div>
+            <div class="report-empty-title">{% t "no_data" %}</div>
+            <div class="report-empty-hint">{% current_lang as lang %}{% if lang == 'ru' %}За выбранный период данные по задачам не найдены{% elif lang == 'uz_cyr' %}Танланган давр бўйича вазифалар маълумотлари топилмади{% elif lang == 'en' %}No task data found for the selected period{% else %}Tanlangan davr bo'yicha vazifalar ma'lumotlari topilmadi{% endif %}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card-pro tasks-report-table-card report-table-card">
+    <div class="card-pro-header"><span class="card-pro-title">{% t "by_employee" %}</span></div>
+    {% if by_employee %}
+    <div class="tasks-report-table-scroll">
+        <table class="table-pro">
+            <thead><tr><th>{% t "employee" %}</th><th>{% t "total" %}</th><th>{% t "completed" %}</th></tr></thead>
+            <tbody>
+                {% for row in by_employee %}
+                <tr>
+                    <td class="fw-500">{{ row.assigned_to__first_name }} {{ row.assigned_to__last_name }}</td>
+                    <td>{{ row.total|default_if_none:0|floatformat:0 }}</td>
+                    <td>{{ row.completed|default_if_none:0|floatformat:0 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="report-empty-state">
+        <div class="report-empty-visual" aria-hidden="true"><span class="report-empty-orbit"></span><span class="report-empty-halo"></span><span class="report-empty-core"><i class="bi bi-inbox"></i></span></div>
+        <div class="report-empty-title">{% t "no_data" %}</div>
+        <div class="report-empty-hint">{% current_lang as lang %}{% if lang == 'ru' %}За выбранный период данные по задачам не найдены{% elif lang == 'uz_cyr' %}Танланган давр бўйича вазифалар маълумотлари топилмади{% elif lang == 'en' %}No task data found for the selected period{% else %}Tanlangan davr bo'yicha vazifalar ma'lumotlari topilmadi{% endif %}</div>
+    </div>
+    {% endif %}
+</div>
 </div>
 {% endblock %}

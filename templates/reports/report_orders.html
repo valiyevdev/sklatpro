@@ -1,95 +1,80 @@
 {% extends 'base.html' %}
 {% load i18n_tags %}
 
+{% block title %}{% t "orders_report" %} - SKLAT PRO{% endblock %}
+
 {% block content %}
-<div class="d-flex flex-column gap-4">
-    <div class="d-flex align-items-center justify-content-between">
-        <h1 class="text-pro-2xl fw-bold">{% t "orders_report" %}</h1>
+{% include "reports/_empty_state_styles.html" %}
+<style>
+    .orders-report-page,.orders-report-page .page-header-content,.orders-report-page .stat-card > div:first-child{min-width:0;}
+    .orders-report-page .page-head,.orders-report-filter > .card-pro,.orders-report-kpis .stat-card,.orders-report-table-card{border:1px solid rgba(255,255,255,.04);box-shadow:0 10px 28px -4px rgba(2,6,23,.65),0 4px 12px -2px rgba(2,6,23,.45);}
+    .orders-report-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-4);margin-bottom:var(--sp-6);}
+    .orders-report-kpis .stat-card{min-width:0;gap:10px;}
+    .orders-report-kpis .stat-card-icon{flex:0 0 auto;}
+    .orders-report-kpis .stat-card-label{overflow-wrap:anywhere;}
+    .orders-report-filter > .reports-filter-card{margin-bottom:18px !important;}
+    .orders-report-filter > .reports-filter-card > .card-pro-body{padding:20px 22px;}
+    .orders-report-filter .reports-filter-form{gap:14px 16px !important;}
+    .orders-report-filter .reports-filter-form .input-pro-label{display:inline-block;margin-bottom:8px;}
+    .orders-report-filter .reports-filter-form .reports-filter-actions{gap:14px 16px !important;}
+    .orders-report-page .report-export-csv-btn{display:inline-flex;align-items:center;gap:var(--sp-2);padding:9px 24px;min-width:120px;justify-content:center;border-radius:10px;border:1px solid var(--border-subtle);background:var(--bg-surface,#fff);color:var(--text-primary);box-shadow:0 2px 8px rgba(15,23,42,.08);text-decoration:none;font-weight:600;transition:border-color var(--transition-fast),background-color var(--transition-fast),color var(--transition-fast),box-shadow var(--transition-fast);}
+    .orders-report-page .report-export-csv-btn:hover,.orders-report-page .report-export-csv-btn:focus-visible{border-color:var(--border-focus);background:var(--bg-surface-hover);color:var(--text-primary);box-shadow:var(--shadow-md);}
+    .orders-report-page .report-export-csv-btn:focus-visible{box-shadow:var(--shadow-focus);}
+    [data-theme="light"] .orders-report-page .report-export-csv-btn{color:#000;border-color:#334155;}
+    [data-theme="dark"] .orders-report-page .report-export-csv-btn{background:rgba(15,23,42,.78);color:#e2e8f0;border:1px solid rgba(148,163,184,.28);box-shadow:0 4px 12px rgba(2,6,23,.4);}
+    [data-theme="dark"] .orders-report-page .report-export-csv-btn:hover,[data-theme="dark"] .orders-report-page .report-export-csv-btn:focus-visible{border-color:rgba(129,140,248,.6);background:rgba(30,41,59,.92);color:#f8fafc;box-shadow:0 6px 16px rgba(2,6,23,.5);}
+    .orders-report-table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%;max-width:100%;}
+    .orders-report-page .table-pro th{text-transform:none;}
+    @media (max-width: 900px){.orders-report-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}}
+    @media (max-width: 640px){.orders-report-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;} .orders-report-kpis .stat-card{padding:12px;min-width:0;} .orders-report-kpis .stat-card-value{font-size:1.05rem;line-height:1.25;white-space:nowrap;} .orders-report-kpis .stat-card-icon{width:34px;height:34px;min-width:34px;} .orders-report-page .page-actions,.orders-report-page .report-export-csv-btn{width:100%;} .orders-report-page .page-head{align-items:flex-start;}}
+    @media (max-width: 640px){
+        .orders-report-filter .reports-filter-form .reports-filter-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px !important;width:100%;}
+        .orders-report-filter .reports-filter-form .reports-filter-actions > .btn-pro{width:100%;min-width:0;justify-content:center;text-align:center;box-sizing:border-box;}
+    }
+</style>
+<div class="orders-report-page min-w-0">
+<div class="page-head">
+    <a href="{% url 'reports:reports_index' %}" class="back-btn" aria-label="{% t 'back' %}">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+    </a>
+    <div class="page-header-content">
+        <h1 class="page-title" style="margin:0">{% t "orders_report" %}</h1>
+        <p class="page-subtitle" style="margin-top:4px">{{ start_date|date:"d/m/Y" }} &mdash; {{ end_date|date:"d/m/Y" }}</p>
     </div>
+    <div class="page-actions">
+        <a href="{% url 'reports:export_orders_csv' %}?{{ request.GET.urlencode }}" class="btn-pro btn-pro-ghost report-export-csv-btn"><i class="bi bi-download" aria-hidden="true"></i> {% t "export" %} CSV</a>
+    </div>
+</div>
 
-    <div class="card-pro">
-        <div class="d-flex gap-3 flex-wrap">
-            <div class="d-flex flex-column gap-1">
-                <label class="text-pro-sm fw-semibold">{% t "date_from" %}</label>
-                <input type="date" name="date_from" value="{{ date_from }}" class="form-control">
-            </div>
-            <div class="d-flex flex-column gap-1">
-                <label class="text-pro-sm fw-semibold">{% t "date_to" %}</label>
-                <input type="date" name="date_to" value="{{ date_to }}" class="form-control">
-            </div>
-            <div class="d-flex flex-column gap-1">
-                <label class="text-pro-sm fw-semibold">{% t "status" %}</label>
-                <select name="status" class="form-select">
-                    <option value="">{% t "all_statuses" %}</option>
-                    {% for s in statuses %}
-                    <option value="{{ s }}" {% if s == selected_status %}selected{% endif %}>{{ s }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="d-flex align-items-end">
-                <button type="submit" class="btn-pro btn-pro-primary">{% t "apply" %}</button>
-            </div>
-        </div>
-    </div>
+<div class="orders-report-filter">
+    {% include "reports/_filter_bar.html" %}
+</div>
 
-    <div class="d-flex gap-3 flex-wrap">
-        <div class="stat-card">
-            <span class="text-pro-sm text-pro-muted">{% t "total_orders" %}</span>
-            <span class="text-pro-2xl fw-bold">{{ total_orders|floatformat:0 }}</span>
-        </div>
-        <div class="stat-card">
-            <span class="text-pro-sm text-pro-muted">{% t "confirmed" %}</span>
-            <span class="text-pro-2xl fw-bold text-pro-info">{{ confirmed|floatformat:0 }}</span>
-        </div>
-        <div class="stat-card">
-            <span class="text-pro-sm text-pro-muted">{% t "completed" %}</span>
-            <span class="text-pro-2xl fw-bold text-pro-success">{{ completed|floatformat:0 }}</span>
-        </div>
-        <div class="stat-card">
-            <span class="text-pro-sm text-pro-muted">{% t "cancelled" %}</span>
-            <span class="text-pro-2xl fw-bold text-pro-danger">{{ cancelled|floatformat:0 }}</span>
-        </div>
-        <div class="stat-card">
-            <span class="text-pro-sm text-pro-muted">{% t "fulfillment_rate" %}</span>
-            <span class="text-pro-2xl fw-bold">{{ fulfillment_rate|floatformat:1 }}%</span>
-        </div>
-        <div class="stat-card">
-            <span class="text-pro-sm text-pro-muted">{% t "total_value" %}</span>
-            <span class="text-pro-2xl fw-bold">{{ total_value|floatformat:0 }}</span>
-        </div>
+<div class="orders-report-kpis">
+    <div class="stat-card">
+        <div><div class="stat-card-value">{{ total_orders|default_if_none:0|floatformat:0 }}</div><div class="stat-card-label">{% t "total_orders" %}</div></div>
+        <div class="stat-card-icon primary"><i class="bi bi-clipboard-check"></i></div>
     </div>
-
-    <div class="card-pro">
-        <div class="table-pro-wrapper">
-            <table class="table-pro">
-                <thead>
-                    <tr>
-                        <th>{% t "date" %}</th>
-                        <th>{% t "order_number" %}</th>
-                        <th>{% t "customer" %}</th>
-                        <th>{% t "status" %}</th>
-                        <th>{% t "total" %}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for order in orders %}
-                    <tr>
-                        <td>{{ order.created_at|date:"d.m.Y" }}</td>
-                        <td class="fw-semibold">#{{ order.order_number }}</td>
-                        <td>{{ order.customer_name }}</td>
-                        <td>
-                            <span class="badge-pro badge-pro-{{ order.status }}">{{ order.status_display }}</span>
-                        </td>
-                        <td class="fw-semibold">{{ order.total|floatformat:0 }}</td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="5" class="text-center text-pro-muted">{% t "no_data" %}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+    <div class="stat-card">
+        <div><div class="stat-card-value" style="color:var(--info-600)">{{ confirmed|default_if_none:0|floatformat:0 }}</div><div class="stat-card-label">{% t "confirmed" %}</div></div>
+        <div class="stat-card-icon info"><i class="bi bi-check2-circle"></i></div>
     </div>
+    <div class="stat-card">
+        <div><div class="stat-card-value" style="color:var(--success-600)">{{ completed|default_if_none:0|floatformat:0 }}</div><div class="stat-card-label">{% t "completed" %}</div></div>
+        <div class="stat-card-icon success"><i class="bi bi-bag-check"></i></div>
+    </div>
+    <div class="stat-card">
+        <div><div class="stat-card-value" style="color:var(--danger-500)">{{ cancelled|default_if_none:0|floatformat:0 }}</div><div class="stat-card-label">{% t "cancelled" %}</div></div>
+        <div class="stat-card-icon danger"><i class="bi bi-x-circle"></i></div>
+    </div>
+    <div class="stat-card">
+        <div><div class="stat-card-value">{% if fulfillment_rate %}{{ fulfillment_rate|floatformat:1 }}%{% else %}0,0%{% endif %}</div><div class="stat-card-label">{% t "fulfillment_rate" %}</div></div>
+        <div class="stat-card-icon warning"><i class="bi bi-graph-up"></i></div>
+    </div>
+    <div class="stat-card">
+        <div><div class="stat-card-value">{{ total_value|default_if_none:0|floatformat:0 }}</div><div class="stat-card-label">{% t "total_value" %}</div></div>
+        <div class="stat-card-icon primary"><i class="bi bi-currency-dollar"></i></div>
+    </div>
+</div>
 </div>
 {% endblock %}

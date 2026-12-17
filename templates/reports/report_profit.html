@@ -1,42 +1,192 @@
 {% extends 'base.html' %}
 {% load i18n_tags %}
 
-{% block title %}{% t "profit_report" %} — SKLAT PRO{% endblock %}
+{% block title %}{% t "profit_report" %} - SKLAT PRO{% endblock %}
 
 {% block content %}
+<style>
+    .profit-report-page,
+    .profit-report-page .page-header-content,
+    .profit-report-page .stat-card > div:first-child {
+        min-width: 0;
+    }
+
+    .profit-report-page .page-head,
+    .profit-report-filter > .card-pro,
+    .profit-report-kpis .stat-card,
+    .profit-report-table-card {
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        box-shadow: 0 10px 28px -4px rgba(2, 6, 23, 0.65), 0 4px 12px -2px rgba(2, 6, 23, 0.45);
+    }
+
+    .profit-report-kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--sp-4);
+        margin-bottom: var(--sp-6);
+    }
+
+    .profit-report-kpis .stat-card {
+        min-width: 0;
+        gap: 10px;
+    }
+
+    .profit-report-kpis .stat-card-icon {
+        flex: 0 0 auto;
+    }
+
+    .profit-report-kpis .stat-card-label {
+        overflow-wrap: anywhere;
+    }
+
+    .profit-report-page .report-export-csv-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--sp-2);
+        padding: 9px 24px;
+        min-width: 120px;
+        justify-content: center;
+        border-radius: 10px;
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-surface, #ffffff);
+        color: var(--text-primary);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+        text-decoration: none;
+        font-weight: 600;
+        transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .profit-report-page .report-export-csv-btn:hover,
+    .profit-report-page .report-export-csv-btn:focus-visible {
+        border-color: var(--border-focus);
+        background: var(--bg-surface-hover);
+        color: var(--text-primary);
+        box-shadow: var(--shadow-md);
+    }
+
+    .profit-report-page .report-export-csv-btn:focus-visible {
+        box-shadow: var(--shadow-focus);
+    }
+
+    [data-theme="light"] .profit-report-page .report-export-csv-btn {
+        color: #000000;
+        border-color: #334155;
+    }
+
+    [data-theme="dark"] .profit-report-page .report-export-csv-btn {
+        background: rgba(15, 23, 42, 0.78);
+        color: #e2e8f0;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        box-shadow: 0 4px 12px rgba(2, 6, 23, 0.4);
+    }
+
+    [data-theme="dark"] .profit-report-page .report-export-csv-btn:hover,
+    [data-theme="dark"] .profit-report-page .report-export-csv-btn:focus-visible {
+        border-color: rgba(129, 140, 248, 0.6);
+        background: rgba(30, 41, 59, 0.92);
+        color: #f8fafc;
+        box-shadow: 0 6px 16px rgba(2, 6, 23, 0.5);
+    }
+
+    @media (max-width: 768px) {
+        .profit-report-kpis {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .profit-report-page .page-head {
+            align-items: flex-start;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .profit-report-kpis {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .profit-report-kpis .stat-card {
+            padding: 12px;
+            min-width: 0;
+        }
+        .profit-report-kpis .stat-card-value {
+            font-size: 1.05rem;
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+        .profit-report-kpis .stat-card-icon {
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+        }
+        .profit-report-page .page-actions,
+        .profit-report-page .report-export-csv-btn {
+            width: 100%;
+        }
+
+        .profit-report-filter .reports-filter-actions {
+            display: flex;
+            width: 100%;
+            gap: var(--sp-2);
+        }
+
+        .profit-report-filter .reports-filter-actions > .btn-pro {
+            flex: 1;
+            min-width: 0;
+            justify-content: center;
+        }
+
+        .profit-report-filter .reports-filter-form > .input-pro-group:first-child {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .profit-report-filter .reports-filter-form > .input-pro-group:first-child #date-preset {
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+    }
+</style>
+
+<div class="profit-report-page min-w-0">
 <div class="page-head">
-    <a href="{% url 'reports:reports_index' %}" class="back-btn" aria-label="Orqaga">
+    <a href="{% url 'reports:reports_index' %}" class="back-btn" aria-label="{% t 'back' %}">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
     </a>
     <div class="page-header-content">
         <h1 class="page-title" style="margin:0">{% t "profit_report" %}</h1>
-        <p class="page-subtitle" style="margin-top:4px">{{ start_date|date:"d M Y" }} — {{ end_date|date:"d M Y" }}</p>
+        <p class="page-subtitle" style="margin-top:4px">{{ start_date|date:"d/m/Y" }} &mdash; {{ end_date|date:"d/m/Y" }}</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'reports:export_profit_csv' %}?{{ request.GET.urlencode }}" class="btn-pro btn-pro-ghost report-export-csv-btn"><i class="bi bi-download" aria-hidden="true"></i> {% t "export" %} CSV</a>
     </div>
 </div>
 
-{% include "reports/_filter_bar.html" %}
+<div class="profit-report-filter">
+    {% include "reports/_filter_bar.html" %}
+</div>
 
-<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem">
+<div class="profit-report-kpis">
     <div class="stat-card">
-        <div><div class="stat-card-value" style="color:var(--success-600)">{{ total_revenue|floatformat:0 }}</div><div class="stat-card-label">{% t "total_revenue" %}</div></div>
+        <div><div class="stat-card-value" style="color:var(--success-600)">{{ total_revenue|default_if_none:0|floatformat:0 }}</div><div class="stat-card-label">{% t "total_revenue" %}</div></div>
         <div class="stat-card-icon success"><i class="bi bi-arrow-down-left"></i></div>
     </div>
     <div class="stat-card">
-        <div><div class="stat-card-value" style="color:var(--danger-500)">{{ total_cost|floatformat:0 }}</div><div class="stat-card-label">{% t "total_cost" %}</div></div>
+        <div><div class="stat-card-value" style="color:var(--danger-500)">{{ total_cost|default_if_none:0|floatformat:0 }}</div><div class="stat-card-label">{% t "total_cost" %}</div></div>
         <div class="stat-card-icon danger"><i class="bi bi-arrow-up-right"></i></div>
     </div>
     <div class="stat-card">
-        <div><div class="stat-card-value" style="color:{% if net_profit >= 0 %}var(--success-600){% else %}var(--danger-500){% endif %}">{{ net_profit|floatformat:0 }}</div><div class="stat-card-label">{% t "net_profit" %}</div></div>
+        <div><div class="stat-card-value" style="color:{% if net_profit >= 0 %}var(--success-600){% else %}var(--danger-500){% endif %}">{{ net_profit|default_if_none:0|floatformat:0 }}</div><div class="stat-card-label">{% t "net_profit" %}</div></div>
         <div class="stat-card-icon primary"><i class="bi bi-cash-stack"></i></div>
     </div>
     <div class="stat-card">
-        <div><div class="stat-card-value">{{ profit_margin|floatformat:1 }}%</div><div class="stat-card-label">{% t "profit_margin" %}</div></div>
+        <div><div class="stat-card-value">{{ profit_margin|default_if_none:0|floatformat:1 }}%</div><div class="stat-card-label">{% t "profit_margin" %}</div></div>
         <div class="stat-card-icon info"><i class="bi bi-percent"></i></div>
     </div>
 </div>
 
 {% if monthly_profit %}
-<div class="card-pro">
+<div class="card-pro profit-report-table-card">
     <div class="card-pro-header"><span class="card-pro-title">{% t "monthly_profit" %}</span></div>
     <div style="overflow-x:auto">
         <table class="table-pro">
@@ -45,9 +195,9 @@
                 {% for row in monthly_profit %}
                 <tr>
                     <td class="fw-500">{{ row.period|date:"M Y" }}</td>
-                    <td>{{ row.revenue|floatformat:0 }}</td>
-                    <td>{{ row.cost|floatformat:0 }}</td>
-                    <td class="fw-600" style="color:{% if row.profit >= 0 %}var(--success-600){% else %}var(--danger-500){% endif %}">{{ row.profit|floatformat:0 }}</td>
+                    <td>{{ row.revenue|default_if_none:0|floatformat:0 }}</td>
+                    <td>{{ row.cost|default_if_none:0|floatformat:0 }}</td>
+                    <td class="fw-600" style="color:{% if row.profit >= 0 %}var(--success-600){% else %}var(--danger-500){% endif %}">{{ row.profit|default_if_none:0|floatformat:0 }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -55,4 +205,5 @@
     </div>
 </div>
 {% endif %}
+</div>
 {% endblock %}

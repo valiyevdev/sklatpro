@@ -4,16 +4,44 @@
 {% block title %}{% t "stock_movements" %} — SKLAT PRO{% endblock %}
 
 {% block content %}
+{% include "reports/_empty_state_styles.html" %}
+<style>
+    .analytics-report-page,
+    .analytics-report-page .page-header-content { min-width: 0; }
+    .analytics-report-page .page-head,
+    .analytics-report-page .card-pro,
+    .analytics-report-page .empty-state {
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        box-shadow: var(--shadow-lg), var(--shadow-sm);
+    }
+    .analytics-report-page .report-export-csv-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+        padding: var(--sp-2) var(--sp-6); border: 1px solid var(--border-input);
+        border-radius: var(--radius-md); background: var(--bg-surface); color: var(--text-primary);
+        box-shadow: var(--shadow-xs), var(--shadow-sm); text-decoration: none; font-weight: 600;
+        transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+    .analytics-report-page .report-export-csv-btn:hover { border-color: var(--border-focus); background: var(--bg-surface-hover); color: var(--text-primary); box-shadow: var(--shadow-md); }
+    .analytics-report-page .report-export-csv-btn:focus-visible { box-shadow: var(--shadow-focus); }
+    .analytics-report-page .report-table-scroll { min-width: 0; width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .analytics-report-page .report-table-scroll .table-pro { min-width: 42rem; }
+    @media (max-width: 768px) { .analytics-report-page .page-head { align-items: flex-start; } }
+    @media (max-width: 640px) {
+        .analytics-report-page .page-actions { display: grid; grid-template-columns: minmax(0, 1fr); overflow: visible; }
+        .analytics-report-page .page-actions .report-export-csv-btn { width: 100%; box-sizing: border-box; }
+    }
+</style>
+<div class="analytics-report-page">
 <div class="page-head">
-    <a href="{% url 'reports:reports_index' %}" class="back-btn" aria-label="Orqaga">
+    <a href="{% url 'reports:reports_index' %}" class="back-btn" aria-label="{% t 'back' %}">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
     </a>
     <div class="page-header-content">
         <h1 class="page-title" style="margin:0">{% t "stock_movements" %}</h1>
-        <p class="page-subtitle" style="margin-top:4px">{{ start_date|date:"d M Y" }} — {{ end_date|date:"d M Y" }}</p>
+        <p class="page-subtitle" style="margin-top:4px;margin-bottom:0">{{ start_date|date:"d/m/Y" }} — {{ end_date|date:"d/m/Y" }}</p>
     </div>
     <div class="page-actions">
-        <a href="{% url 'reports:export_stock_movement_csv' %}?{{ request.GET.urlencode }}" class="btn-pro btn-pro-ghost"><i class="bi bi-download"></i> CSV</a>
+        <a href="{% url 'reports:export_stock_movement_csv' %}?{{ request.GET.urlencode }}" class="btn-pro btn-pro-ghost report-export-csv-btn"><i class="bi bi-download" aria-hidden="true"></i> {% t "export" %} CSV</a>
     </div>
 </div>
 
@@ -22,7 +50,7 @@
 {% if movements %}
 <div class="card-pro">
     <div class="card-pro-header"><span class="card-pro-title">{% t "stock_movements" %}</span></div>
-    <div style="overflow-x:auto">
+    <div class="report-table-scroll">
         <table class="table-pro">
             <thead>
                 <tr>
@@ -62,10 +90,9 @@
     </div>
 </div>
 {% else %}
-<div class="card-pro">
-    <div class="card-pro-body text-center" style="padding:2rem">
-        <p class="text-pro-muted">{% t "no_data" %}</p>
-    </div>
+<div class="card-pro empty-state">
+    <div class="card-pro-body">{% include "reports/_empty_state.html" with hint_uz="Bu davr bo'yicha zaxira harakati topilmadi" hint_uz_cyr="Бу давр бӧйича захира ҳаракати топилмади" hint_ru="Движение запасов за выбранный период не найдено" hint_en="No stock movement found for the selected period" %}</div>
 </div>
 {% endif %}
+</div>
 {% endblock %}

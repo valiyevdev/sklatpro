@@ -71,6 +71,13 @@
         line-height: var(--leading-normal);
     }
 
+    .reports-category-card .text-pro-xs {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
     .reports-section-title {
         color: var(--text-primary);
         margin: 0 0 var(--sp-3);
@@ -167,7 +174,72 @@
         .reports-kpi-grid,
         .reports-category-grid,
         .reports-analytics-grid {
-            grid-template-columns: minmax(0, 1fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .reports-page .stat-card {
+            padding: 12px;
+            min-width: 0;
+            gap: var(--sp-2);
+        }
+
+        .reports-page .stat-card > div:first-child {
+            min-width: 0;
+        }
+
+        .reports-page .stat-card .stat-card-icon {
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            font-size: 1rem;
+        }
+
+        .reports-page .stat-card-value {
+            font-size: 1.05rem;
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+
+        .reports-page .stat-card-label {
+            font-size: 0.72rem;
+            line-height: 1.3;
+        }
+
+        .reports-category-card .card-pro-body {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: var(--sp-2);
+            padding: 12px;
+        }
+
+        .reports-category-card .stat-card-icon {
+            width: 36px !important;
+            height: 36px !important;
+            min-width: 36px !important;
+        }
+
+        .reports-category-card .fw-600 {
+            font-size: 0.82rem;
+            line-height: 1.3;
+        }
+
+        .reports-category-card .text-pro-xs {
+            font-size: 0.7rem;
+        }
+
+        .reports-analytics-card .card-pro-body {
+            padding: 14px 10px !important;
+        }
+
+        .reports-analytics-card .fw-700 {
+            font-size: 1rem;
+            margin-bottom: 4px;
+        }
+
+        .reports-analytics-card .text-pro-xs {
+            font-size: 0.7rem;
+            line-height: 1.35;
         }
 
         .reports-filter-actions {
@@ -182,6 +254,18 @@
         .reports-filter-form .input-pro-group {
             flex: 1 1 100%;
             min-width: 0 !important;
+        }
+
+        .reports-filter-form > .input-pro-group:first-child {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .reports-filter-form > .input-pro-group:first-child #date-preset {
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
         }
 
         .reports-footer {

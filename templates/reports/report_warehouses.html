@@ -1,90 +1,106 @@
 {% extends 'base.html' %}
 {% load i18n_tags %}
 
+{% block title %}{% t "warehouses_report" %} - SKLAT PRO{% endblock %}
+
 {% block content %}
-<div class="d-flex flex-column gap-4">
-    <div class="d-flex align-items-center justify-content-between">
-        <h1 class="text-pro-2xl fw-bold">{% t "warehouses_report" %}</h1>
+{% include "reports/_empty_state_styles.html" %}
+<style>
+    .warehouses-report-page,.warehouses-report-page .page-header-content,.warehouses-report-page .stat-card > div:first-child{min-width:0;}
+    .warehouses-report-page .page-head,.warehouses-report-filter > .card-pro,.warehouses-report-table-card{border:1px solid rgba(255,255,255,.04);box-shadow:0 10px 28px -4px rgba(2,6,23,.65),0 4px 12px -2px rgba(2,6,23,.45);}
+    .warehouses-report-page .report-table-card{border-radius:14px;}
+    .warehouses-report-filter > .reports-filter-card{margin-bottom:18px !important;}
+    .warehouses-report-filter > .reports-filter-card > .card-pro-body{padding:20px 22px;}
+    .warehouses-report-filter .reports-filter-form{gap:14px 16px !important;}
+    .warehouses-report-filter .reports-filter-form .input-pro-label{display:inline-block;margin-bottom:8px;}
+    .warehouses-report-filter .reports-filter-form .reports-filter-actions{gap:14px 16px !important;}
+    .warehouses-report-page .report-export-csv-btn{display:inline-flex;align-items:center;gap:var(--sp-2);padding:9px 24px;min-width:120px;justify-content:center;border-radius:10px;border:1px solid var(--border-subtle);background:var(--bg-surface,#fff);color:var(--text-primary);box-shadow:0 2px 8px rgba(15,23,42,.08);text-decoration:none;font-weight:600;transition:border-color var(--transition-fast),background-color var(--transition-fast),color var(--transition-fast),box-shadow var(--transition-fast);}
+    .warehouses-report-page .report-export-csv-btn:hover,.warehouses-report-page .report-export-csv-btn:focus-visible{border-color:var(--border-focus);background:var(--bg-surface-hover);color:var(--text-primary);box-shadow:var(--shadow-md);}
+    .warehouses-report-page .report-export-csv-btn:focus-visible{box-shadow:var(--shadow-focus);}
+    [data-theme="light"] .warehouses-report-page .report-export-csv-btn{color:#000;border-color:#334155;}
+    [data-theme="dark"] .warehouses-report-page .report-export-csv-btn{background:rgba(15,23,42,.78);color:#e2e8f0;border:1px solid rgba(148,163,184,.28);box-shadow:0 4px 12px rgba(2,6,23,.4);}
+    [data-theme="dark"] .warehouses-report-page .report-export-csv-btn:hover,[data-theme="dark"] .warehouses-report-page .report-export-csv-btn:focus-visible{border-color:rgba(129,140,248,.6);background:rgba(30,41,59,.92);color:#f8fafc;box-shadow:0 6px 16px rgba(2,6,23,.5);}
+    .warehouses-report-table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%;max-width:100%;}
+    .warehouses-report-page .table-pro th{text-transform:none;}
+    .warehouses-report-page .report-empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:28px 16px;min-height:120px;width:100%;box-sizing:border-box;}
+    .warehouses-report-page .report-empty-icon{width:44px;height:44px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:var(--bg-surface-hover);color:var(--text-muted);font-size:1.1rem;}
+    .warehouses-report-page .report-empty-title{font-weight:600;color:var(--text-primary);font-size:.95rem;}
+    .warehouses-report-page .report-empty-hint{color:var(--text-muted);font-size:.8rem;line-height:1.45;max-width:320px;}
+    @media (max-width: 640px){.warehouses-report-page .page-actions,.warehouses-report-page .report-export-csv-btn{width:100%;} .warehouses-report-page .page-head{align-items:flex-start;}}
+    @media (max-width: 640px){
+        .warehouses-report-filter .reports-filter-form .reports-filter-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px !important;width:100%;}
+        .warehouses-report-filter .reports-filter-form .reports-filter-actions > .btn-pro{width:100%;min-width:0;justify-content:center;text-align:center;box-sizing:border-box;}
+    }
+</style>
+<div class="warehouses-report-page min-w-0">
+<div class="page-head">
+    <a href="{% url 'reports:reports_index' %}" class="back-btn" aria-label="{% t 'back' %}">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+    </a>
+    <div class="page-header-content">
+        <h1 class="page-title" style="margin:0">{% t "warehouses_report" %}</h1>
+        <p class="page-subtitle" style="margin-top:4px">{{ start_date|date:"d/m/Y" }} &mdash; {{ end_date|date:"d/m/Y" }}</p>
     </div>
+    <div class="page-actions">
+        <a href="{% url 'reports:export_warehouses_csv' %}?{{ request.GET.urlencode }}" class="btn-pro btn-pro-ghost report-export-csv-btn"><i class="bi bi-download" aria-hidden="true"></i> {% t "export" %} CSV</a>
+    </div>
+</div>
 
-    <div class="card-pro">
-        <div class="d-flex gap-3 flex-wrap">
-            <div class="d-flex flex-column gap-1">
-                <label class="text-pro-sm fw-semibold">{% t "date_from" %}</label>
-                <input type="date" name="date_from" value="{{ date_from }}" class="form-control">
-            </div>
-            <div class="d-flex flex-column gap-1">
-                <label class="text-pro-sm fw-semibold">{% t "date_to" %}</label>
-                <input type="date" name="date_to" value="{{ date_to }}" class="form-control">
-            </div>
-            <div class="d-flex align-items-end">
-                <button type="submit" class="btn-pro btn-pro-primary">{% t "apply" %}</button>
-            </div>
-        </div>
-    </div>
+<div class="warehouses-report-filter">
+    {% include "reports/_filter_bar.html" %}
+</div>
 
-    <div class="card-pro">
-        <h2 class="text-pro-lg fw-bold mb-3">{% t "warehouse_summary" %}</h2>
-        <div class="table-pro-wrapper">
-            <table class="table-pro">
-                <thead>
-                    <tr>
-                        <th>{% t "warehouse" %}</th>
-                        <th>{% t "total_qty" %}</th>
-                        <th>{% t "total_reserved" %}</th>
-                        <th>{% t "total_value" %}</th>
-                        <th>{% t "product_count" %}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for wh in warehouses %}
-                    <tr>
-                        <td class="fw-semibold">{{ wh.warehouse__name }}</td>
-                        <td>{{ wh.total_qty|floatformat:0 }}</td>
-                        <td>{{ wh.total_reserved|floatformat:0 }}</td>
-                        <td>{{ wh.total_value|floatformat:0 }}</td>
-                        <td>{{ wh.product_count|floatformat:0 }}</td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="5" class="text-center text-pro-muted">{% t "no_data" %}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+<div class="card-pro warehouses-report-table-card report-table-card mb-4">
+    <div class="card-pro-header"><span class="card-pro-title">{% t "warehouse_summary" %}</span></div>
+    {% if warehouses %}
+    <div class="warehouses-report-table-scroll">
+        <table class="table-pro">
+            <thead><tr><th>{% t "warehouse" %}</th><th>{% t "total_qty" %}</th><th>{% t "total_reserved" %}</th><th>{% t "total_value" %}</th><th>{% t "product_count" %}</th></tr></thead>
+            <tbody>
+                {% for wh in warehouses %}
+                <tr>
+                    <td class="fw-500">{{ wh.name|default:"?" }}</td>
+                    <td>{{ wh.total_qty|default_if_none:0|floatformat:0 }}</td>
+                    <td>{{ wh.total_reserved|default_if_none:0|floatformat:0 }}</td>
+                    <td class="fw-600">{{ wh.total_value|default_if_none:0|floatformat:0 }}</td>
+                    <td>{{ wh.product_count|default_if_none:0|floatformat:0 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
+    {% else %}
+    <div class="report-empty-state">
+        <div class="report-empty-visual" aria-hidden="true"><span class="report-empty-orbit"></span><span class="report-empty-halo"></span><span class="report-empty-core"><i class="bi bi-inbox"></i></span></div>
+        <div class="report-empty-title">{% t "no_data" %}</div>
+        <div class="report-empty-hint">{% current_lang as lang %}{% if lang == 'ru' %}За выбранный период данные по складам не найдены{% elif lang == 'uz_cyr' %}Танланган давр бўйича омбор маълумотлари топилмади{% elif lang == 'en' %}No warehouse data found for the selected period{% else %}Tanlangan davr bo'yicha ombor ma'lumotlari topilmadi{% endif %}</div>
+    </div>
+    {% endif %}
+</div>
 
-    <div class="card-pro">
-        <h2 class="text-pro-lg fw-bold mb-3">{% t "low_stock_by_warehouse" %}</h2>
-        <div class="table-pro-wrapper">
-            <table class="table-pro">
-                <thead>
-                    <tr>
-                        <th>{% t "warehouse" %}</th>
-                        <th>{% t "product" %}</th>
-                        <th>{% t "current_qty" %}</th>
-                        <th>{% t "min_qty" %}</th>
-                        <th>{% t "shortage" %}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for item in low_stock %}
-                    <tr>
-                        <td class="fw-semibold">{{ item.warehouse__name }}</td>
-                        <td>{{ item.product__name }}</td>
-                        <td class="text-pro-danger fw-semibold">{{ item.current_qty|floatformat:0 }}</td>
-                        <td>{{ item.min_qty|floatformat:0 }}</td>
-                        <td class="text-pro-danger fw-semibold">{{ item.shortage|floatformat:0 }}</td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="5" class="text-center text-pro-muted">{% t "no_low_stock" %}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+<div class="card-pro warehouses-report-table-card report-table-card">
+    <div class="card-pro-header"><span class="card-pro-title">{% t "low_stock_by_warehouse" %}</span></div>
+    {% if low_stock_by_warehouse %}
+    <div class="warehouses-report-table-scroll">
+        <table class="table-pro">
+            <thead><tr><th>{% t "warehouse" %}</th><th>{% t "low_stock" %}</th></tr></thead>
+            <tbody>
+                {% for item in low_stock_by_warehouse %}
+                <tr>
+                    <td class="fw-500">{{ item.warehouse|default:"?" }}</td>
+                    <td>{{ item.low_stock|default_if_none:0|floatformat:0 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
+    {% else %}
+    <div class="report-empty-state">
+        <div class="report-empty-visual" aria-hidden="true"><span class="report-empty-orbit"></span><span class="report-empty-halo"></span><span class="report-empty-core"><i class="bi bi-inbox"></i></span></div>
+        <div class="report-empty-title">{% t "no_data" %}</div>
+        <div class="report-empty-hint">{% current_lang as lang %}{% if lang == 'ru' %}За выбранный период данные по складам не найдены{% elif lang == 'uz_cyr' %}Танланган давр бўйича омбор маълумотлари топилмади{% elif lang == 'en' %}No warehouse data found for the selected period{% else %}Tanlangan davr bo'yicha ombor ma'lumotlari topilmadi{% endif %}</div>
+    </div>
+    {% endif %}
+</div>
 </div>
 {% endblock %}
