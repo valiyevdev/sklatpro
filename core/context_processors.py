@@ -1,5 +1,6 @@
 import re
 import json
+from urllib.parse import urlsplit
 
 from django.urls import reverse, NoReverseMatch
 
@@ -350,6 +351,41 @@ def resolve_section_root(nav_key):
     return '%s:%s' % (ns, name) if ns else name
 
 
+def resolve_report_back_url(request, namespace, url_name):
+    """Resolve a safe local origin for report detail back controls."""
+    if namespace != 'reports' or not (
+        (url_name or '').startswith('report_') or url_name == 'saved_report_run'
+    ):
+        return ''
+
+    next_url = (request.GET.get('next') or '').strip()
+    next_parts = urlsplit(next_url)
+    if (
+        next_url.startswith('/')
+        and not next_url.startswith('//')
+        and not next_url.startswith('/\\')
+        and not next_parts.scheme
+        and not next_parts.netloc
+    ):
+        return next_url
+
+    referer = (request.META.get('HTTP_REFERER') or '').strip()
+    if referer:
+        parts = urlsplit(referer)
+        same_origin = (
+            parts.netloc == request.get_host()
+            and parts.scheme == request.scheme
+        ) if parts.netloc else (
+            referer.startswith('/')
+            and not referer.startswith('//')
+            and not referer.startswith('/\\')
+        )
+        if same_origin and parts.path and parts.path != request.path:
+            return parts.path + ('?' + parts.query if parts.query else '')
+
+    return reverse('reports:reports_index')
+
+
 def language_context_processor(request):
     """Add language context to all templates."""
     lang = getattr(request, 'LANGUAGE_CODE', DEFAULT_LANGUAGE)
@@ -387,6 +423,10 @@ def language_context_processor(request):
                 back_url = reverse(target)
             except NoReverseMatch:
                 back_url = ''
+
+    report_back_url = resolve_report_back_url(request, namespace, url_name)
+    if report_back_url:
+        back_url = report_back_url
 
     return {
         'current_language': lang,

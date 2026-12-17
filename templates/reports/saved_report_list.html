@@ -362,7 +362,7 @@
                         <td>{{ report.created_at|date:"d/m/Y" }}</td>
                         <td>
                             <div class="saved-report-actions">
-                                <a href="{% url 'reports:saved_report_run' report.pk %}"
+                                <a href="{% url 'reports:saved_report_run' report.pk %}?next={{ request.get_full_path|urlencode }}"
                                    class="btn-pro btn-pro-sm saved-report-action saved-report-action-run"
                                    aria-label="{% t 'run' %}: {{ report.name }}"
                                    title="{% t 'run' %}">

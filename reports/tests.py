@@ -463,6 +463,88 @@ class SavedReportListPageTests(TestCase):
         self.assertFalse(SavedReport.objects.filter(pk=report.pk).exists())
 
 
+class ReportBackNavigationTests(TestCase):
+    def setUp(self):
+        self.company = Company.objects.create(
+            company_name='Report Back Test',
+            slug='report-back-test',
+            email='report-back-test@example.com',
+        )
+        self.user = User.objects.create_user(
+            email='report-back-admin@example.com',
+            password='Secure-Report-Back-Password-58!',
+            company=self.company,
+            role='COMPANY_ADMIN',
+        )
+        self.client.force_login(self.user)
+
+    def test_saved_report_run_link_carries_saved_list_origin(self):
+        report = SavedReport.objects.create(
+            company=self.company,
+            owner=self.user,
+            name='Sales from saved list',
+            report_type='sales_summary',
+            visibility='private',
+        )
+        response = self.client.get(reverse('reports:saved_report_list'))
+        run_url = reverse('reports:saved_report_run', args=[report.pk])
+
+        self.assertContains(
+            response,
+            f'href="{run_url}?next=/reports/saved/"',
+        )
+
+    def test_saved_report_run_uses_next_for_report_back_button(self):
+        report = SavedReport.objects.create(
+            company=self.company,
+            owner=self.user,
+            name='Sales from saved list',
+            report_type='sales_summary',
+            visibility='private',
+        )
+        response = self.client.get(
+            reverse('reports:saved_report_run', args=[report.pk]),
+            {'next': reverse('reports:saved_report_list')},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['back_url'], '/reports/saved/')
+        self.assertContains(response, 'href="/reports/saved/" class="back-btn"')
+
+    def test_report_back_button_prefers_safe_next(self):
+        response = self.client.get(
+            reverse('reports:report_sales'),
+            {'next': reverse('reports:saved_report_list')},
+        )
+
+        self.assertEqual(response.context['back_url'], '/reports/saved/')
+        self.assertContains(response, 'href="/reports/saved/" class="back-btn"')
+
+    def test_report_back_button_falls_back_to_same_origin_referer(self):
+        response = self.client.get(
+            reverse('reports:report_sales'),
+            HTTP_REFERER='http://testserver/reports/saved/',
+        )
+
+        self.assertEqual(response.context['back_url'], '/reports/saved/')
+
+    def test_report_back_button_rejects_unsafe_origins(self):
+        unsafe_cases = (
+            ({'next': '//evil.example/'}, 'http://evil.example/reports/saved/'),
+            ({'next': '/\\evil.example/'}, 'http://testserver/reports/sales/'),
+            ({}, 'https://evil.example/reports/saved/'),
+            ({}, 'http://testserver/reports/sales/?period=month'),
+        )
+        for query, referer in unsafe_cases:
+            with self.subTest(query=query, referer=referer):
+                response = self.client.get(
+                    reverse('reports:report_sales'),
+                    query,
+                    HTTP_REFERER=referer,
+                )
+                self.assertEqual(response.context['back_url'], '/reports/')
+
+
 class ReportEmptyStateTests(TestCase):
     def test_empty_state_has_orbit_and_animated_icon(self):
         html = render_to_string('reports/_empty_state.html', {'current_language': 'uz'})

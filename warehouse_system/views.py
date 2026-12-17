@@ -25,7 +25,6 @@ def custom_login(request):
     if request.method == 'POST':
         email = request.POST.get('username', '').strip()  # Form field is still named 'username' for compatibility
         password = request.POST.get('password', '')
-        remember_me = request.POST.get('remember_me') == 'on'
         
         # Check if fields are empty
         if not email and not password:
@@ -77,11 +76,6 @@ def custom_login(request):
                 )
             except Exception:
                 pass
-
-            if not remember_me:
-                request.session.set_expiry(0)
-            else:
-                request.session.set_expiry(1209600)
 
             messages.success(request, get_translation('login_success', lang))
             next_url = request.POST.get('next') or request.GET.get('next')

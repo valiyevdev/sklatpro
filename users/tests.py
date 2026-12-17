@@ -8,6 +8,7 @@ from pathlib import Path
 
 from unittest import skipUnless
 
+from django.conf import settings
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
@@ -497,3 +498,55 @@ class EmployeeListPageTests(TestCase):
                 html = unescape(response.content.decode())
                 for key in keys:
                     self.assertIn(get_translation(key, language), html, key)
+
+
+class PersistentAuthenticationSessionTests(TestCase):
+    def setUp(self):
+        self.company = Company.objects.create(
+            company_name='Persistent Session Test',
+            slug='persistent-session-test',
+            email='persistent-session-test@example.com',
+        )
+        self.password = 'Persistent-Session-Password-58!'
+        self.user = User.objects.create_user(
+            email='persistent-session@example.com',
+            password=self.password,
+            company=self.company,
+            role='COMPANY_ADMIN',
+        )
+
+    def test_login_form_has_no_remember_me_expiry_toggle(self):
+        response = self.client.get(reverse('login'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'name="remember_me"')
+
+    def test_login_session_persists_regardless_of_remember_me_post_value(self):
+        expected_age = 60 * 60 * 24 * 365 * 5
+        self.assertEqual(settings.SESSION_COOKIE_AGE, expected_age)
+        self.assertTrue(settings.SESSION_SAVE_EVERY_REQUEST)
+        self.assertFalse(settings.SESSION_EXPIRE_AT_BROWSER_CLOSE)
+
+        for remember_value in ('', 'on'):
+            with self.subTest(remember_me=remember_value):
+                self.client.logout()
+                response = self.client.post(
+                    reverse('login'),
+                    {
+                        'username': self.user.email,
+                        'password': self.password,
+                        'remember_me': remember_value,
+                    },
+                )
+
+                self.assertEqual(response.status_code, 302)
+                cookie = response.cookies[settings.SESSION_COOKIE_NAME]
+                self.assertEqual(int(cookie['max-age']), expected_age)
+                self.assertFalse(self.client.session.get_expire_at_browser_close())
+
+                refreshed = self.client.get(reverse('login'))
+                self.assertEqual(refreshed.status_code, 302)
+                self.assertIn(settings.SESSION_COOKIE_NAME, refreshed.cookies)
+
+        self.client.get(reverse('logout'))
+        self.assertNotIn('_auth_user_id', self.client.session)

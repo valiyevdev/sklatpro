@@ -375,23 +375,17 @@
             background-color: rgba(2,6,23,0.6); color: #ffffff;
         }
         [data-theme="dark"] .auth-form-side .input-pro-label { color: #ffffff; } /* dark:text-white (Email/Parol) */
-        [data-theme="dark"] .auth-form-side .auth-options label { color: #cbd5e1; }
         [data-theme="dark"] .auth-form-side .auth-options a {
             transition: color 0.2s ease-in-out, border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
         }
         [data-theme="dark"] .auth-form-side .auth-options a:hover { color: var(--text-link-hover); }
 
-        /* ===== Options row: checkbox + forgot-password, no overlap on mobile ===== */
+        /* ===== Options row: forgot-password link ===== */
         .auth-form-side .auth-options {
             width: 100%; display: flex; flex-wrap: wrap;
             align-items: center; justify-content: space-between;
             font-size: 12px; margin-top: 12px; gap: 6px 12px; color: var(--text-link-helper);
         }
-        .auth-form-side .auth-options label {
-            flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px;
-            white-space: nowrap;
-        }
-        .auth-form-side .auth-options label input { flex-shrink: 0; }
         .auth-form-side .auth-options a {
             margin-left: auto; white-space: nowrap; text-decoration: none;
             font-weight: 500; border-radius: 2px; cursor: pointer;
@@ -405,7 +399,6 @@
         .auth-form-side .auth-options a:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--text-link-ring); }
         [data-theme="light"] .auth-form-side .auth-options a { color: var(--text-link); }
         [data-theme="light"] .auth-form-side .auth-options a:hover { color: var(--text-link-hover); }
-        [data-theme="light"] .auth-form-side .auth-options label { color: #475569; }
         /* Link contrast: palette now comes from the GLOBAL TEXT LINK
            SYSTEM tokens in design-system.css (dark: indigo-400 ->
            indigo-300, helper slate-400). The old hardcoded
@@ -746,10 +739,6 @@
                     </div>
 
                     <div class="auth-options">
-                        <label>
-                            <input type="checkbox" name="remember_me">
-                            {% t "remember_me" %}
-                        </label>
                         <a href="{% url 'users:password_reset' %}">{% t "forgot_password" %}</a>
                     </div>
 

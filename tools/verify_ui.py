@@ -14,6 +14,7 @@ from core.translations import get_translation
 
 
 BASE_URL = os.environ.get("SKLAT_BASE_URL", "http://127.0.0.1:8000")
+CHROMIUM_EXECUTABLE = os.environ.get("SKLAT_CHROMIUM_EXECUTABLE", "")
 POS_PATH = os.environ.get("SKLAT_POS_PATH", "/pos/workspace/")
 INVENTORY_PATH = os.environ.get("SKLAT_INVENTORY_PATH", "/inventory/table/")
 EMPLOYEES_PATH = os.environ.get("SKLAT_EMPLOYEES_PATH", "/users/employees/")
@@ -1175,7 +1176,7 @@ def main() -> int:
     run_accounts = args.accounts_only or not any((args.inventory_only, args.debt_only, args.transactions_only, args.employees_only))
     run_employees = args.employees_only or not any(other_only[:-1])
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=True)
+        browser = playwright.chromium.launch(headless=True, executable_path=CHROMIUM_EXECUTABLE or None)
         if run_pos:
             for index, (width, height) in enumerate(VIEWPORTS):
                 context = browser.new_context(viewport={'width': width, 'height': height})
