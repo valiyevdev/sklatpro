@@ -34,7 +34,7 @@
                         <select class="input-pro" name="provider" id="providerSelect" required onchange="onProviderChange(this)">
                             <option value="">Select provider...</option>
                             {% for p in providers %}
-                            <option value="{{ p.pk }}" data-auth-type="{{ p.auth_type }}" data-icon="{{ p.icon_class }}" {% if selected_provider and selected_provider.pk == p.pk %}selected{% endif %}>{{ p.name }} ({{ p.get_category_display }})</option>
+                            <option value="{{ p.pk }}" data-auth-type="{{ p.auth_type }}" data-provider-code="{{ p.code }}" data-icon="{{ p.icon_class }}" {% if selected_provider and selected_provider.pk == p.pk %}selected{% endif %}>{{ p.name }} ({{ p.get_category_display }})</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -63,11 +63,11 @@
                 <div class="card-pro-body" id="credentialsSection">
                     {% for field in credential_fields %}
                     <div class="input-pro-group">
-                        <label class="input-pro-label">{{ field.label }}</label>
+                        <label class="input-pro-label" for="credential-{{ field.name }}">{{ field.label }}</label>
                         {% if field.type == 'textarea' %}
-                        <textarea class="input-pro" name="cred_{{ field.name }}" rows="4" placeholder="{{ field.label }} ni joylashtiring..."></textarea>
+                        <textarea class="input-pro" id="credential-{{ field.name }}" name="cred_{{ field.name }}" rows="4" placeholder="{{ field.label }} ni joylashtiring..."></textarea>
                         {% else %}
-                        <input class="input-pro" type="{{ field.type }}" name="cred_{{ field.name }}" placeholder="{{ field.label }} ni kiriting...">
+                        <input class="input-pro" id="credential-{{ field.name }}" type="{{ field.type }}" name="cred_{{ field.name }}" placeholder="{{ field.label }} ni kiriting...">
                         {% endif %}
                     </div>
                     {% endfor %}
@@ -181,14 +181,22 @@ function onProviderChange(sel){
     var opt = sel.options[sel.selectedIndex];
     if(!opt || !opt.value){document.getElementById('providerPreview').style.display='none';return;}
     var authType = opt.getAttribute('data-auth-type')||'api_key';
+    var providerCode = opt.getAttribute('data-provider-code')||'';
     document.getElementById('authTypeBadge').textContent = AUTH_LABELS[authType]||authType;
     document.getElementById('previewName').textContent = opt.text.split('(')[0].trim();
     document.getElementById('previewAuth').textContent = AUTH_LABELS[authType]||authType;
     document.getElementById('providerPreview').style.display='';
-    renderCredentialFields(authType);
+    renderCredentialFields(authType, providerCode);
 }
 
-function renderCredentialFields(authType){
+function renderCredentialFields(authType, providerCode){
+    if(providerCode === 'telegram_bot'){
+        document.getElementById('credentialsSection').innerHTML =
+            '<div class="input-pro-group"><label class="input-pro-label" for="telegramBotToken">Telegram bot tokeni</label>' +
+            '<input class="input-pro" id="telegramBotToken" type="password" name="cred_bot_token" autocomplete="new-password" aria-describedby="telegramBotTokenHint" required>' +
+            '<div class="input-pro-hint" id="telegramBotTokenHint">Tokenni Telegram’dagi BotFather’dan oling.</div></div>';
+        return;
+    }
     var fields = CREDENTIAL_FIELDS[authType]||CREDENTIAL_FIELDS['api_key'];
     var html = '';
     for(var i=0;i<fields.length;i++){

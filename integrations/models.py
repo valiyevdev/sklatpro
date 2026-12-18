@@ -119,14 +119,7 @@ class IntegrationConnection(models.Model):
     @property
     def masked_credentials(self):
         creds = self.credentials.all()
-        result = {}
-        for c in creds:
-            val = c.value
-            if len(val) > 8:
-                result[c.key_name] = val[:4] + '*' * (len(val) - 8) + val[-4:]
-            else:
-                result[c.key_name] = '****'
-        return result
+        return {credential.key_name: credential.masked_value for credential in creds}
 
 
 class IntegrationCredential(models.Model):
@@ -160,8 +153,23 @@ class IntegrationCredential(models.Model):
     def __str__(self):
         return f"{self.key_name} ({self.get_key_type_display()})"
 
+    def set_secret_value(self, value):
+        from .crypto import encrypt_secret
+
+        self.value = encrypt_secret(value)
+        self.is_encrypted = True
+
+    def get_secret_value(self):
+        if not self.is_encrypted:
+            return self.value
+        from .crypto import decrypt_secret
+
+        return decrypt_secret(self.value)
+
     @property
     def masked_value(self):
+        if self.is_encrypted:
+            return '********'
         if len(self.value) > 8:
             return self.value[:4] + '*' * (len(self.value) - 8) + self.value[-4:]
         return '****'

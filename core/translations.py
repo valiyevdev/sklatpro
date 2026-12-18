@@ -4135,6 +4135,26 @@ TRANSLATIONS.update({
         'en': 'XYZ analysis',
     },
 })
+TRANSLATIONS.update({
+    'telegram_bot_invite': {
+        'uz': 'Telegram bot havolasi',
+        'uz_cyr': 'Telegram бот ҳаволаси',
+        'ru': 'Ссылка на Telegram-бота',
+        'en': 'Telegram bot link',
+    },
+    'telegram_invite_replaces_previous': {
+        'uz': 'Yangi havola eskisini bekor qiladi',
+        'uz_cyr': 'Янги ҳавола эскисини бекор қилади',
+        'ru': 'Новая ссылка отменит предыдущую',
+        'en': 'A new link will invalidate the previous one',
+    },
+    'telegram_bot_username_missing': {
+        'uz': 'Telegram bot username sozlanmagan. Tizim administratoriga murojaat qiling.',
+        'uz_cyr': 'Telegram бот username созланмаган. Тизим администраторига мурожаат қилинг.',
+        'ru': 'Имя пользователя Telegram-бота не настроено. Обратитесь к администратору.',
+        'en': 'The Telegram bot username is not configured. Contact your system administrator.',
+    },
+})
 
 # Language display names
 LANGUAGE_NAMES = {

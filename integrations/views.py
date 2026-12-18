@@ -3,8 +3,10 @@ from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Q, Count
+from django.db import transaction
 from django.core.paginator import Paginator
 from django.utils import timezone
+import secrets
 from .models import (
     IntegrationConnection, IntegrationProvider, IntegrationLog, IntegrationError,
     SyncJob, WebhookEndpoint, WebhookEvent, APIKey,
@@ -206,26 +208,38 @@ def connection_create(request):
             provider_id = request.POST.get('provider')
             provider = get_object_or_404(IntegrationProvider, pk=provider_id)
 
-            connection = IntegrationConnection.objects.create(
-                company=company,
-                provider=provider,
-                name=request.POST.get('name', ''),
-                environment=request.POST.get('environment', 'production'),
-                config=_parse_json_field(request.POST.get('config', '{}')),
-                created_by=request.user,
+            credential_data = _extract_credentials(
+                request.POST, provider.auth_type, provider.code
             )
+            if provider.code == 'telegram_bot':
+                if not credential_data.get('bot_token'):
+                    messages.error(request, 'Telegram bot tokenini kiriting.')
+                    return redirect(f"{request.path}?provider={provider.pk}")
+                credential_data['webhook_secret'] = secrets.token_urlsafe(32)
 
-            credential_data = _extract_credentials(request.POST, provider.auth_type)
-            for key_name, key_value in credential_data.items():
-                if key_value:
-                    IntegrationCredential.objects.create(
+            with transaction.atomic():
+                connection = IntegrationConnection.objects.create(
+                    company=company,
+                    provider=provider,
+                    name=request.POST.get('name', ''),
+                    environment=request.POST.get('environment', 'production'),
+                    config=_parse_json_field(request.POST.get('config', '{}')),
+                    created_by=request.user,
+                )
+
+                for key_name, key_value in credential_data.items():
+                    credential = IntegrationCredential(
                         connection=connection,
                         key_name=key_name,
                         key_type=_key_type_for_auth(key_name, provider.auth_type),
-                        value=key_value,
                     )
+                    if provider.code == 'telegram_bot':
+                        credential.set_secret_value(key_value)
+                    else:
+                        credential.value = key_value
+                    credential.save()
 
-            IntegrationConfig.objects.create(connection=connection)
+                IntegrationConfig.objects.create(connection=connection)
 
             messages.success(request, f'Connection "{connection.name}" created successfully.')
             return redirect('integrations:connection_detail', pk=connection.pk)
@@ -241,7 +255,10 @@ def connection_create(request):
             'selected_provider': selected_provider,
             'auth_types': IntegrationProvider.AUTH_TYPE_CHOICES,
             'environment_choices': IntegrationConnection.ENVIRONMENT_CHOICES,
-            'credential_fields': _get_credential_fields(selected_provider.auth_type if selected_provider else 'api_key'),
+            'credential_fields': _get_credential_fields(
+                selected_provider.auth_type if selected_provider else 'api_key',
+                selected_provider.code if selected_provider else '',
+            ),
         }
         return render(request, 'integrations/connection_create.html', context)
     except Exception as e:
@@ -310,17 +327,29 @@ def connection_edit(request, pk):
             connection.config = _parse_json_field(request.POST.get('config', '{}'))
             connection.save()
 
-            credential_data = _extract_credentials(request.POST, connection.provider.auth_type)
+            credential_data = _extract_credentials(
+                request.POST, connection.provider.auth_type, connection.provider.code
+            )
             for key_name, key_value in credential_data.items():
                 if key_value:
-                    IntegrationCredential.objects.update_or_create(
+                    credential, _ = IntegrationCredential.objects.get_or_create(
                         connection=connection,
                         key_name=key_name,
                         defaults={
-                            'key_type': _key_type_for_auth(key_name, connection.provider.auth_type),
-                            'value': key_value,
-                        }
+                            'key_type': _key_type_for_auth(
+                                key_name, connection.provider.auth_type
+                            ),
+                            'value': '',
+                        },
                     )
+                    credential.key_type = _key_type_for_auth(
+                        key_name, connection.provider.auth_type
+                    )
+                    if connection.provider.code == 'telegram_bot':
+                        credential.set_secret_value(key_value)
+                    else:
+                        credential.value = key_value
+                    credential.save()
 
             if hasattr(connection, 'integration_config'):
                 cfg = connection.integration_config
@@ -1050,8 +1079,9 @@ def _parse_datetime(value):
         return None
 
 
-def _extract_credentials(post_data, auth_type):
+def _extract_credentials(post_data, auth_type, provider_code=''):
     credential_map = {
+        'telegram_bot': [('bot_token', 'Telegram Bot Token')],
         'api_key': [('api_key', 'API Key'), ('api_secret', 'API Secret')],
         'oauth2': [('client_id', 'Client ID'), ('client_secret', 'Client Secret')],
         'basic': [('username', 'Username'), ('password', 'Password')],
@@ -1060,7 +1090,9 @@ def _extract_credentials(post_data, auth_type):
         'webhook_secret': [('webhook_secret', 'Webhook Secret')],
         'custom': [('api_key', 'API Key'), ('api_secret', 'API Secret'), ('access_token', 'Access Token')],
     }
-    fields = credential_map.get(auth_type, credential_map['api_key'])
+    fields = credential_map.get(
+        provider_code, credential_map.get(auth_type, credential_map['api_key'])
+    )
     result = {}
     for key_name, _ in fields:
         value = post_data.get(f'cred_{key_name}', '').strip()
@@ -1085,8 +1117,11 @@ def _key_type_for_auth(key_name, auth_type):
     return key_type_map.get(key_name, 'api_key')
 
 
-def _get_credential_fields(auth_type):
+def _get_credential_fields(auth_type, provider_code=''):
     fields = {
+        'telegram_bot': [
+            {'name': 'bot_token', 'label': 'Telegram bot tokeni', 'type': 'password'},
+        ],
         'api_key': [
             {'name': 'api_key', 'label': 'API Key', 'type': 'password'},
             {'name': 'api_secret', 'label': 'API Secret', 'type': 'password'},
@@ -1115,4 +1150,4 @@ def _get_credential_fields(auth_type):
             {'name': 'access_token', 'label': 'Access Token', 'type': 'password'},
         ],
     }
-    return fields.get(auth_type, fields['api_key'])
+    return fields.get(provider_code, fields.get(auth_type, fields['api_key']))

@@ -94,7 +94,7 @@ DEFAULT_PROVIDERS = [
         'code': 'telegram_bot',
         'category': 'messaging',
         'auth_type': 'api_key',
-        'description': 'Telegram Bot API for notifications and messaging',
+        'description': 'Telegram mijozlar boti va xabarnomalari',
         'icon_class': 'bi-telegram',
         'config_schema': {
             'type': 'object',

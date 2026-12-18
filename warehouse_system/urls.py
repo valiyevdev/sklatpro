@@ -32,6 +32,7 @@ urlpatterns = [
     path('ecommerce/', include('ecommerce.urls')),
     path('store/', include('storefront.urls')),
     path('integrations/', include('integrations.urls')),
+    path('telegram/', include('telegram_bot.urls')),
     path('automation/', include('automation.urls')),
     path('ai/', include('sklat_ai.urls')),
     path('platform/', include('saas_platform.urls')),

@@ -63,9 +63,9 @@
                 <div class="card-pro-body">
                     {% for key_name, masked_val in credential_data.items %}
                     <div class="input-pro-group">
-                        <label class="input-pro-label">{{ key_name }}</label>
-                        <input class="input-pro" type="text" name="cred_{{ key_name }}" value="{{ masked_val }}" placeholder="{% t "leave_unchanged" %}">
-                        <div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:4px">Current: <code style="background:var(--bg-page);padding:1px 6px;border-radius:var(--radius-sm)">{{ masked_val }}</code> &middot; Enter a new value to update, or leave blank to keep the existing one.</div>
+                        <label class="input-pro-label" for="credential-{{ key_name }}">{% if key_name == 'bot_token' %}Telegram bot tokeni{% else %}{{ key_name }}{% endif %}</label>
+                        <input class="input-pro" id="credential-{{ key_name }}" type="password" name="cred_{{ key_name }}" value="" placeholder="{{ masked_val }}" autocomplete="new-password">
+                        <div class="input-pro-hint">Yangi qiymat kiritsangiz yangilanadi; bo‘sh qoldirsangiz avvalgisi saqlanadi.</div>
                     </div>
                     {% endfor %}
                     {% if not credential_data %}

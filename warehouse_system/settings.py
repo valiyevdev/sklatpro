@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     'ecommerce',
     'storefront',
     'integrations',
+    'telegram_bot',
     'automation',
     'sklat_ai',
 ]
@@ -112,6 +113,10 @@ WSGI_APPLICATION = 'warehouse_system.wsgi.application'
 # DATABASE
 # ============================================================
 DATABASE_URL = os.environ.get('DATABASE_URL')
+INTEGRATION_ENCRYPTION_KEY = os.environ.get('INTEGRATION_ENCRYPTION_KEY', '')
+TELEGRAM_WEBHOOK_BASE_URL = os.environ.get('TELEGRAM_WEBHOOK_BASE_URL', '')
+TELEGRAM_CRON_SECRET = os.environ.get('TELEGRAM_CRON_SECRET', '')
+TELEGRAM_BOT_USERNAME = os.environ.get('TELEGRAM_BOT_USERNAME', '')
 if DATABASE_URL:
     import dj_database_url
 
