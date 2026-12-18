@@ -6,7 +6,7 @@ BotFather’dan olingan bitta bot tokeni Neon Function’da saqlanadi. Neon Func
 
 - `TELEGRAM_BOT_TOKEN` — BotFather bergan bot tokeni. Faqat lokal `neon-functions/.env.local` fayliga kiriting; chatga yubormang va repoga qo‘shmang.
 - `TELEGRAM_WEBHOOK_SECRET` va `TELEGRAM_CRON_PATH_SECRET` — `npm run init:env` tasodifiy yaratadi.
-- `TELEGRAM_BOT_USERNAME` — Django saytining hosting muhitida (`@` belgisiz yoki u bilan) sozlanadi; Customers sahifasidagi Telegram havolasi uchun kerak. Bu Neon Function siri emas.
+- `TELEGRAM_BOT_USERNAME` — Django saytida `sklatprobot` qiymati bilan oldindan sozlangan; boshqa username kerak bo‘lsa hosting muhitida override qilish mumkin. Bu ommaviy username, Neon Function siri emas.
 - Neon `DATABASE_URL`’ni deployed Function’ga avtomatik beradi; `neon link` esa lokal `.env.local` fayliga ulanish ma’lumotlarini oladi.
 - `SERVICE_ROLE_KEY` Neon uchun kerak emas. Supabase service-role kalitini yaratmang yoki kiritmang.
 - Haqiqiy tokenni kiritishdan oldin Neon loyihasi va branch to‘g‘riligini tekshiring. Function deploy’i, migration va webhook o‘rnatilishi production muhitini o‘zgartiradi.
@@ -16,7 +16,7 @@ BotFather’dan olingan bitta bot tokeni Neon Function’da saqlanadi. Neon Func
 Vercel → Project → **Settings → Environment Variables** bo‘limida Production muhitida quyidagilarni sozlang:
 
 - `DATABASE_URL` — Neon `sklatpro` loyihasidagi aynan `production` branch va `neondb` bazasining PostgreSQL connection string’i.
-- `TELEGRAM_BOT_USERNAME` — BotFather’da yaratilgan botning ommaviy username’i, masalan `sklatpro_bot` (`@` qo‘ymaslik tavsiya qilinadi).
+- `TELEGRAM_BOT_USERNAME` — botning ommaviy username’i. Koddagi `sklatprobot` default qiymati yetarli; faqat username o‘zgarsa hosting muhitida yangilang.
 
 So‘ng Vercel’da Production deployment’ni qayta deploy qiling. [vercel.json](../vercel.json) build vaqtida `DATABASE_URL` mavjud bo‘lsa `python manage.py migrate --noinput` bajaradi. Shu sababli deploydan oldin connection string aynan kerakli branch’ga qarashini tekshiring. Neon Data API kerak emas: Django va Neon Function `DATABASE_URL` yordamida PostgreSQL’ga bevosita ulanadi.
 

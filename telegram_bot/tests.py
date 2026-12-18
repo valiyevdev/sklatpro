@@ -420,7 +420,7 @@ class TelegramCustomerInviteViewTests(TestCase):
         self.client.force_login(self.user)
         self.url = reverse('telegram_bot:customer_invite')
 
-    @override_settings(TELEGRAM_BOT_USERNAME='@sklatpro_bot')
+    @override_settings(TELEGRAM_BOT_USERNAME='@sklatprobot')
     def test_post_creates_company_invite_and_opens_telegram(self):
         previous = TelegramCompanyInvite.objects.create(
             company=self.company,
@@ -442,7 +442,7 @@ class TelegramCustomerInviteViewTests(TestCase):
         parsed_url = urlparse(response['Location'])
         self.assertEqual(parsed_url.scheme, 'https')
         self.assertEqual(parsed_url.netloc, 't.me')
-        self.assertEqual(parsed_url.path, '/sklatpro_bot')
+        self.assertEqual(parsed_url.path, '/sklatprobot')
         invite_code = parse_qs(parsed_url.query)['start'][0]
         invite = TelegramCompanyInvite.objects.get(
             company=self.company,
