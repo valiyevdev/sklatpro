@@ -127,8 +127,8 @@
     .collapsed .sidebar-nav-section{text-align:center;padding:var(--sp-3) 0 var(--sp-1);font-size:0}
     .collapsed .sidebar-nav-section::after{content:'\2022';font-size:var(--text-xs)}
     :root{--text--sm:var(--text-sm, 0.875rem)}
-    .sidebar-nav-link{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4);margin:2px var(--sp-2);border-radius:var(--radius-lg);color:var(--sidebar-text);text-decoration:none;font-size:var(--text-base);font-weight:500;transition:all var(--transition-base);white-space:nowrap;overflow:hidden;min-height:38px;position:relative}
-    .sidebar-nav-link:hover{background:var(--sidebar-hover);color:var(--sidebar-text-active);transform:translateX(2px)}
+    .sidebar-nav-link{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4);margin:2px var(--sp-2);border-radius:var(--radius-lg);color:var(--sidebar-text);text-decoration:none;font-size:var(--text-base);font-weight:500;transition:background-color var(--transition-base),color var(--transition-base),transform var(--transition-base);white-space:nowrap;overflow:hidden;min-height:38px;position:relative}
+    .sidebar-nav-link:hover{background:var(--sidebar-hover);color:var(--sidebar-text-active);}
     .sidebar-nav-link.active{background:var(--sidebar-active-bg);color:var(--sidebar-text-active);font-weight:600;box-shadow:0 2px 8px rgba(79,70,229,0.25);border-left:none}
     .sidebar-nav-link.active::before{content:'';position:absolute;left:0;top:20%;height:60%;width:3px;border-radius:0 var(--radius-full) var(--radius-full) 0;background:var(--primary-300,#a5b4fc)}
     .sidebar-nav-link i{font-size:1.125rem;width:20px;text-align:center;flex-shrink:0;transition:color var(--transition-fast)}
@@ -138,23 +138,26 @@
     .collapsed .sidebar-nav-link{position:relative}
     .collapsed .sidebar-nav-link:hover::after{content:attr(data-tooltip);position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);background:var(--gray-800);color:#fff;padding:6px 12px;border-radius:var(--radius-lg);font-size:var(--text-xs);white-space:nowrap;z-index:var(--z-tooltip);pointer-events:none;box-shadow:var(--shadow-lg)}
     /* ===================== SIDEBAR ACCORDION ===================== */
-    .sidebar-accordion{padding:0 var(--sp-1) var(--sp-1)}
-    .sidebar-accordion .accordion-item{background:transparent;border:none;border-bottom:1px solid rgba(148,163,184,0.08);margin-bottom:0}
-    .sidebar-accordion .accordion-item:last-child{border-bottom:none}
-    .sidebar-accordion .accordion-button{background:transparent;color:var(--sidebar-text);font-size:var(--text--sm);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;padding:8px var(--sp-3);box-shadow:none;border-radius:var(--radius-lg);gap:var(--sp-2);display:flex;align-items:center;white-space:nowrap;overflow:hidden;transition:all var(--transition-base);min-height:36px;margin:1px 0}
+    .sidebar-accordion{padding:var(--sp-1) var(--sp-2) var(--sp-2)}
+    .sidebar-accordion .accordion-item{background:transparent;border:none;margin-bottom:var(--sp-1)}
+    .sidebar-dashboard-link{margin:0 0 var(--sp-2);font-weight:600}
+    .sidebar-dashboard-link i{color:var(--primary-300)}
+    .sidebar-accordion .accordion-button{background:transparent;color:var(--sidebar-text);font-size:var(--text-sm);font-weight:600;text-transform:none;letter-spacing:normal;padding:var(--sp-2) var(--sp-3);box-shadow:none;border:1px solid transparent;border-radius: var(--radius-lg);gap:var(--sp-3);display:flex;align-items:center;white-space:nowrap;overflow:hidden;transition:background-color var(--transition-base),border-color var(--transition-base),color var(--transition-base);min-height:40px;margin:0;width:100%}
+    .sidebar-accordion.accordion-flush>.accordion-item>.accordion-header .accordion-button{border-radius:var(--radius-lg)}
     .sidebar-accordion .accordion-button:hover{background:var(--sidebar-hover);color:var(--sidebar-text-active)}
-    .sidebar-accordion .accordion-button:focus{box-shadow:none}
+    .sidebar-accordion .accordion-button:focus-visible{box-shadow:var(--shadow-focus)}
     .sidebar-accordion .accordion-button::after{display:none}
-    .sidebar-accordion .accordion-button .accordion-section-icon{font-size:1.05rem;width:22px;text-align:center;flex-shrink:0;color:var(--primary-400,#a5b4fc);transition:transform var(--transition-base)}
+    .sidebar-accordion .accordion-button .accordion-section-icon{font-size:1.05rem;width:20px;text-align:center;flex-shrink:0;color:var(--primary-300);transition:color var(--transition-fast)}
     .sidebar-accordion .accordion-button .nav-label{flex:1;overflow:hidden;text-overflow:ellipsis;transition:opacity var(--transition-fast)}
-    .sidebar-accordion .accordion-button .custom-select-arrow{font-size:0.6rem;margin-left:auto;transition:transform var(--transition-base);transform:rotate(-90deg);flex-shrink:0;opacity:0.4}
-    .sidebar-accordion .accordion-button:not(.collapsed) .custom-select-arrow{transform:rotate(0deg);opacity:0.8}
-    .sidebar-accordion .accordion-button:not(.collapsed){color:var(--sidebar-text-active);background:rgba(99,102,241,0.08);border-radius:var(--radius-lg) var(--radius-lg) 0 0}
+    .sidebar-accordion .accordion-button .custom-select-arrow{font-size:var(--text-sm);margin-left:auto;transition:transform var(--transition-base),color var(--transition-fast),opacity var(--transition-fast);transform:rotate(-90deg);flex-shrink:0;color:var(--primary-200);opacity:1}
+    .sidebar-accordion .accordion-button:not(.collapsed) .custom-select-arrow{transform:rotate(0deg);color:var(--sidebar-text-active)}
+    .sidebar-accordion .accordion-button:not(.collapsed){color:var(--sidebar-text-active);background:var(--sidebar-hover);border-color:var(--sidebar-border)}
     .sidebar-accordion .accordion-collapse{background:transparent}
-    .sidebar-accordion .accordion-body{padding:2px 0 var(--sp-1) 0;background:rgba(0,0,0,0.08);border-radius:0 0 var(--radius-lg) var(--radius-lg);margin-bottom:0;max-height:min(52vh,420px);overflow-y:auto;overscroll-behavior:contain}
-    .sidebar-accordion .accordion-body .sidebar-nav-link{font-size:var(--text-base);padding-left:calc(var(--sp-4) + 22px + var(--sp-2));min-height:34px;margin:1px var(--sp-1);border-radius:var(--radius-md);color:var(--sidebar-text);opacity:0.85;white-space:normal;line-height:1.35}
-    .sidebar-accordion .accordion-body .sidebar-nav-link:hover{opacity:1;background:var(--sidebar-hover);color:var(--sidebar-text-active);transform:translateX(2px)}
-    .sidebar-accordion .accordion-body .sidebar-nav-link.active{opacity:1;background:var(--sidebar-active-bg);color:var(--sidebar-text-active);box-shadow:0 2px 8px rgba(79,70,229,0.25)}
+    .sidebar-accordion .accordion-body{position:relative;padding:var(--sp-1) 0 var(--sp-1) calc(var(--sp-3) + 10px);margin:var(--sp-1) 0 0 var(--sp-4);max-height:min(52vh,420px);overflow-y:auto;overscroll-behavior:contain}
+    .sidebar-accordion .accordion-body::before{content:'';position:absolute;left:0;top:var(--sp-1);bottom:var(--sp-1);width:1px;background:var(--sidebar-border)}
+    .sidebar-accordion .accordion-body .sidebar-nav-link{font-size:var(--text-sm);padding:var(--sp-2) var(--sp-3);min-height:36px;margin:1px 0;border-radius:var(--radius-lg);color:var(--sidebar-text);opacity:0.9;white-space:normal;line-height:var(--leading-normal)}
+    .sidebar-accordion .accordion-body .sidebar-nav-link:hover{opacity:1;background:var(--sidebar-hover);color:var(--sidebar-text-active);}
+    .sidebar-accordion .accordion-body .sidebar-nav-link.active{opacity:1;background:var(--sidebar-active-bg);color:var(--sidebar-text-active);box-shadow:var(--shadow-sm)}
     .collapsed .sidebar-accordion .accordion-button .nav-label{opacity:0;width:0}
     .collapsed .sidebar-accordion .accordion-button .custom-select-arrow{display:none}
     .collapsed .sidebar-accordion .accordion-button{justify-content:center;padding:var(--sp-2)}
@@ -404,23 +407,11 @@
             <nav class="sidebar-scroll">
                 <div class="accordion accordion-flush sidebar-accordion" id="sidebarAccordion">
 
-                    <!-- 1. Dashboard -->
-                    <div class="accordion-item">
-                        <h2 class="accordion-header" id="headingDashboard">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseDashboard" aria-expanded="false" aria-controls="collapseDashboard">
-                                <i class="bi bi-speedometer2 me-2 accordion-section-icon"></i>
-                                <span class="nav-label">{% t "dashboard" %}</span>
-                                <i class="bi bi-chevron-down custom-select-arrow" aria-hidden="true"></i>
-                            </button>
-                        </h2>
-                        <div id="collapseDashboard" class="accordion-collapse collapse" aria-labelledby="headingDashboard" data-bs-parent="#sidebarAccordion">
-                            <div class="accordion-body">
-                                <a href="{% url 'dashboard' %}" class="sidebar-nav-link {% if nav_active == 'dashboard' %}active{% endif %}" data-nav-key="dashboard" data-tooltip="{% t "dashboard" %}">
-                                    <span class="nav-label">{% t "dashboard" %}</span>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
+                    <!-- Dashboard is a direct destination, not an accordion. -->
+                    <a href="{% url 'dashboard' %}" class="sidebar-nav-link sidebar-dashboard-link {% if nav_active == 'dashboard' %}active{% endif %}" data-nav-key="dashboard" data-tooltip="{% t "dashboard" %}">
+                        <i class="bi bi-speedometer2" aria-hidden="true"></i>
+                        <span class="nav-label">{% t "dashboard" %}</span>
+                    </a>
 
                     <!-- 2. POS Maydoni -->
                     <div class="accordion-item">
@@ -808,9 +799,9 @@
                                 <a href="{% url 'markings:marking_list' %}" class="sidebar-nav-link {% if nav_active == 'marking_codes' %}active{% endif %}" data-nav-key="marking_codes" data-tooltip="{% t "marking_codes" %}">
                                     <span class="nav-label">{% t "marking_codes" %}</span>
                                 </a>
-                                <a href="{% url 'markings:code_validate' %}" class="sidebar-nav-link {% if nav_active == 'validate_code' %}active{% endif %}" data-nav-key="validate_code" data-tooltip="{% t "validate_code" %}">
+                                <!-- <a href="{% url 'markings:code_validate' %}" class="sidebar-nav-link {% if nav_active == 'validate_code' %}active{% endif %}" data-nav-key="validate_code" data-tooltip="{% t "validate_code" %}">
                                     <span class="nav-label">{% t "validate_code" %}</span>
-                                </a>
+                                </a> -->
                                 <a href="{% url 'markings:trace_product' %}" class="sidebar-nav-link {% if nav_active == 'trace' %}active{% endif %}" data-nav-key="trace" data-tooltip="{% t "trace_product" %}">
                                     <span class="nav-label">{% t "trace_product" %}</span>
                                 </a>
@@ -882,7 +873,7 @@
                     </div>
 
                     <!-- 16. SKLAT AI -->
-                    <div class="accordion-item">
+                    <!-- <div class="accordion-item">
                         <h2 class="accordion-header" id="headingAi">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAi" aria-expanded="false" aria-controls="collapseAi">
                                 <i class="bi bi-stars me-2 accordion-section-icon"></i>
@@ -921,10 +912,10 @@
                                 </a>
                             </div>
                         </div>
-                    </div>
+                    </div> -->
 
                     <!-- 17. Avtomatlashtirish -->
-                    <div class="accordion-item">
+                    <!-- <div class="accordion-item">
                         <h2 class="accordion-header" id="headingAutomation">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAutomation" aria-expanded="false" aria-controls="collapseAutomation">
                                 <i class="bi bi-cpu me-2 accordion-section-icon"></i>
@@ -954,7 +945,7 @@
                                 </a>
                             </div>
                         </div>
-                    </div>
+                    </div> -->
 
                     <!-- 18. Integratsiyalar -->
                     <div class="accordion-item">
@@ -976,7 +967,7 @@
                                 <a href="{% url 'integrations:provider_list' %}" class="sidebar-nav-link {% if nav_active == 'providers' %}active{% endif %}" data-nav-key="providers" data-tooltip="{% t "providers" %}">
                                     <span class="nav-label">{% t "providers" %}</span>
                                 </a>
-                                <a href="{% url 'integrations:webhook_list' %}" class="sidebar-nav-link {% if nav_active == 'webhooks' %}active{% endif %}" data-nav-key="webhooks" data-tooltip="{% t "webhooks" %}">
+                                <!-- <a href="{% url 'integrations:webhook_list' %}" class="sidebar-nav-link {% if nav_active == 'webhooks' %}active{% endif %}" data-nav-key="webhooks" data-tooltip="{% t "webhooks" %}">
                                     <span class="nav-label">{% t "webhooks" %}</span>
                                 </a>
                                 <a href="{% url 'integrations:api_key_list' %}" class="sidebar-nav-link {% if nav_active == 'api_keys' %}active{% endif %}" data-nav-key="api_keys" data-tooltip="{% t "api_keys" %}">
@@ -990,7 +981,7 @@
                                 </a>
                                 <a href="{% url 'integrations:sync_jobs' %}" class="sidebar-nav-link {% if nav_active == 'sync_center' %}active{% endif %}" data-nav-key="sync_center" data-tooltip="{% t "sync_center" %}">
                                     <span class="nav-label">{% t "sync_center" %}</span>
-                                </a>
+                                </a> -->
                             </div>
                         </div>
                     </div>
@@ -1958,9 +1949,16 @@
         if(active){
             var collapse=active.closest('.accordion-collapse');
             if(collapse){
-                collapse.classList.add('show');
                 var btn=document.querySelector('[data-bs-target="#'+collapse.id+'"]');
-                if(btn) btn.classList.remove('collapsed');
+                if(window.bootstrap && window.bootstrap.Collapse){
+                    window.bootstrap.Collapse.getOrCreateInstance(collapse,{toggle:false}).show();
+                }else{
+                    collapse.classList.add('show');
+                    if(btn){
+                        btn.classList.remove('collapsed');
+                        btn.setAttribute('aria-expanded','true');
+                    }
+                }
             }
         }
     })();
