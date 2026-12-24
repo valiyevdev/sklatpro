@@ -1,6 +1,6 @@
 # Neon Functions Telegram mijozlar boti
 
-BotFather’dan olingan bitta bot tokeni Neon Function’da saqlanadi. Neon Function Telegram webhook’larini qabul qiladi, mijozlarni mavjud SKLAT Pro `sales.Customer` jadvaliga yozadi va Neon’dagi PostgreSQL bazasidan qarz holatini o‘qiydi. Har bir mijoz do‘konga tegishli taklif havolasi orqali to‘g‘ri kompaniyaga yo‘naltiriladi.
+BotFather’dan olingan bitta bot tokeni Neon Function’da saqlanadi. Neon Function Telegram webhook’larini qabul qiladi, mijozni saytning mavjud `sales.Customer` bazasidagi telefon raqami bilan aynan solishtiradi va Neon’dagi PostgreSQL bazasidan xarid hamda qarz holatini o‘qiydi. Botda alohida ro‘yxatdan o‘tish yoki ism-familiya to‘plash qilinmaydi.
 
 ## Kalitlar va xavfsizlik
 
@@ -45,15 +45,7 @@ Database migrationlarini faqat kerakli Neon branch tekshirilgandan keyin qo‘ll
 npm run db:manage -- migrate --noinput
 ```
 
-Har bir do‘kon uchun taklif havolasini yarating. `<COMPANY_UUID>` — SKLAT Pro’dagi kompaniya ID’si, `<BOT_USERNAME>` — BotFather bot username’i (`@` belgisiz):
-
-```powershell
-npm run db:manage -- create_telegram_company_invite <COMPANY_UUID> --bot-username <BOT_USERNAME>
-```
-
-Taklif kodi bazada faqat SHA-256 hash ko‘rinishida saqlanadi. Buyruq chiqargan havolani tegishli do‘kon mijozlariga yuboring. Buyruqni qayta ishlatish avvalgi faol havolani bekor qilib, yangisini yaratadi.
-
-Shu taklif havolasini Operations → Customers sahifasidagi **Telegram bot havolasi** tugmasi ham yaratib ochadi. Har bosilganda yangi havola yaratiladi va oldingi faol havola bekor bo‘ladi.
+Do‘kon taklif havolalari hozircha talab qilinmaydi. Mijoz /start bosib telefon raqamini ulaydi yoki raqamni matn sifatida yuboradi. Raqam barcha aktiv do‘konlarning `sales.Customer.phone` maydonida regexsiz raqamlar bo‘yicha qidiriladi.
 
 ## Function va webhook’ni joylashtirish
 
@@ -69,14 +61,14 @@ Chiqqan URL oxiriga `/api/webhook` qo‘shib `.env.local` faylidagi `TELEGRAM_WE
 npm run set:webhook
 ```
 
-Bot menyusida `/start`, `/status` va `/cancel` buyruqlari ko‘rinadi. Telegram webhook siri request header orqali tekshiriladi. Token command line argumentida yoki logda chiqarilmaydi.
+Bot menyusida faqat `/status` — **Mening ma’lumotlarim** buyrug‘i ko‘rinadi. `/start` bot bilan suhbatni boshlash uchun ishlaydi, lekin menyuda alohida buyruq sifatida ko‘rsatilmaydi. Telegram webhook siri request header orqali tekshiriladi. Token command line argumentida yoki logda chiqarilmaydi.
 
 ## Bot vazifalari
 
-- `/start <taklif-kodi>` — do‘kon taklif havolasidan boshlanadi; bot ism-familiya va mijozning o‘z telefon kontaktini so‘raydi.
-- Telefon faqat taklif havolasidagi kompaniya doirasida qidiriladi. Bitta mos mijoz topilsa mavjud yozuvga ulanadi; topilmasa yangi `sales.Customer` yaratiladi. Bir nechta moslik bo‘lsa avtomatik bog‘lanmaydi.
-- Ro‘yxatdan o‘tgach, qarz bo‘lsa POS va moliya qarzi alohida summa bilan ko‘rsatiladi.
-- `/status` — foydalanuvchining ro‘yxatdan o‘tgan do‘konlari bo‘yicha qarzlarni alohida ko‘rsatadi.
+- `/start` — bot mijozdan telefon raqamini ulashishni yoki raqamni matn sifatida yuborishni so‘raydi.
+- Telefon faqat mavjud saytdagi mijoz bazasi bilan solishtiriladi. Yangi mijoz yaratilmaydi; bir vaqtning o‘zida bir nechta moslik bo‘lsa xavfsizlik uchun bog‘lanish amalga oshirilmaydi.
+- Mos mijoz topilgach, bot mijozning ismi, oxirgi xaridlari, POS va moliya qarzlarini alohida ko‘rsatadi.
+- `/status` — ulangan mijozning do‘kondagi joriy holatini qayta ko‘rsatadi.
 - Eslatmalar muddatiga bir kun qolganda, to‘lov kuni va muddati o‘tgach har 7 kunda yuboriladi. Function Trigger `03:00 UTC` (Toshkent vaqti bilan `08:00`) ga qo‘yilgan, lekin dastlab o‘chirilgan bo‘ladi.
 - `/cancel` — davom etayotgan ro‘yxatdan o‘tishni bekor qiladi.
 

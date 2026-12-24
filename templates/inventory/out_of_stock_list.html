@@ -222,6 +222,25 @@
     line-height: 1.6;
     color: var(--slate-400, #94a3b8);
   }
+
+  /* Light mode */
+
+  [data-theme="light"] .oos-empty {
+    background: #f8fafc;
+    border: 1px solid #adadad;
+    box-shadow: 0 12px 25px -5px rgb(204, 204, 204);
+  }
+  [data-theme="light"] .oos-empty__title,
+  [data-theme="light"] .oos-empty__desc,
+  [data-theme="light"] .oos-card-item__name,
+  [data-theme="light"] .oos-card-item__meta {
+    color: #1e293b;
+  }
+
+  [data-theme="light"] .oos-card-item {
+    background: #ffffff;
+  }
+
 </style>
 
 {% t "out_of_stock_title" as oos_title %}

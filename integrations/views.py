@@ -187,6 +187,7 @@ def provider_list(request):
 
         context = {
             'grouped': grouped,
+            'total_providers': providers.count(),
             'search': search,
             'category': category,
             'categories': IntegrationProvider.CATEGORY_CHOICES,

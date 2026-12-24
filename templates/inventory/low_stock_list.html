@@ -220,6 +220,26 @@
     line-height: 1.6;
     color: var(--slate-400, #94a3b8);
   }
+
+  /* Light mode */
+
+  [data-theme="light"] .lsl-empty,
+  html:not([data-theme="dark"]) .lsl-empty {
+    background: #f8fafc;
+    border: 1px solid #adadad;
+    box-shadow: 0 12px 25px -5px rgb(204, 204, 204);
+  }
+
+  [data-theme="light"] .lsl-empty__title,
+  html:not([data-theme="dark"]) .lsl-empty__title {
+    color: #0f172a;
+  }
+
+  [data-theme="light"] .lsl-empty__desc,
+  html:not([data-theme="dark"]) .lsl-empty__desc {
+    color: #0f172a;
+  }
+
 </style>
 
 {% t "low_stock_products" as lsl_title %}

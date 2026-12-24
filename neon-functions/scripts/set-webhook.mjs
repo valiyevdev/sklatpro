@@ -56,9 +56,7 @@ await telegramCall('setWebhook', {
 });
 await telegramCall('setMyCommands', {
   commands: [
-    { command: 'start', description: 'Ro‘yxatdan o‘tish' },
-    { command: 'status', description: 'Qarz holatini ko‘rish' },
-    { command: 'cancel', description: 'Ro‘yxatdan o‘tishni bekor qilish' },
+    { command: 'status', description: 'Mening ma’lumotlarim' },
   ],
 });
 

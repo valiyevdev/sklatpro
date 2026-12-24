@@ -1,10 +1,10 @@
-﻿{% extends 'base.html' %}
+﻿{% extends "base.html" %}
 {% load i18n_tags %}
 
 {% block title %}{{ title }} - SKLAT PRO{% endblock %}
 
 {% block extra_css %}
-<style>
+  <style>
 .cdf-page { max-width: 980px; margin: 0 auto; }
 .cdf-shell {
   position: relative;
@@ -199,140 +199,159 @@
 @media (prefers-reduced-motion: reduce) {
   .cdf-back, .cdf-input, .cdf-btn { transition: none; }
 }
-</style>
+
+/* --- Light mode --- */
+html:not([data-theme="dark"]) :is(.cdf-shell, .cdf-section, .cdf-actions, .cdf-back) {
+  border: 1px solid #e4e3e3;
+  box-shadow: var(--shadow-sm);
+}
+
+html:not([data-theme="dark"]) .cdf-head {
+  border-bottom: 1px solid #e4e3e3;
+}
+
+  </style>
 {% endblock %}
 
 {% block content %}
-<div class="cdf-page">
-  <div class="cdf-shell">
-    <div class="cdf-head">
-      <div class="cdf-head-left">
-        <div style="min-width:0;">
-          <div class="cdf-eyebrow">{% t "finance_section" %}</div>
-          <div class="cdf-title-row">
-            <a href="{% url 'finance:customer_debt_list' %}" class="cdf-back" aria-label="{% t 'back_to_debts_list' %}" title="{% t 'back_to_debts_list' %}">
-              <i class="bi bi-arrow-left"></i>
-            </a>
-            <h1 class="cdf-title">{{ title }}</h1>
+  <div class="cdf-page">
+    <div class="cdf-shell">
+      <div class="cdf-head">
+        <div class="cdf-head-left">
+          <div style="min-width:0;">
+            <div class="cdf-eyebrow">{% t "finance_section" %}</div>
+            <div class="cdf-title-row">
+              <a href="{% url 'finance:customer_debt_list' %}"
+                 class="cdf-back"
+                 aria-label="{% t 'back_to_debts_list' %}"
+                 title="{% t 'back_to_debts_list' %}">
+                <i class="bi bi-arrow-left"></i>
+              </a>
+              <h1 class="cdf-title">{{ title }}</h1>
+            </div>
+            <p class="cdf-sub">{{ subtitle }}</p>
           </div>
-          <p class="cdf-sub">{{ subtitle }}</p>
         </div>
+        
       </div>
-      <div class="cdf-head-meta">
-        <span class="cdf-badge"><i class="bi bi-shield-check"></i> {% t "safe_saved" %}</span>
-        <span class="cdf-badge"><i class="bi bi-calculator"></i> {% t "auto_format" %}</span>
-      </div>
-    </div>
 
-    <div class="cdf-body">
-      <form method="post" novalidate class="cdf-form">
-        {% csrf_token %}
+      <div class="cdf-body">
+        <form method="post" novalidate class="cdf-form">
+          {% csrf_token %}
 
-        {% if form.non_field_errors %}
-        <div class="alert-pro alert-pro-danger cdf-alert" role="status" aria-live="polite">
-          <i class="bi bi-exclamation-circle"></i>
-          <div>{{ form.non_field_errors }}</div>
-        </div>
-        {% endif %}
+          {% if form.non_field_errors %}
+            <div class="alert-pro alert-pro-danger cdf-alert"
+                 role="status"
+                 aria-live="polite">
+              <i class="bi bi-exclamation-circle"></i>
+              <div>{{ form.non_field_errors }}</div>
+            </div>
+          {% endif %}
 
-        <section class="cdf-section" aria-labelledby="cdf-sec-1">
-          <div class="cdf-section-head">
-            <span class="cdf-step" aria-hidden="true">1</span>
-            <div>
-              <h2 class="cdf-section-title" id="cdf-sec-1">{% t "section_customer_info" %}</h2>
-              <p class="cdf-section-sub">{% t "section_customer_info_sub" %}</p>
-            </div>
-          </div>
-          <div class="cdf-grid">
-            <div class="cdf-field">
-              <label class="cdf-label" for="{{ form.customer_name.id_for_label }}">{% t "customer_full_name" %} <span class="req">*</span></label>
-              {{ form.customer_name }}
-              {% if form.customer_name.errors %}<div class="cdf-error">{{ form.customer_name.errors|striptags }}</div>{% endif %}
-            </div>
-            <div class="cdf-field">
-              <label class="cdf-label" for="{{ form.phone_number.id_for_label }}">{% t "phone_number_label" %}</label>
-              {{ form.phone_number }}
-              <div class="cdf-hint">{% t "phone_hint" %}</div>
-              {% if form.phone_number.errors %}<div class="cdf-error">{{ form.phone_number.errors|striptags }}</div>{% endif %}
-            </div>
-          </div>
-        </section>
-
-        <section class="cdf-section" aria-labelledby="cdf-sec-2">
-          <div class="cdf-section-head">
-            <span class="cdf-step" aria-hidden="true">2</span>
-            <div>
-              <h2 class="cdf-section-title" id="cdf-sec-2">{% t "section_debt_item" %}</h2>
-              <p class="cdf-section-sub">{% t "section_debt_item_sub" %}</p>
-            </div>
-          </div>
-          <div class="cdf-grid">
-            <div class="cdf-field">
-              <label class="cdf-label" for="{{ form.debt_amount.id_for_label }}">{% t "debt_amount_label" %} <span class="req">*</span></label>
-              <div class="cdf-input-wrap">
-                {{ form.debt_amount }}
-                <span class="cdf-suffix">{% t "currency" %}</span>
+          <section class="cdf-section" aria-labelledby="cdf-sec-1">
+            <div class="cdf-section-head">
+              <span class="cdf-step" aria-hidden="true">1</span>
+              <div>
+                <h2 class="cdf-section-title" id="cdf-sec-1">{% t "section_customer_info" %}</h2>
+                <p class="cdf-section-sub">{% t "section_customer_info_sub" %}</p>
               </div>
-              <div class="cdf-hint">{% t "debt_amount_hint" %}</div>
-              {% if form.debt_amount.errors %}<div class="cdf-error">{{ form.debt_amount.errors|striptags }}</div>{% endif %}
             </div>
-            <div class="cdf-field">
-              <label class="cdf-label" for="{{ form.item_description.id_for_label }}">{% t "product_or_service" %} <span class="req">*</span></label>
-              {{ form.item_description }}
-              <div class="cdf-hint">{% t "item_hint" %}</div>
-              {% if form.item_description.errors %}<div class="cdf-error">{{ form.item_description.errors|striptags }}</div>{% endif %}
+            <div class="cdf-grid">
+              <div class="cdf-field">
+                <label class="cdf-label"
+                       for="{{ form.customer_name.id_for_label }}">{% t "customer_full_name" %} <span class="req">*</span></label>
+                {{ form.customer_name }}
+                {% if form.customer_name.errors %}<div class="cdf-error">{{ form.customer_name.errors|striptags }}</div>{% endif %}
+              </div>
+              <div class="cdf-field">
+                <label class="cdf-label" for="{{ form.phone_number.id_for_label }}">{% t "phone_number_label" %}</label>
+                {{ form.phone_number }}
+                <div class="cdf-hint">{% t "phone_hint" %}</div>
+                {% if form.phone_number.errors %}<div class="cdf-error">{{ form.phone_number.errors|striptags }}</div>{% endif %}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <section class="cdf-section" aria-labelledby="cdf-sec-3">
-          <div class="cdf-section-head">
-            <span class="cdf-step" aria-hidden="true">3</span>
-            <div>
-              <h2 class="cdf-section-title" id="cdf-sec-3">{% t "section_dates_note" %}</h2>
-              <p class="cdf-section-sub">{% t "section_dates_note_sub" %}</p>
+          <section class="cdf-section" aria-labelledby="cdf-sec-2">
+            <div class="cdf-section-head">
+              <span class="cdf-step" aria-hidden="true">2</span>
+              <div>
+                <h2 class="cdf-section-title" id="cdf-sec-2">{% t "section_debt_item" %}</h2>
+                <p class="cdf-section-sub">{% t "section_debt_item_sub" %}</p>
+              </div>
             </div>
-          </div>
-          <div class="cdf-grid">
-            <div class="cdf-field">
-              <label class="cdf-label" for="{{ form.debt_date.id_for_label }}">{% t "debt_date" %} <span class="req">*</span></label>
-              {{ form.debt_date }}
-              <div class="cdf-hint">{% t "debt_date_hint" %}</div>
-              {% if form.debt_date.errors %}<div class="cdf-error">{{ form.debt_date.errors|striptags }}</div>{% endif %}
+            <div class="cdf-grid">
+              <div class="cdf-field">
+                <label class="cdf-label"
+                       for="{{ form.debt_amount.id_for_label }}">{% t "debt_amount_label" %} <span class="req">*</span></label>
+                <div class="cdf-input-wrap">
+                  {{ form.debt_amount }}
+                  <span class="cdf-suffix">{% t "currency" %}</span>
+                </div>
+                <div class="cdf-hint">{% t "debt_amount_hint" %}</div>
+                {% if form.debt_amount.errors %}<div class="cdf-error">{{ form.debt_amount.errors|striptags }}</div>{% endif %}
+              </div>
+              <div class="cdf-field">
+                <label class="cdf-label"
+                       for="{{ form.item_description.id_for_label }}">{% t "product_or_service" %} <span class="req">*</span></label>
+                {{ form.item_description }}
+                <div class="cdf-hint">{% t "item_hint" %}</div>
+                {% if form.item_description.errors %}<div class="cdf-error">{{ form.item_description.errors|striptags }}</div>{% endif %}
+              </div>
             </div>
-            <div class="cdf-field">
-              <label class="cdf-label" for="{{ form.due_date.id_for_label }}">{% t "due_date" %} <span class="req">*</span></label>
-              {{ form.due_date }}
-              <div class="cdf-hint">{% t "due_date_hint" %}</div>
-              {% if form.due_date.errors %}<div class="cdf-error">{{ form.due_date.errors|striptags }}</div>{% endif %}
-            </div>
-            <div class="cdf-field cdf-field--full">
-              <label class="cdf-label" for="{{ form.notes.id_for_label }}">{% t "notes" %}</label>
-              {{ form.notes }}
-              <div class="cdf-hint">{% t "notes_hint" %}</div>
-              {% if form.notes.errors %}<div class="cdf-error">{{ form.notes.errors|striptags }}</div>{% endif %}
-            </div>
-          </div>
-        </section>
+          </section>
 
-        <div class="cdf-actions">
-          <p class="cdf-actions-note"><i class="bi bi-info-circle"></i><span><span class="req" style="color:var(--danger-500); font-weight:700;">*</span> {% t "required_fields_note" %}</span></p>
-          <div class="cdf-actions-btns">
-            <a href="{% url 'finance:customer_debt_list' %}" class="cdf-btn cdf-btn-secondary">{% t "cancel" %}</a>
-            <button type="submit" class="cdf-btn cdf-btn-primary">
-              <i class="bi bi-check2-circle" aria-hidden="true"></i>
-              {% t "save_debt" %}
-            </button>
+          <section class="cdf-section" aria-labelledby="cdf-sec-3">
+            <div class="cdf-section-head">
+              <span class="cdf-step" aria-hidden="true">3</span>
+              <div>
+                <h2 class="cdf-section-title" id="cdf-sec-3">{% t "section_dates_note" %}</h2>
+                <p class="cdf-section-sub">{% t "section_dates_note_sub" %}</p>
+              </div>
+            </div>
+            <div class="cdf-grid">
+              <div class="cdf-field">
+                <label class="cdf-label"
+                       for="{{ form.debt_date.id_for_label }}">{% t "debt_date" %} <span class="req">*</span></label>
+                {{ form.debt_date }}
+                <div class="cdf-hint">{% t "debt_date_hint" %}</div>
+                {% if form.debt_date.errors %}<div class="cdf-error">{{ form.debt_date.errors|striptags }}</div>{% endif %}
+              </div>
+              <div class="cdf-field">
+                <label class="cdf-label"
+                       for="{{ form.due_date.id_for_label }}">{% t "due_date" %} <span class="req">*</span></label>
+                {{ form.due_date }}
+                <div class="cdf-hint">{% t "due_date_hint" %}</div>
+                {% if form.due_date.errors %}<div class="cdf-error">{{ form.due_date.errors|striptags }}</div>{% endif %}
+              </div>
+              <div class="cdf-field cdf-field--full">
+                <label class="cdf-label" for="{{ form.notes.id_for_label }}">{% t "notes" %}</label>
+                {{ form.notes }}
+                <div class="cdf-hint">{% t "notes_hint" %}</div>
+                {% if form.notes.errors %}<div class="cdf-error">{{ form.notes.errors|striptags }}</div>{% endif %}
+              </div>
+            </div>
+          </section>
+
+          <div class="cdf-actions">
+            <p class="cdf-actions-note"><i class="bi bi-info-circle"></i><span><span class="req" style="color:var(--danger-500); font-weight:700;">*</span> {% t "required_fields_note" %}</span></p>
+            <div class="cdf-actions-btns">
+              <a href="{% url 'finance:customer_debt_list' %}"
+                 class="cdf-btn cdf-btn-secondary">{% t "cancel" %}</a>
+              <button type="submit" class="cdf-btn cdf-btn-primary">
+                <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                {% t "save_debt" %}
+              </button>
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+      </div>
     </div>
   </div>
-</div>
 {% endblock %}
 
 {% block scripts %}
-<script>
+  <script>
 (function () {
   var amountInput = document.getElementById('{{ form.debt_amount.id_for_label }}');
   var debtDateInput = document.getElementById('{{ form.debt_date.id_for_label }}');
@@ -467,5 +486,5 @@
     if (input) input.setAttribute('aria-invalid', 'true');
   });
 })();
-</script>
+  </script>
 {% endblock %}

@@ -1,124 +1,605 @@
 {% extends "base.html" %}
 {% load i18n_tags %}
-{% block title %}{% t "providers" %} - SKLAT PRO{% endblock %}
+{% block title %}{% t "providers" %} — SKLAT PRO{% endblock %}
+
+{% block extra_css %}
+<style>
+    .prov-page {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 8px 0 40px;
+    }
+
+    /* ============================================================
+       FILTER BAR (Matched with Activity page)
+       ============================================================ */
+    .prov-filter-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-xl);
+        padding: var(--sp-3) var(--sp-5);
+        margin-bottom: var(--sp-6);
+        box-shadow: var(--shadow-xs);
+        transition: border-color .15s ease;
+    }
+    .prov-filter-form {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin: 0;
+        padding: 0;
+    }
+    .prov-filter-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        flex: 1;
+        min-width: 260px;
+    }
+    .prov-input-wrap,
+    .prov-select-wrap {
+        position: relative;
+        min-width: 220px;
+        flex: 1 1 220px;
+        max-width: 320px;
+    }
+    .prov-input-icon {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #818cf8;
+        font-size: 14px;
+        pointer-events: none;
+    }
+    .prov-input,
+    .prov-select {
+        height: 42px;
+        width: 100%;
+        padding: 0 34px 0 38px;
+        border-radius: 10px;
+        border: 1px solid #26334b;
+        background: #0d1424;
+        color: #f8fafc;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        outline: none;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .prov-input {
+        padding-right: 14px;
+    }
+    .prov-select {
+        cursor: pointer;
+    }
+    .prov-input::placeholder {
+        color: #64748b;
+    }
+    .prov-input:focus,
+    .prov-select:focus {
+        border-color: #6366f1;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    }
+    .prov-filter-btn {
+        height: 42px;
+        padding: 0 18px;
+        border-radius: 10px;
+        border: 1px solid #818cf8;
+        background: linear-gradient(135deg, #6366f1, #4f46e5);
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+        white-space: nowrap;
+        text-decoration: none;
+    }
+    .prov-filter-btn:hover {
+        background: linear-gradient(135deg, #818cf8, #6366f1);
+        color: #ffffff;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    }
+    .prov-filter-btn:active {
+        transform: translateY(0);
+    }
+    .prov-clear-btn {
+        height: 42px;
+        padding: 0 14px;
+        border-radius: 10px;
+        border: 1px solid #334155;
+        background: #1e293b;
+        color: #94a3b8;
+        font-size: 12.5px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none;
+        transition: all .15s ease;
+        white-space: nowrap;
+    }
+    .prov-clear-btn:hover {
+        background: #334155;
+        color: #ffffff;
+        border-color: #475569;
+    }
+    .prov-filter-count {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #94a3b8;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+    }
+
+    /* ============================================================
+       CATEGORY SECTION & GRID
+       ============================================================ */
+    .prov-category-section {
+        margin-bottom: var(--sp-8);
+    }
+    .prov-category-heading {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: var(--sp-4);
+        padding-bottom: var(--sp-3);
+        border-bottom: 1px solid #1e293b;
+    }
+    .prov-cat-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        flex-shrink: 0;
+        background: var(--primary-100);
+        color: var(--primary-300);
+        border: 1px solid var(--primary-500);
+    }
+    .prov-category-heading h3 {
+        font-size: 17px;
+        font-weight: 700;
+        color: #f1f5f9;
+        margin: 0;
+    }
+    .prov-cat-count {
+        font-size: 12px;
+        font-weight: 600;
+        color: #94a3b8;
+        margin-left: 4px;
+    }
+
+    .prov-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: var(--sp-4);
+    }
+
+    /* ============================================================
+       PROVIDER CARD (Matched with Activity event card)
+       ============================================================ */
+    .prov-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-xl);
+        padding: var(--sp-5);
+        box-shadow: var(--shadow-xs);
+        transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+        display: flex;
+        flex-direction: column;
+    }
+    .prov-card:hover {
+        border-color: #334155;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+    .prov-card-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        margin-bottom: 12px;
+    }
+    .prov-card-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        flex-shrink: 0;
+        background: var(--primary-100);
+        color: var(--primary-300);
+        border: 1px solid var(--primary-500);
+    }
+    .prov-card-title {
+        flex: 1;
+        min-width: 0;
+    }
+    .prov-card-title h4 {
+        font-size: 15.5px;
+        font-weight: 700;
+        color: #f1f5f9;
+        margin: 0 0 6px;
+        line-height: 1.3;
+    }
+    .prov-auth-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        background: #0d1424;
+        color: #cbd5e1;
+        border: 1px solid #26334b;
+    }
+    .prov-auth-badge i {
+        color: #818cf8;
+        font-size: 11px;
+    }
+    .prov-card-desc {
+        font-size: 13.5px;
+        color: #94a3b8;
+        line-height: 1.5;
+        margin-bottom: 16px;
+        flex: 1;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .prov-card-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 14px;
+        border-top: 1px solid #1e293b;
+    }
+    .prov-conn-count {
+        font-size: 12px;
+        font-weight: 600;
+        color: #94a3b8;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .prov-conn-count i {
+        color: #818cf8;
+    }
+    .prov-connect-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 15px;
+        border-radius: 9px;
+        font-size: 12.5px;
+        font-weight: 700;
+        text-decoration: none;
+        border: 1px solid #818cf8;
+        background: linear-gradient(135deg, #6366f1, #4f46e5);
+        color: #ffffff;
+        cursor: pointer;
+        transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+        font-family: inherit;
+        white-space: nowrap;
+    }
+    .prov-connect-btn:hover {
+        background: linear-gradient(135deg, #818cf8, #6366f1);
+        color: #ffffff;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    }
+
+    /* ============================================================
+       EMPTY STATE CARD (Matched with Activity page)
+       ============================================================ */
+    .prov-empty-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-xs);
+        padding: 56px 24px;
+        text-align: center;
+    }
+    .prov-empty-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-bottom: 16px;
+        background: var(--primary-100);
+        color: var(--primary-300);
+        border: 1px solid var(--primary-500);
+    }
+    .prov-empty-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #f1f5f9;
+        margin: 0 0 6px;
+    }
+    .prov-empty-desc {
+        font-size: 13.5px;
+        color: #94a3b8;
+        margin: 0 0 18px;
+    }
+
+    /* ============================================================
+       LIGHT MODE ADAPTATION (Exact match with Activity page)
+       ============================================================ */
+    [data-theme="light"] .prov-filter-card,
+    html:not([data-theme="dark"]) .prov-filter-card {
+        background: #ffffff;
+        border-color: #e2e8f0;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    [data-theme="light"] .prov-input,
+    html:not([data-theme="dark"]) .prov-input,
+    [data-theme="light"] .prov-select,
+    html:not([data-theme="dark"]) .prov-select {
+        background: #ffffff;
+        border-color: #cbd5e1;
+        color: #0f172a;
+    }
+    [data-theme="light"] .prov-input:focus,
+    html:not([data-theme="dark"]) .prov-input:focus,
+    [data-theme="light"] .prov-select:focus,
+    html:not([data-theme="dark"]) .prov-select:focus {
+        border-color: #6366f1;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
+    }
+    [data-theme="light"] .prov-clear-btn,
+    html:not([data-theme="dark"]) .prov-clear-btn {
+        background: #f1f5f9;
+        border-color: #e2e8f0;
+        color: #475569;
+    }
+    [data-theme="light"] .prov-clear-btn:hover,
+    html:not([data-theme="dark"]) .prov-clear-btn:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+        border-color: #cbd5e1;
+    }
+    [data-theme="light"] .prov-filter-count,
+    html:not([data-theme="dark"]) .prov-filter-count {
+        color: #64748b;
+    }
+
+    /* Category Heading in Light Mode */
+    [data-theme="light"] .prov-category-heading,
+    html:not([data-theme="dark"]) .prov-category-heading {
+        border-bottom-color: #e2e8f0;
+    }
+    [data-theme="light"] .prov-cat-icon,
+    html:not([data-theme="dark"]) .prov-cat-icon {
+        background: var(--primary-50);
+        color: var(--primary-700);
+        border: 1.5px solid var(--primary-200);
+    }
+    [data-theme="light"] .prov-category-heading h3,
+    html:not([data-theme="dark"]) .prov-category-heading h3 {
+        color: #0f172a;
+    }
+    [data-theme="light"] .prov-cat-count,
+    html:not([data-theme="dark"]) .prov-cat-count {
+        color: #64748b;
+    }
+
+    /* Provider Card in Light Mode */
+    [data-theme="light"] .prov-card,
+    html:not([data-theme="dark"]) .prov-card {
+        background: #ffffff;
+        border-color: #e2e8f0;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+    }
+    [data-theme="light"] .prov-card:hover,
+    html:not([data-theme="dark"]) .prov-card:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+    }
+    [data-theme="light"] .prov-card-icon,
+    html:not([data-theme="dark"]) .prov-card-icon {
+        background: var(--primary-50);
+        color: var(--primary-700);
+        border: 1.5px solid var(--primary-200);
+    }
+    [data-theme="light"] .prov-card-title h4,
+    html:not([data-theme="dark"]) .prov-card-title h4 {
+        color: #0f172a;
+    }
+    [data-theme="light"] .prov-auth-badge,
+    html:not([data-theme="dark"]) .prov-auth-badge {
+        background: #f8fafc;
+        border-color: #e2e8f0;
+        color: #334155;
+    }
+    [data-theme="light"] .prov-card-desc,
+    html:not([data-theme="dark"]) .prov-card-desc {
+        color: #475569;
+    }
+    [data-theme="light"] .prov-card-footer,
+    html:not([data-theme="dark"]) .prov-card-footer {
+        border-top-color: #f1f5f9;
+    }
+    [data-theme="light"] .prov-conn-count,
+    html:not([data-theme="dark"]) .prov-conn-count {
+        color: #64748b;
+    }
+
+    /* Empty State in Light Mode */
+    [data-theme="light"] .prov-empty-card,
+    html:not([data-theme="dark"]) .prov-empty-card {
+        background: #ffffff;
+        border-color: #e2e8f0;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+    }
+    [data-theme="light"] .prov-empty-icon,
+    html:not([data-theme="dark"]) .prov-empty-icon {
+        background: var(--primary-50);
+        color: var(--primary-700);
+        border: 1.5px solid var(--primary-200);
+    }
+    [data-theme="light"] .prov-empty-title,
+    html:not([data-theme="dark"]) .prov-empty-title {
+        color: #0f172a;
+    }
+    [data-theme="light"] .prov-empty-desc,
+    html:not([data-theme="dark"]) .prov-empty-desc {
+        color: #64748b;
+    }
+
+    /* Mobile Responsive */
+    @media (max-width: 640px) {
+        .prov-page {
+            padding-top: 0;
+        }
+        .prov-filter-card {
+            padding: var(--sp-3);
+        }
+        .prov-filter-left {
+            width: 100%;
+        }
+        .prov-input-wrap,
+        .prov-select-wrap {
+            max-width: 100%;
+            min-width: 100%;
+        }
+        .prov-filter-btn,
+        .prov-clear-btn {
+            width: 100%;
+            justify-content: center;
+        }
+        .prov-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<style>
-.intg-page-header{margin-bottom:var(--sp-5)}
-.intg-page-header h2{font-size:var(--text-3xl);font-weight:700;margin-bottom:var(--sp-1)}
-.intg-page-header p{color:var(--text-secondary);font-size:var(--text-sm)}
+<main class="prov-page">
+    <!-- Reusable Hero Header -->
+    {% t "providers" as prov_title %}
+    {% with total_str=total_providers|default:"0"|stringformat:"s" %}
+    {% with stat_val=total_str|add:" providers" %}
+    {% include 'components/hero_header.html' with title=prov_title subtitle="Browse available integration providers and connect new services" stat_text=stat_val stat_icon="bi-grid" %}
+    {% endwith %}
+    {% endwith %}
 
-.intg-filter-bar{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-6);flex-wrap:wrap;background:var(--bg-surface);border:1px solid var(--border-default);border-radius:var(--radius-xl);padding:var(--sp-3) var(--sp-4)}
-.intg-filter-bar label{font-size:var(--text-xs);font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;white-space:nowrap}
-.intg-filter-bar select{height:36px;border:1px solid var(--border-default);border-radius:var(--radius-lg);padding:0 var(--sp-3);font-size:var(--text-sm);color:var(--text-primary);background:var(--bg-page);font-family:var(--font-sans);transition:border-color var(--transition-fast)}
-.intg-filter-bar select:focus{outline:none;border-color:var(--primary-500);box-shadow:var(--shadow-focus)}
-.intg-filter-bar .search-input-wrap{position:relative}
-.intg-filter-bar .search-input-wrap i{position:absolute;left:var(--sp-3);top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:0.875rem;pointer-events:none}
-.intg-filter-bar .search-input-wrap input{height:36px;border:1px solid var(--border-default);border-radius:var(--radius-lg);padding:0 var(--sp-3) 0 2.25rem;font-size:var(--text-sm);color:var(--text-primary);background:var(--bg-page);font-family:var(--font-sans);min-width:240px;transition:border-color var(--transition-fast)}
-.intg-filter-bar .search-input-wrap input:focus{outline:none;border-color:var(--primary-500);box-shadow:var(--shadow-focus)}
-.intg-filter-bar .filter-separator{width:1px;height:24px;background:var(--border-default)}
-
-.intg-category-section{margin-bottom:var(--sp-8)}
-.intg-category-heading{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-4);padding-bottom:var(--sp-3);border-bottom:1px solid var(--border-subtle)}
-.intg-category-heading .cat-icon{width:36px;height:36px;border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;background:var(--primary-50);color:var(--primary-600)}
-.intg-category-heading h3{font-size:var(--text-xl);font-weight:600}
-.intg-category-heading .cat-count{font-size:var(--text-xs);color:var(--text-muted);font-weight:500;margin-left:var(--sp-2)}
-
-.intg-providers-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--sp-4)}
-.intg-provider-card{background:var(--bg-surface);border:1px solid var(--border-default);border-radius:var(--radius-xl);padding:var(--sp-5);transition:all var(--transition-fast);display:flex;flex-direction:column}
-.intg-provider-card:hover{border-color:var(--primary-400);box-shadow:var(--shadow-md)}
-.intg-provider-card-header{display:flex;align-items:flex-start;gap:var(--sp-4);margin-bottom:var(--sp-3)}
-.intg-provider-card-icon{width:48px;height:48px;border-radius:var(--radius-xl);display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex-shrink:0;background:var(--primary-50);color:var(--primary-600)}
-.intg-provider-card-title{flex:1;min-width:0}
-.intg-provider-card-title h4{font-size:var(--text-lg);font-weight:600;margin-bottom:var(--sp-1);line-height:1.3}
-.intg-provider-card-title .auth-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:var(--radius-full);font-size:var(--text-xs);font-weight:500;background:var(--gray-100);color:var(--gray-600)}
-.intg-provider-card-desc{font-size:var(--text-sm);color:var(--text-secondary);line-height:var(--leading-relaxed);margin-bottom:var(--sp-4);flex:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.intg-provider-card-footer{display:flex;align-items:center;justify-content:space-between;padding-top:var(--sp-3);border-top:1px solid var(--border-subtle)}
-.intg-provider-card-footer .conn-count{font-size:var(--text-xs);color:var(--text-muted);display:flex;align-items:center;gap:var(--sp-2)}
-.intg-provider-card-footer .conn-count i{font-size:0.75rem}
-.intg-connect-btn{display:inline-flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-4);border-radius:var(--radius-lg);font-size:var(--text-sm);font-weight:600;text-decoration:none;background:var(--primary-600);color:#fff;border:none;cursor:pointer;transition:all var(--transition-fast);font-family:var(--font-sans);white-space:nowrap}
-.intg-connect-btn:hover{background:var(--primary-700);color:#fff;transform:translateY(-1px);box-shadow:var(--shadow-sm)}
-
-.intg-empty{text-align:center;padding:var(--sp-12) var(--sp-4);color:var(--text-muted)}
-.intg-empty i{font-size:2.5rem;margin-bottom:var(--sp-3);display:block}
-.intg-empty h4{font-size:var(--text-lg);color:var(--text-secondary);margin-bottom:var(--sp-2)}
-.intg-empty p{font-size:var(--text-sm)}
-</style>
-
-<div class="intg-page-header">
-    <h2>{% t "providers" %}</h2>
-    <p>Browse available integration providers and connect new services</p>
-</div>
-
-<form method="get" action="">
-    <div class="intg-filter-bar">
-        <div class="filter-group" style="display:flex;align-items:center;gap:var(--sp-2)">
-            <label for="category">Category</label>
-            <select name="category" id="category" onchange="this.form.submit()">
-                <option value="">All Categories</option>
-                {% for code, name in categories %}
-                <option value="{{ code }}" {% if category == code %}selected{% endif %}>{{ name }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="filter-separator"></div>
-        <div class="filter-group" style="display:flex;align-items:center;gap:var(--sp-2)">
-            <label for="q">{% t "search" %}</label>
-            <div class="search-input-wrap">
-                <i class="bi bi-search"></i>
-                <input type="text" name="q" id="q" value="{{ search }}" placeholder="{% t "search_providers" %}">
+    <!-- Filter Card -->
+    <div class="prov-filter-card">
+        <form method="get" action="" class="prov-filter-form">
+            <div class="prov-filter-left">
+                <div class="prov-select-wrap">
+                    <i class="bi bi-funnel prov-input-icon" aria-hidden="true"></i>
+                    <select class="prov-select" name="category" id="category" aria-label="Category" onchange="this.form.submit()">
+                        <option value="">All Categories</option>
+                        {% for code, name in categories %}
+                            <option value="{{ code }}" {% if category == code %}selected{% endif %}>{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="prov-input-wrap">
+                    <i class="bi bi-search prov-input-icon" aria-hidden="true"></i>
+                    <input type="text"
+                           class="prov-input"
+                           name="q"
+                           id="q"
+                           value="{{ search }}"
+                           placeholder="{% t 'search_providers' %}"
+                           aria-label="{% t 'search' %}">
+                </div>
+                <button type="submit" class="prov-filter-btn">
+                    <i class="bi bi-filter" aria-hidden="true"></i> {% t "filter" %}
+                </button>
+                {% if search or category %}
+                <a href="{% url 'integrations:provider_list' %}" class="prov-clear-btn" title="{% t 'clear' %}">
+                    <i class="bi bi-x-circle" aria-hidden="true"></i> {% t "clear" %}
+                </a>
+                {% endif %}
             </div>
+            <div class="prov-filter-count">
+                <i class="bi bi-layers text-primary-400" aria-hidden="true"></i>
+                <span>{% t "total" %}: <strong>{{ total_providers|default:"0" }}</strong> providers</span>
+            </div>
+        </form>
+    </div>
+
+    {% for cat_code, cat_data in grouped.items %}
+    <section class="prov-category-section">
+        <div class="prov-category-heading">
+            <div class="prov-cat-icon">
+                <i class="bi {{ cat_data.icon }}" aria-hidden="true"></i>
+            </div>
+            <h3>{{ cat_data.name }}</h3>
+            <span class="prov-cat-count">{{ cat_data.providers|length }} provider{{ cat_data.providers|length|pluralize }}</span>
         </div>
-        <div class="filter-separator"></div>
-        <button type="submit" class="intg-action-btn" style="display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:var(--radius-lg);font-size:var(--text-xs);font-weight:500;border:1px solid var(--border-default);background:var(--bg-surface);color:var(--text-secondary);cursor:pointer;font-family:var(--font-sans)">
-            <i class="bi bi-funnel"></i> Filter
-        </button>
+        <div class="prov-grid">
+            {% for item in cat_data.providers %}
+            <article class="prov-card">
+                <div class="prov-card-header">
+                    <div class="prov-card-icon">
+                        <i class="bi {{ item.provider.icon_class|default:'bi-plug' }}" aria-hidden="true"></i>
+                    </div>
+                    <div class="prov-card-title">
+                        <h4>{{ item.provider.name }}</h4>
+                        <span class="prov-auth-badge">
+                            <i class="bi bi-shield-lock" aria-hidden="true"></i> {{ item.provider.get_auth_type_display }}
+                        </span>
+                    </div>
+                </div>
+                <div class="prov-card-desc">{{ item.provider.description|default:"No description available." }}</div>
+                <div class="prov-card-footer">
+                    <span class="prov-conn-count">
+                        <i class="bi bi-plug" aria-hidden="true"></i>
+                        {{ item.connection_count }} connection{{ item.connection_count|pluralize }}
+                    </span>
+                    <a href="{% url 'integrations:connection_create' %}?provider={{ item.provider.pk }}" class="prov-connect-btn">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i> Connect
+                    </a>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% empty %}
+    <div class="prov-empty-card">
+        <div class="prov-empty-icon">
+            <i class="bi bi-box-seam" aria-hidden="true"></i>
+        </div>
+        <h5 class="prov-empty-title">No providers found</h5>
+        <p class="prov-empty-desc">
+            {% if search or category %}
+                Try adjusting your filters to find what you're looking for.
+            {% else %}
+                No integration providers are currently available.
+            {% endif %}
+        </p>
         {% if search or category %}
-        <a href="{% url 'integrations:provider_list' %}" class="intg-action-btn" style="display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:var(--radius-lg);font-size:var(--text-xs);font-weight:500;border:1px solid var(--border-default);background:var(--bg-surface);color:var(--danger-600);cursor:pointer;text-decoration:none;font-family:var(--font-sans)">
-            <i class="bi bi-x-lg"></i> Clear
+        <a href="{% url 'integrations:provider_list' %}" class="prov-clear-btn">
+            <i class="bi bi-arrow-repeat" aria-hidden="true"></i> View all providers
         </a>
         {% endif %}
     </div>
-</form>
-
-{% for cat_code, cat_data in grouped.items %}
-<div class="intg-category-section">
-    <div class="intg-category-heading">
-        <div class="cat-icon"><i class="bi {{ cat_data.icon }}"></i></div>
-        <h3>{{ cat_data.name }}</h3>
-        <span class="cat-count">{{ cat_data.providers|length }} provider{{ cat_data.providers|length|pluralize }}</span>
-    </div>
-    <div class="intg-providers-grid">
-        {% for item in cat_data.providers %}
-        <div class="intg-provider-card">
-            <div class="intg-provider-card-header">
-                <div class="intg-provider-card-icon">
-                    <i class="bi {{ item.provider.icon_class|default:'bi-plug' }}"></i>
-                </div>
-                <div class="intg-provider-card-title">
-                    <h4>{{ item.provider.name }}</h4>
-                    <span class="auth-badge"><i class="bi bi-shield-lock" style="font-size:0.625rem"></i> {{ item.provider.get_auth_type_display }}</span>
-                </div>
-            </div>
-            <div class="intg-provider-card-desc">{{ item.provider.description|default:"No description available." }}</div>
-            <div class="intg-provider-card-footer">
-                <span class="conn-count">
-                    <i class="bi bi-plug"></i>
-                    {{ item.connection_count }} connection{{ item.connection_count|pluralize }}
-                </span>
-                <a href="{% url 'integrations:connection_create' %}?provider={{ item.provider.pk }}" class="intg-connect-btn">
-                    <i class="bi bi-plus-lg"></i> Connect
-                </a>
-            </div>
-        </div>
-        {% endfor %}
-    </div>
-</div>
-{% empty %}
-<div class="intg-empty">
-    <i class="bi bi-box-seam"></i>
-    <h4>No providers found</h4>
-    <p>{% if search or category %}Try adjusting your filters to find what you're looking for.{% else %}No integration providers are currently available.{% endif %}</p>
-</div>
-{% endfor %}
+    {% endfor %}
+</main>
 {% endblock %}

@@ -13,6 +13,15 @@ export interface CustomerDebts {
   pos: DebtItem[];
   finance: DebtItem[];
   financeAmbiguous: boolean;
+  purchases: PurchaseItem[];
+}
+
+export interface PurchaseItem {
+  reference: string;
+  date: string;
+  productName: string;
+  quantity: string;
+  total: string;
 }
 
 function decimalMinorUnits(value: string): bigint {
@@ -117,7 +126,7 @@ export async function loadCustomerDebts(
     customerMatches.rows.length !== 1
     || String(customerMatches.rows[0].id) !== String(customerId)
   ) {
-    return { pos, finance: [], financeAmbiguous: true };
+    return { pos, finance: [], financeAmbiguous: true, purchases: [] };
   }
 
   const financeResult = await client.query<{
@@ -149,7 +158,37 @@ export async function loadCustomerDebts(
     label: row.item_description || row.customer_name,
   }));
 
-  return { pos, finance, financeAmbiguous: false };
+  const purchaseResult = await client.query<{
+    reference: string;
+    date: string;
+    product_name: string;
+    quantity: number;
+    total: string;
+  }>(
+    `SELECT s.reference, s.created_at::date::text AS date,
+            p.name AS product_name, si.quantity::int AS quantity,
+            si.total::text AS total
+       FROM sales_sale s
+       JOIN sales_saleitem si ON si.sale_id = s.id
+       JOIN products_product p ON p.id = si.product_id
+      WHERE s.company_id = $1
+        AND s.customer_id = $2
+        AND s.status <> 'cancelled'
+        AND s.status <> 'returned'
+      ORDER BY s.created_at DESC, s.id DESC, si.id
+      LIMIT 10`,
+    [companyId, customerId],
+  );
+
+  const purchases = purchaseResult.rows.map((row) => ({
+    reference: row.reference,
+    date: row.date.slice(0, 10),
+    productName: row.product_name,
+    quantity: String(row.quantity),
+    total: row.total,
+  }));
+
+  return { pos, finance, financeAmbiguous: false, purchases };
 }
 
 function sourceLines(
@@ -195,6 +234,14 @@ export function formatStatus(
   const finance = debts.financeAmbiguous
     ? ['Moliya qarzlari:', 'Telefon bo‘yicha aniq bog‘lanmadi; summa ko‘rsatilmaydi.']
     : sourceLines('Moliya qarzlari:', debts.finance, today);
+  const purchases = debts.purchases.length
+    ? [
+        'Oxirgi xaridlar:',
+        ...debts.purchases.slice(0, 10).map((item) =>
+          `• ${item.productName} — ${item.quantity} dona, ${integerUzs(item.total)}, ${formatDate(item.date)}, chek ${item.reference}`,
+        ),
+      ]
+    : ['Oxirgi xaridlar:', 'Hali sotuv mavjud emas.'];
   const lines = [
     companyName,
     `Mijoz: ${customerName}`,
@@ -202,6 +249,8 @@ export function formatStatus(
     ...pos,
     '',
     ...finance,
+    '',
+    ...purchases,
   ];
   return limitMessage(lines.join('\n'));
 }
@@ -254,10 +303,11 @@ export function formatReminder(debt: DebtItem, key: string): string {
   const lead = key === 'before_due'
     ? 'To‘lov muddati ertaga.'
     : key === 'due'
-      ? 'Bugun to‘lov muddati.'
-      : 'To‘lov muddati o‘tgan.';
+      ? 'Qarz to‘lov muddatingiz bugun tugaydi.'
+      : 'Qarz to‘lov muddati o‘tib ketgan.';
   return [
     lead,
+    ...(key === 'due' ? ['Iltimos, bugun to‘lovni amalga oshiring.'] : []),
     `Qarz: ${debt.label}`,
     `Qoldiq: ${integerUzs(debt.amount)}`,
     `Muddat: ${formatDate(debt.dueDate)}`,

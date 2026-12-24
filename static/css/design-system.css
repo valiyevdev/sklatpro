@@ -4767,6 +4767,11 @@ html:not([data-theme="dark"]) ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
 
+/* --- Form section --- */
+html:not([data-theme="dark"]) .form-section {
+  border: 1px solid #adadad;
+}
+
 /* ============================================================
    30. ONBOARDING WALKTHROUGH MODAL
    Forced-open multi-step slider present on every page load/refresh.
@@ -5413,7 +5418,7 @@ html:not([data-theme="dark"]) ::-webkit-scrollbar-thumb:hover {
   font-weight: 800;
   text-decoration: none;
   white-space: nowrap;
-  transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+  /* transition: transform .18s ease, background .18s ease, box-shadow .18s ease; */
 }
 
 .page-hero-btn i {
@@ -5423,8 +5428,8 @@ html:not([data-theme="dark"]) ::-webkit-scrollbar-thumb:hover {
 .page-hero-btn:hover {
   background: linear-gradient(135deg, #818cf8, #6366f1);
   color: #ffffff !important;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35);
+  /* transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35); */
 }
 
 .page-hero-btn:active {

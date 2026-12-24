@@ -88,7 +88,7 @@
     .products-hero a:hover {
         background: linear-gradient(135deg, #818cf8, #6366f1);
         color: #ffffff !important;
-        transform: translateY(-2px);
+        /* transform: translateY(-2px); */
         /* box-shadow: 0 16px 34px rgba(79, 70, 229, .38); */
     }
     .products-toolbar {
@@ -204,6 +204,17 @@
         background: #ffffff;
         border-color: #cbd5e1;
     }
+    [data-theme="light"] .products-empty,html:not([data-theme="dark"]) .products-empty {
+        background-color: #fff;
+        border: 1px dashed #adadad;
+    }
+    [data-theme="light"] .products-filter-submit,html:not([data-theme="dark"]) .products-filter-submit {
+        background-color: #6366f1;
+    }
+    [data-theme="light"] .products-view-toggle button:active,html:not([data-theme="dark"]) .products-view-toggle button.active {
+        background-color: #6366f1;
+    }
+    
     .products-grid { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 1.5rem; align-items: stretch; }
     .product-card {
         display: flex;
