@@ -64,3 +64,4 @@ node_modules/
 .vercel
 .env*
 !neon-functions/.env.example
+.neon

@@ -32,7 +32,7 @@ export default defineConfig({
       function: 'telegrambot',
       cron: '0 3 * * *',
       functionPath: `/internal/reminders/${cronPathSecret ?? ''}`,
-      enabled: false,
+      enabled: true,
     },
   },
 });

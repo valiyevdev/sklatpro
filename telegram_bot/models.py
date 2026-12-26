@@ -6,9 +6,15 @@ class TelegramConversation(models.Model):
     STATE_CHOICES = [
         ('awaiting_name', 'Awaiting name'),
         ('awaiting_contact', 'Awaiting contact'),
+        ('awaiting_alt_phone', 'Awaiting alt phone'),
     ]
 
-    company = models.ForeignKey('users.Company', on_delete=models.CASCADE)
+    company = models.ForeignKey(
+        'users.Company',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+    )
     connection = models.ForeignKey(
         'integrations.IntegrationConnection',
         on_delete=models.CASCADE,
@@ -20,6 +26,7 @@ class TelegramConversation(models.Model):
     chat_id = models.CharField(max_length=64)
     username = models.CharField(max_length=100, blank=True)
     full_name = models.CharField(max_length=200, blank=True)
+    contact_phone = models.CharField(max_length=20, blank=True, default='')
     state = models.CharField(
         max_length=24, choices=STATE_CHOICES, default='awaiting_name'
     )
@@ -194,5 +201,106 @@ class TelegramCompanyInvite(models.Model):
             models.Index(
                 fields=['company', 'is_active'],
                 name='tg_invite_company_active_idx',
+            ),
+        ]
+
+
+class TelegramAdminLink(models.Model):
+    company = models.ForeignKey(
+        'users.Company',
+        on_delete=models.CASCADE,
+        related_name='telegram_admin_links',
+    )
+    admin_chat_id = models.CharField(max_length=64)
+    telegram_user_id = models.CharField(max_length=64)
+    is_group = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['company', 'admin_chat_id', 'telegram_user_id'],
+                name='tg_admin_link_uniq',
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=['company', 'is_active'],
+                name='tg_admin_link_comp_act_idx',
+            ),
+        ]
+
+
+class TelegramAdminInvite(models.Model):
+    company = models.ForeignKey(
+        'users.Company',
+        on_delete=models.CASCADE,
+        related_name='telegram_admin_invites',
+    )
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    used_by_telegram_user_id = models.CharField(max_length=64, blank=True, default='')
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(
+                fields=['company', 'is_active', 'expires_at'],
+                name='tg_admin_inv_comp_exp_idx',
+            ),
+        ]
+
+
+class TelegramLinkRequest(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+        ('expired', 'Expired'),
+    ]
+
+    company = models.ForeignKey(
+        'users.Company',
+        on_delete=models.CASCADE,
+        related_name='telegram_link_requests',
+    )
+    customer = models.ForeignKey(
+        'sales.Customer',
+        on_delete=models.CASCADE,
+        related_name='telegram_link_requests',
+    )
+    telegram_user_id = models.CharField(max_length=64)
+    chat_id = models.CharField(max_length=64)
+    username = models.CharField(max_length=100, blank=True, default='')
+    contact_phone = models.CharField(max_length=20, blank=True, default='')
+    requested_phone = models.CharField(max_length=20)
+    status = models.CharField(
+        max_length=16, choices=STATUS_CHOICES, default='pending'
+    )
+    expires_at = models.DateTimeField()
+    reviewed_by_telegram_user_id = models.CharField(max_length=64, blank=True, default='')
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['company', 'customer', 'telegram_user_id'],
+                condition=Q(status='pending'),
+                name='tg_link_req_pending_uniq',
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=['telegram_user_id', 'created_at'],
+                name='tg_link_req_user_time_idx',
+            ),
+            models.Index(
+                fields=['company', 'status', 'expires_at'],
+                name='tg_link_req_comp_stat_idx',
             ),
         ]
