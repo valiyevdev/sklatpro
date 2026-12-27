@@ -1,196 +1,980 @@
 {% extends "base.html" %}
 {% load i18n_tags %}
 
-{% block title %}{% t "logistics_dashboard" %} — SKLAT PRO{% endblock %}
+{% block title %}{% t "logistics_dashboard" %} | SKLAT PRO{% endblock %}
+
+{% block extra_css %}
+<style>
+  .log-page {
+    max-width: var(--content-max-width);
+    margin: 0 auto;
+    padding: var(--sp-6) var(--sp-4) var(--sp-10);
+  }
+
+  .log-section {
+    margin-bottom: var(--sp-8);
+  }
+
+  .log-section:last-child {
+    margin-bottom: 0;
+  }
+
+  .log-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-4);
+  }
+
+  .log-section-title {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.015em;
+    line-height: var(--leading-tight);
+  }
+
+  .log-section-meta {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  /* Fleet & On-time overview strip (4 equal cards) */
+  .log-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-6);
+  }
+
+  .log-overview-card {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-4);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xs);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  a.log-overview-card:hover {
+    border-color: var(--primary-300);
+    box-shadow: var(--shadow-sm);
+  }
+
+  a.log-overview-card:focus-visible {
+    outline: none;
+    border-color: var(--border-focus);
+    box-shadow: var(--shadow-focus);
+  }
+
+  .log-overview-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: var(--text-lg);
+    background: var(--bg-surface-hover);
+    color: var(--text-secondary);
+  }
+
+  .log-overview-icon--success {
+    background: var(--success-50);
+    color: var(--success-600);
+  }
+
+  .log-overview-icon--primary {
+    background: var(--primary-50);
+    color: var(--primary-600);
+  }
+
+  .log-overview-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .log-overview-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-2);
+  }
+
+  .log-overview-label {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .log-overview-value {
+    font-size: var(--text-xl);
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--leading-tight);
+    flex-shrink: 0;
+  }
+
+  .log-progress {
+    width: 100%;
+    height: 6px;
+    border-radius: var(--radius-full);
+    background: var(--bg-surface-hover);
+    overflow: hidden;
+    margin-top: var(--sp-1);
+  }
+
+  .log-progress-bar {
+    height: 100%;
+    width: 0;
+    border-radius: var(--radius-full);
+    background: var(--success-500);
+    transition: width var(--transition-slow);
+  }
+
+  /* Primary KPI grid: 3x2 on desktop, 2x3 tablet, 1 col mobile */
+  .log-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-4);
+  }
+
+  .log-card {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    min-height: 112px;
+    padding: var(--sp-5) var(--sp-6);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xs);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+  }
+
+  a.log-card:hover {
+    border-color: var(--primary-300);
+    box-shadow: var(--shadow-sm);
+  }
+
+  a.log-card:focus-visible {
+    outline: none;
+    border-color: var(--border-focus);
+    box-shadow: var(--shadow-focus);
+  }
+
+  a.log-card:active {
+    background-color: var(--bg-surface-hover);
+  }
+
+  .log-card-body {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-1);
+  }
+
+  .log-card-label {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-muted);
+    line-height: var(--leading-normal);
+  }
+
+  .log-card-value {
+    margin: auto 0 0;
+    font-size: var(--text-3xl);
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.025em;
+    line-height: var(--leading-tight);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .log-card-value--money {
+    font-size: var(--text-2xl);
+    letter-spacing: -0.02em;
+  }
+
+  .log-card-hint {
+    margin: 0;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--text-muted);
+    line-height: var(--leading-normal);
+  }
+
+  .log-card-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-lg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: var(--text-xl);
+  }
+
+  .log-card-icon--primary {
+    background: var(--primary-50);
+    color: var(--primary-600);
+  }
+
+  .log-card-icon--info {
+    background: var(--info-50);
+    color: var(--info-600);
+  }
+
+  .log-card-icon--success {
+    background: var(--success-50);
+    color: var(--success-600);
+  }
+
+  .log-card-icon--warning {
+    background: var(--warning-50);
+    color: var(--warning-700);
+  }
+
+  .log-card-icon--danger {
+    background: var(--danger-50);
+    color: var(--danger-600);
+  }
+
+  .log-card--alert-warning.is-active {
+    border-left: 3px solid var(--warning-500);
+  }
+
+  .log-card--alert-warning.is-active .log-card-value {
+    color: var(--warning-700);
+  }
+
+  .log-card--alert-danger.is-active {
+    border-left: 3px solid var(--danger-500);
+  }
+
+  .log-card--alert-danger.is-active .log-card-value {
+    color: var(--danger-700);
+  }
+
+  /* Quick Actions Grid */
+  .log-actions-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xs);
+    padding: var(--sp-6);
+  }
+
+  .log-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--sp-3);
+  }
+
+  .log-action-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-2);
+    min-height: 84px;
+    padding: var(--sp-4) var(--sp-3);
+    background: var(--bg-page);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg);
+    color: var(--text-primary);
+    text-decoration: none;
+    text-align: center;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: var(--leading-tight);
+    transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+  }
+
+  .log-action-tile i {
+    font-size: var(--text-xl);
+    color: var(--text-secondary);
+    transition: color var(--transition-fast);
+  }
+
+  .log-action-tile:hover {
+    background: var(--primary-50);
+    border-color: var(--primary-300);
+    color: var(--primary-700);
+  }
+
+  .log-action-tile:hover i {
+    color: var(--primary-600);
+  }
+
+  .log-action-tile:focus-visible {
+    outline: none;
+    border-color: var(--border-focus);
+    box-shadow: var(--shadow-focus);
+  }
+
+  .log-action-tile:active {
+    background: var(--primary-100);
+  }
+
+  /* Data Panels & Tables */
+  .log-panels-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-4);
+  }
+
+  .log-panel {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xs);
+    overflow: hidden;
+  }
+
+  .log-panel--danger {
+    border-left: 3px solid var(--danger-500);
+  }
+
+  .log-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: var(--sp-4) var(--sp-5);
+    border-bottom: 1px solid var(--border-default);
+  }
+
+  .log-panel-title {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    font-size: var(--text-base);
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .log-panel-title i {
+    color: var(--text-muted);
+    font-size: var(--text-lg);
+  }
+
+  .log-panel--danger .log-panel-title,
+  .log-panel--danger .log-panel-title i {
+    color: var(--danger-700);
+  }
+
+  .log-panel-link {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-link);
+    text-decoration: none;
+    white-space: nowrap;
+    border-radius: var(--radius-sm);
+    padding: var(--sp-1) var(--sp-2);
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+  }
+
+  .log-panel-link:hover {
+    color: var(--text-link-hover);
+    background: var(--primary-50);
+  }
+
+  .log-panel-link:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+
+  .log-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .log-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+
+  .log-table thead th {
+    padding: var(--sp-3) var(--sp-5);
+    text-align: left;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg-page);
+    border-bottom: 1px solid var(--border-default);
+    white-space: nowrap;
+  }
+
+  .log-table tbody td {
+    padding: var(--sp-3) var(--sp-5);
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border-subtle);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .log-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .log-table tbody tr:hover td {
+    background: var(--bg-surface-hover);
+  }
+
+  .log-ref-link {
+    font-weight: 600;
+    color: var(--text-primary);
+    text-decoration: none;
+    border-radius: var(--radius-xs);
+  }
+
+  .log-ref-link:hover {
+    color: var(--text-link);
+    text-decoration: underline;
+  }
+
+  .log-ref-link:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+
+  .log-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--sp-1) var(--sp-2);
+    border-radius: var(--radius-full);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--gray-100);
+    color: var(--gray-700);
+  }
+
+  .log-badge--success {
+    background: var(--success-100);
+    color: var(--success-700);
+  }
+
+  .log-badge--warning {
+    background: var(--warning-100);
+    color: var(--warning-700);
+  }
+
+  .log-badge--info {
+    background: var(--info-100);
+    color: var(--info-700);
+  }
+
+  .log-badge--danger {
+    background: var(--danger-100);
+    color: var(--danger-700);
+  }
+
+  .log-empty {
+    padding: var(--sp-8) var(--sp-5);
+    text-align: center;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .log-empty i {
+    display: block;
+    font-size: var(--text-2xl);
+    margin-bottom: var(--sp-2);
+    color: var(--text-disabled);
+  }
+
+  .log-empty-text {
+    margin: 0;
+    font-weight: 500;
+  }
+
+  /* Dark-mode refinements using existing tokens */
+  [data-theme="dark"] .log-card-icon--primary,
+  [data-theme="dark"] .log-overview-icon--primary {
+    background: rgba(99, 102, 241, 0.16);
+    color: var(--primary-300);
+  }
+
+  [data-theme="dark"] .log-card-icon--info {
+    background: rgba(59, 130, 246, 0.16);
+    color: var(--info-300);
+  }
+
+  [data-theme="dark"] .log-card-icon--success,
+  [data-theme="dark"] .log-overview-icon--success {
+    background: rgba(34, 197, 94, 0.16);
+    color: var(--success-500);
+  }
+
+  [data-theme="dark"] .log-card-icon--warning {
+    background: rgba(245, 158, 11, 0.16);
+    color: var(--warning-500);
+  }
+
+  [data-theme="dark"] .log-card-icon--danger {
+    background: rgba(239, 68, 68, 0.16);
+    color: var(--danger-400);
+  }
+
+  [data-theme="dark"] .log-card--alert-warning.is-active .log-card-value {
+    color: var(--warning-500);
+  }
+
+  [data-theme="dark"] .log-card--alert-danger.is-active .log-card-value,
+  [data-theme="dark"] .log-panel--danger .log-panel-title,
+  [data-theme="dark"] .log-panel--danger .log-panel-title i {
+    color: var(--danger-400);
+  }
+
+  [data-theme="dark"] .log-action-tile:hover {
+    background: rgba(99, 102, 241, 0.14);
+    border-color: var(--primary-400);
+    color: var(--primary-200);
+  }
+
+  [data-theme="dark"] .log-action-tile:hover i {
+    color: var(--primary-300);
+  }
+
+  [data-theme="dark"] .log-badge {
+    background: var(--gray-800);
+    color: var(--gray-200);
+  }
+
+  [data-theme="dark"] .log-table thead th {
+    background: var(--bg-surface-hover);
+  }
+
+  /* Responsive breakpoints */
+  @media (max-width: 1120px) {
+    .log-overview-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .log-actions-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .log-panels-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .log-kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .log-page {
+      padding: var(--sp-4) var(--sp-3) var(--sp-8);
+    }
+
+    .log-section {
+      margin-bottom: var(--sp-6);
+    }
+
+    .log-overview-grid,
+    .log-kpi-grid {
+      grid-template-columns: 1fr;
+      gap: var(--sp-3);
+    }
+
+    .log-card {
+      padding: var(--sp-5);
+      min-height: 96px;
+    }
+
+    .log-actions-card {
+      padding: var(--sp-4);
+    }
+
+    .log-actions-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--sp-2);
+    }
+
+    .log-action-tile {
+      min-height: 76px;
+      padding: var(--sp-3) var(--sp-2);
+      font-size: var(--text-xs);
+    }
+
+    .log-section-head {
+      flex-direction: column;
+      gap: var(--sp-1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .log-card,
+    .log-overview-card,
+    .log-action-tile,
+    .log-panel-link,
+    .log-progress-bar {
+      transition: none;
+    }
+  }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="breadcrumb-pro">
-    <span class="current">{% t "logistics_dashboard" %}</span>
-</div>
+<div class="log-page">
+  {% url 'logistics:shipment_create' as shipment_create_url %}
+  {% url 'logistics:dispatch_board' as dispatch_board_url %}
+  {% include 'components/hero_header.html' with title_key="logistics_dashboard" subtitle="Bugungi jo'natmalar, yetkazib berishlar va avtopark holati" action_url=shipment_create_url action_text="Yangi jo'natma" action_icon="bi-plus-lg" secondary_url=dispatch_board_url secondary_text="Dispetcherlik" secondary_icon="bi-kanban" hide_stat=True %}
 
-<div class="page-header">
-    <div class="page-header-content">
-        <h1 class="page-title">{% t "logistics_dashboard" %}</h1>
-        <p class="page-subtitle">{% t "today" %}: {{ today|date:"d.m.Y" }}</p>
-    </div>
-</div>
-
-<div class="d-flex gap-4 flex-wrap mb-6">
-    <div class="card-pro" style="flex:1;min-width:140px">
-        <div class="card-pro-body text-center">
-            <div style="font-size:1.8rem;font-weight:700;color:var(--text-primary)">{{ today_shipments }}</div>
-            <div class="text-pro-sm text-pro-muted">{% t "today_shipments" %}</div>
+  <!-- Fleet & SLA Overview -->
+  <div class="log-overview-grid" aria-label="Flot va samaradorlik ko'rsatkichlari">
+    <div class="log-overview-card">
+      <span class="log-overview-icon log-overview-icon--success" aria-hidden="true">
+        <i class="bi bi-check2-circle"></i>
+      </span>
+      <div class="log-overview-body">
+        <div class="log-overview-top">
+          <span class="log-overview-label">O'z vaqtida</span>
+          <span class="log-overview-value">{{ on_time_rate|default:0 }}%</span>
         </div>
-    </div>
-    <div class="card-pro" style="flex:1;min-width:140px">
-        <div class="card-pro-body text-center">
-            <div style="font-size:1.8rem;font-weight:700;color:var(--color-info,#0ea5e9)">{{ in_transit }}</div>
-            <div class="text-pro-sm text-pro-muted">{% t "in_transit" %}</div>
+        <div class="log-progress" role="progressbar" aria-valuenow="{{ on_time_rate|default:0 }}" aria-valuemin="0" aria-valuemax="100" aria-label="{% t 'on_time_rate' %}">
+          <div class="log-progress-bar" data-width="{{ on_time_rate|default:0 }}"></div>
         </div>
-    </div>
-    <div class="card-pro" style="flex:1;min-width:140px">
-        <div class="card-pro-body text-center">
-            <div style="font-size:1.8rem;font-weight:700;color:var(--color-success,#22c55e)">{{ delivered_today }}</div>
-            <div class="text-pro-sm text-pro-muted">{% t "delivered_today" %}</div>
-        </div>
-    </div>
-    <div class="card-pro" style="flex:1;min-width:140px">
-        <div class="card-pro-body text-center">
-            <div style="font-size:1.8rem;font-weight:700;color:var(--color-danger,#ef4444)">{{ failed_today }}</div>
-            <div class="text-pro-sm text-pro-muted">{% t "failed" %}</div>
-        </div>
-    </div>
-    <div class="card-pro" style="flex:1;min-width:140px">
-        <div class="card-pro-body text-center">
-            <div style="font-size:1.8rem;font-weight:700;color:var(--color-warning,#f59e0b)">{{ unassigned }}</div>
-            <div class="text-pro-sm text-pro-muted">{% t "unassigned" %}</div>
-        </div>
-    </div>
-    <div class="card-pro" style="flex:1;min-width:140px">
-        <div class="card-pro-body text-center">
-            <div style="font-size:1.8rem;font-weight:700;color:var(--text-primary)">{{ active_routes }}</div>
-            <div class="text-pro-sm text-pro-muted">{% t "active_routes" %}</div>
-        </div>
-    </div>
-    <div class="card-pro" style="flex:1;min-width:140px">
-        <div class="card-pro-body text-center">
-            <div style="font-size:1.8rem;font-weight:700;color:var(--color-success,#22c55e)">{{ available_drivers }}</div>
-            <div class="text-pro-sm text-pro-muted">{% t "available_drivers" %}</div>
-        </div>
-    </div>
-    <div class="card-pro" style="flex:1;min-width:140px">
-        <div class="card-pro-body text-center">
-            <div style="font-size:1.8rem;font-weight:700;color:var(--color-success,#22c55e)">{{ available_vehicles }}</div>
-            <div class="text-pro-sm text-pro-muted">{% t "available_vehicles" %}</div>
-        </div>
-    </div>
-    <div class="card-pro" style="flex:1;min-width:140px">
-        <div class="card-pro-body text-center">
-            <div style="font-size:1.8rem;font-weight:700;color:var(--text-primary)">{{ on_time_rate }}%</div>
-            <div class="text-pro-sm text-pro-muted">{% t "on_time_rate" %}</div>
-        </div>
-    </div>
-</div>
-
-<div class="d-flex gap-4 flex-wrap mb-6">
-    <div class="card-pro" style="flex:1;min-width:300px">
-        <div class="card-pro-header">
-            <h5 class="card-pro-title">{% t "recent_shipments" %}</h5>
-            <a href="{% url 'logistics:shipment_list' %}" class="btn-pro btn-pro-ghost btn-pro-sm">{% t "view_all" %}</a>
-        </div>
-        <div class="table-responsive">
-            <table class="table-pro">
-                <thead>
-                    <tr>
-                        <th>{% t "reference" %}</th>
-                        <th>{% t "customer" %}</th>
-                        <th>{% t "status" %}</th>
-                        <th>{% t "priority" %}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for s in recent_shipments %}
-                    <tr>
-                        <td class="cell-primary"><a href="{% url 'logistics:shipment_detail' pk=s.pk %}" style="color:var(--text-primary);text-decoration:none">{{ s.reference }}</a></td>
-                        <td>{{ s.customer|default:"-" }}</td>
-                        <td>
-                            {% if s.status == 'delivered' %}
-                                <span class="badge-pro badge-pro-success badge-pro-dot">{% t "delivered" %}</span>
-                            {% elif s.status == 'failed' %}
-                                <span class="badge-pro badge-pro-danger badge-pro-dot">{% t "failed" %}</span>
-                            {% elif s.status == 'in_transit' or s.status == 'dispatched' %}
-                                <span class="badge-pro badge-pro-info badge-pro-dot">{% t "in_transit" %}</span>
-                            {% elif s.status == 'cancelled' %}
-                                <span class="badge-pro badge-pro-danger badge-pro-dot">{% t "cancelled" %}</span>
-                            {% else %}
-                                <span class="badge-pro badge-pro-neutral badge-pro-dot">{{ s.get_status_display }}</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if s.priority == 'urgent' %}
-                                <span class="badge-pro badge-pro-danger">{% t "urgent" %}</span>
-                            {% elif s.priority == 'high' %}
-                                <span class="badge-pro badge-pro-warning">{% t "high" %}</span>
-                            {% else %}
-                                <span class="badge-pro badge-pro-neutral">{{ s.get_priority_display }}</span>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr><td colspan="4"><div class="text-pro-muted text-center p-4">{% t "no_shipments" %}</div></td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+      </div>
     </div>
 
-    <div class="card-pro" style="flex:1;min-width:300px">
-        <div class="card-pro-header">
-            <h5 class="card-pro-title">{% t "active_deliveries" %}</h5>
-            <a href="{% url 'logistics:delivery_list' %}" class="btn-pro btn-pro-ghost btn-pro-sm">{% t "view_all" %}</a>
+    <a href="{% url 'logistics:route_list' %}" class="log-overview-card">
+      <span class="log-overview-icon log-overview-icon--primary" aria-hidden="true">
+        <i class="bi bi-signpost-split"></i>
+      </span>
+      <div class="log-overview-body">
+        <div class="log-overview-top">
+          <span class="log-overview-label">{% t "active_routes" %}</span>
+          <span class="log-overview-value">{{ active_routes|default:0 }}</span>
         </div>
-        <div class="table-responsive">
-            <table class="table-pro">
-                <thead>
-                    <tr>
-                        <th>{% t "reference" %}</th>
-                        <th>{% t "customer" %}</th>
-                        <th>{% t "driver" %}</th>
-                        <th>{% t "status" %}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for d in active_deliveries %}
-                    <tr>
-                        <td class="cell-primary"><a href="{% url 'logistics:delivery_detail' pk=d.pk %}" style="color:var(--text-primary);text-decoration:none">{{ d.reference }}</a></td>
-                        <td>{{ d.customer|default:d.contact_name|default:"-" }}</td>
-                        <td>{{ d.driver|default:"-" }}</td>
-                        <td>
-                            {% if d.status == 'arrived' %}
-                                <span class="badge-pro badge-pro-info badge-pro-dot">{% t "arrived" %}</span>
-                            {% else %}
-                                <span class="badge-pro badge-pro-warning badge-pro-dot">{{ d.get_status_display }}</span>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr><td colspan="4"><div class="text-pro-muted text-center p-4">{% t "no_active_deliveries" %}</div></td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+      </div>
+    </a>
 
-{% if delayed %}
-<div class="card-pro mb-6">
-    <div class="card-pro-header">
-        <h5 class="card-pro-title" style="color:var(--color-danger,#ef4444)"><i class="bi bi-exclamation-triangle"></i> {% t "delayed_deliveries" %}</h5>
+    <a href="{% url 'logistics:driver_list' %}" class="log-overview-card">
+      <span class="log-overview-icon log-overview-icon--success" aria-hidden="true">
+        <i class="bi bi-person-badge"></i>
+      </span>
+      <div class="log-overview-body">
+        <div class="log-overview-top">
+          <span class="log-overview-label">{% t "available_drivers" %}</span>
+          <span class="log-overview-value">{{ available_drivers|default:0 }}</span>
+        </div>
+      </div>
+    </a>
+
+    <a href="{% url 'logistics:vehicle_list' %}" class="log-overview-card">
+      <span class="log-overview-icon log-overview-icon--success" aria-hidden="true">
+        <i class="bi bi-truck-front"></i>
+      </span>
+      <div class="log-overview-body">
+        <div class="log-overview-top">
+          <span class="log-overview-label">Mavjud transport</span>
+          <span class="log-overview-value">{{ available_vehicles|default:0 }}</span>
+        </div>
+      </div>
+    </a>
+  </div>
+
+  <!-- Daily Shipment KPIs (6 cards: 3x2 grid, zero orphans) -->
+  <section class="log-section" aria-labelledby="log-kpi-heading">
+    <div class="log-section-head">
+      <h2 id="log-kpi-heading" class="log-section-title">Bugungi ko'rsatkichlar</h2>
+      <span class="log-section-meta">{% if today %}{{ today|date:"d.m.Y" }}{% else %}{% now "d.m.Y" %}{% endif %}</span>
     </div>
-    <div class="table-responsive">
-        <table class="table-pro">
+
+    <div class="log-kpi-grid">
+      <a href="{% url 'logistics:shipment_list' %}" class="log-card">
+        <div class="log-card-body">
+          <p class="log-card-label">{% t "today_shipments" %}</p>
+          <p class="log-card-value">{{ today_shipments|default:0 }}</p>
+          <p class="log-card-hint">Bugun yaratilgan</p>
+        </div>
+        <span class="log-card-icon log-card-icon--primary" aria-hidden="true">
+          <i class="bi bi-box-seam"></i>
+        </span>
+      </a>
+
+      <a href="{% url 'logistics:shipment_list' %}?status=in_transit" class="log-card">
+        <div class="log-card-body">
+          <p class="log-card-label">{% t "in_transit" %}</p>
+          <p class="log-card-value">{{ in_transit|default:0 }}</p>
+          <p class="log-card-hint">Yetkazish jarayonida</p>
+        </div>
+        <span class="log-card-icon log-card-icon--info" aria-hidden="true">
+          <i class="bi bi-truck"></i>
+        </span>
+      </a>
+
+      <a href="{% url 'logistics:shipment_list' %}?status=delivered" class="log-card">
+        <div class="log-card-body">
+          <p class="log-card-label">{% t "delivered_today" %}</p>
+          <p class="log-card-value">{{ delivered_today|default:0 }}</p>
+          <p class="log-card-hint">Muvaffaqiyatli topshirilgan</p>
+        </div>
+        <span class="log-card-icon log-card-icon--success" aria-hidden="true">
+          <i class="bi bi-check-circle"></i>
+        </span>
+      </a>
+
+      <a href="{% url 'logistics:dispatch_board' %}" class="log-card log-card--alert-warning{% if unassigned %} is-active{% endif %}">
+        <div class="log-card-body">
+          <p class="log-card-label">{% t "unassigned" %}</p>
+          <p class="log-card-value">{{ unassigned|default:0 }}</p>
+          <p class="log-card-hint">Haydovchi biriktirilmagan</p>
+        </div>
+        <span class="log-card-icon log-card-icon--warning" aria-hidden="true">
+          <i class="bi bi-clock-history"></i>
+        </span>
+      </a>
+
+      <a href="{% url 'logistics:shipment_list' %}?status=failed" class="log-card log-card--alert-danger{% if failed_today %} is-active{% endif %}">
+        <div class="log-card-body">
+          <p class="log-card-label">{% t "failed" %}</p>
+          <p class="log-card-value">{{ failed_today|default:0 }}</p>
+          <p class="log-card-hint">Qayta tekshirish kerak</p>
+        </div>
+        <span class="log-card-icon log-card-icon--danger" aria-hidden="true">
+          <i class="bi bi-exclamation-triangle"></i>
+        </span>
+      </a>
+
+      <a href="{% url 'logistics:cost_list' %}" class="log-card">
+        <div class="log-card-body">
+          <p class="log-card-label">Bugungi xarajat</p>
+          <p class="log-card-value log-card-value--money">{{ total_cost_today|default:0|uzs }}</p>
+          <p class="log-card-hint">Yetkazib berish xarajatlari</p>
+        </div>
+        <span class="log-card-icon log-card-icon--primary" aria-hidden="true">
+          <i class="bi bi-wallet2"></i>
+        </span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Quick Actions -->
+  <section class="log-section" aria-labelledby="log-actions-heading">
+    <div class="log-actions-card">
+      <div class="log-section-head">
+        <h2 id="log-actions-heading" class="log-section-title">{% t "quick_actions" %}</h2>
+      </div>
+      <div class="log-actions-grid">
+        <a href="{% url 'logistics:shipment_list' %}" class="log-action-tile">
+          <i class="bi bi-box-seam" aria-hidden="true"></i>
+          <span>Jo'natmalar</span>
+        </a>
+        <a href="{% url 'logistics:delivery_list' %}" class="log-action-tile">
+          <i class="bi bi-truck" aria-hidden="true"></i>
+          <span>Yetkazishlar</span>
+        </a>
+        <a href="{% url 'logistics:dispatch_board' %}" class="log-action-tile">
+          <i class="bi bi-kanban" aria-hidden="true"></i>
+          <span>Dispetcherlik</span>
+        </a>
+        <a href="{% url 'logistics:route_list' %}" class="log-action-tile">
+          <i class="bi bi-signpost-split" aria-hidden="true"></i>
+          <span>Marshrutlar</span>
+        </a>
+        <a href="{% url 'logistics:driver_list' %}" class="log-action-tile">
+          <i class="bi bi-person-badge" aria-hidden="true"></i>
+          <span>Haydovchilar</span>
+        </a>
+        <a href="{% url 'logistics:vehicle_list' %}" class="log-action-tile">
+          <i class="bi bi-truck-front" aria-hidden="true"></i>
+          <span>Transport</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Delayed Deliveries Alert Panel -->
+  {% if delayed %}
+  <section class="log-section" aria-labelledby="log-delayed-heading">
+    <div class="log-panel log-panel--danger">
+      <div class="log-panel-head">
+        <h2 id="log-delayed-heading" class="log-panel-title">
+          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+          {% t "delayed_deliveries" %}
+        </h2>
+        <a href="{% url 'logistics:delivery_list' %}" class="log-panel-link">{% t "view_all" %}</a>
+      </div>
+      <div class="log-table-wrap">
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th>{% t "reference" %}</th>
+              <th>{% t "customer" %}</th>
+              <th>{% t "driver" %}</th>
+              <th>{% t "expected_time" %}</th>
+              <th>{% t "status" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in delayed %}
+            <tr>
+              <td><a href="{% url 'logistics:delivery_detail' pk=d.pk %}" class="log-ref-link">{{ d.reference }}</a></td>
+              <td>{{ d.customer|default:d.contact_name|default:"-" }}</td>
+              <td>{{ d.driver|default:"-" }}</td>
+              <td>{{ d.expected_time|date:"d.m.Y H:i" }}</td>
+              <td><span class="log-badge log-badge--danger">{{ d.get_status_display }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Recent Shipments & Active Deliveries -->
+  <section class="log-section" aria-labelledby="log-activity-heading">
+    <div class="log-section-head">
+      <h2 id="log-activity-heading" class="log-section-title">So'nggi operatsiyalar</h2>
+      <span class="log-section-meta">Oxirgi 10 ta yozuv</span>
+    </div>
+
+    <div class="log-panels-grid">
+      <div class="log-panel">
+        <div class="log-panel-head">
+          <h3 class="log-panel-title">
+            <i class="bi bi-send" aria-hidden="true"></i>
+            {% t "recent_shipments" %}
+          </h3>
+          <a href="{% url 'logistics:shipment_list' %}" class="log-panel-link">{% t "view_all" %}</a>
+        </div>
+        {% if recent_shipments %}
+        <div class="log-table-wrap">
+          <table class="log-table">
             <thead>
-                <tr>
-                    <th>{% t "reference" %}</th>
-                    <th>{% t "customer" %}</th>
-                    <th>{% t "driver" %}</th>
-                    <th>{% t "expected_time" %}</th>
-                    <th>{% t "status" %}</th>
-                </tr>
+              <tr>
+                <th>{% t "reference" %}</th>
+                <th>{% t "customer" %}</th>
+                <th>{% t "status" %}</th>
+                <th>{% t "priority" %}</th>
+              </tr>
             </thead>
             <tbody>
-                {% for d in delayed %}
-                <tr>
-                    <td class="cell-primary"><a href="{% url 'logistics:delivery_detail' pk=d.pk %}" style="color:var(--text-primary);text-decoration:none">{{ d.reference }}</a></td>
-                    <td>{{ d.customer|default:d.contact_name|default:"-" }}</td>
-                    <td>{{ d.driver|default:"-" }}</td>
-                    <td>{{ d.expected_time|date:"d.m.Y H:i" }}</td>
-                    <td><span class="badge-pro badge-pro-danger badge-pro-dot">{{ d.get_status_display }}</span></td>
-                </tr>
-                {% endfor %}
+              {% for s in recent_shipments %}
+              <tr>
+                <td><a href="{% url 'logistics:shipment_detail' pk=s.pk %}" class="log-ref-link">{{ s.reference }}</a></td>
+                <td>{{ s.customer|default:"-" }}</td>
+                <td>
+                  {% if s.status == 'delivered' %}
+                    <span class="log-badge log-badge--success">{% t "delivered" %}</span>
+                  {% elif s.status == 'failed' or s.status == 'cancelled' %}
+                    <span class="log-badge log-badge--danger">{% if s.status == 'failed' %}{% t "failed" %}{% else %}{% t "cancelled" %}{% endif %}</span>
+                  {% elif s.status == 'in_transit' or s.status == 'dispatched' %}
+                    <span class="log-badge log-badge--info">{% t "in_transit" %}</span>
+                  {% else %}
+                    <span class="log-badge">{{ s.get_status_display }}</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if s.priority == 'urgent' %}
+                    <span class="log-badge log-badge--danger">{% t "urgent" %}</span>
+                  {% elif s.priority == 'high' %}
+                    <span class="log-badge log-badge--warning">{% t "high" %}</span>
+                  {% else %}
+                    <span class="log-badge">{{ s.get_priority_display }}</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
             </tbody>
-        </table>
+          </table>
+        </div>
+        {% else %}
+        <div class="log-empty">
+          <i class="bi bi-inbox" aria-hidden="true"></i>
+          <p class="log-empty-text">{% t "no_shipments" %}</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="log-panel">
+        <div class="log-panel-head">
+          <h3 class="log-panel-title">
+            <i class="bi bi-truck" aria-hidden="true"></i>
+            {% t "active_deliveries" %}
+          </h3>
+          <a href="{% url 'logistics:delivery_list' %}" class="log-panel-link">{% t "view_all" %}</a>
+        </div>
+        {% if active_deliveries %}
+        <div class="log-table-wrap">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>{% t "reference" %}</th>
+                <th>{% t "customer" %}</th>
+                <th>{% t "driver" %}</th>
+                <th>{% t "status" %}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for d in active_deliveries %}
+              <tr>
+                <td><a href="{% url 'logistics:delivery_detail' pk=d.pk %}" class="log-ref-link">{{ d.reference }}</a></td>
+                <td>{{ d.customer|default:d.contact_name|default:"-" }}</td>
+                <td>{{ d.driver|default:"-" }}</td>
+                <td>
+                  {% if d.status == 'arrived' %}
+                    <span class="log-badge log-badge--info">{% t "arrived" %}</span>
+                  {% else %}
+                    <span class="log-badge log-badge--warning">{{ d.get_status_display }}</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="log-empty">
+          <i class="bi bi-inbox" aria-hidden="true"></i>
+          <p class="log-empty-text">{% t "no_active_deliveries" %}</p>
+        </div>
+        {% endif %}
+      </div>
     </div>
+  </section>
 </div>
-{% endif %}
+
+<script>
+  document.querySelectorAll('.log-progress-bar[data-width]').forEach(function (bar) {
+    var val = Math.max(0, Math.min(100, parseFloat(bar.dataset.width) || 0));
+    bar.style.width = val + '%';
+  });
+</script>
 {% endblock %}

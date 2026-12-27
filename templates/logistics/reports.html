@@ -1,58 +1,717 @@
 ﻿{% extends "base.html" %}
 {% load i18n_tags %}
-{% block title %}{% t "logistics_reports" %} — SKLAT PRO{% endblock %}
+
+{% block title %}{% t "logistics_reports" %} | SKLAT PRO{% endblock %}
+
+{% block extra_css %}
+<style>
+  .lrep-page {
+    max-width: var(--content-max-width);
+    margin: 0 auto;
+    padding: var(--sp-6) var(--sp-4) var(--sp-10);
+  }
+
+  .lrep-section {
+    margin-bottom: var(--sp-8);
+  }
+
+  .lrep-section:last-child {
+    margin-bottom: 0;
+  }
+
+  .lrep-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-4);
+  }
+
+  .lrep-section-title {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.015em;
+    line-height: var(--leading-tight);
+  }
+
+  .lrep-section-meta {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  /* KPI Grid: 3x2 desktop, 2x3 tablet, 1 col mobile */
+  .lrep-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-4);
+  }
+
+  .lrep-card {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    min-height: 112px;
+    padding: var(--sp-5) var(--sp-6);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xs);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .lrep-card:hover {
+    border-color: var(--primary-300);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .lrep-card-body {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-1);
+  }
+
+  .lrep-card-label {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-muted);
+    line-height: var(--leading-normal);
+  }
+
+  .lrep-card-value {
+    margin: auto 0 0;
+    font-size: var(--text-3xl);
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.025em;
+    line-height: var(--leading-tight);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lrep-card-value--money {
+    font-size: var(--text-2xl);
+    letter-spacing: -0.02em;
+  }
+
+  .lrep-card-value--success {
+    color: var(--success-700);
+  }
+
+  .lrep-card-value--danger {
+    color: var(--danger-700);
+  }
+
+  .lrep-card-hint {
+    margin: 0;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--text-muted);
+    line-height: var(--leading-normal);
+  }
+
+  .lrep-card-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-lg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: var(--text-xl);
+  }
+
+  .lrep-card-icon--primary {
+    background: var(--primary-50);
+    color: var(--primary-600);
+  }
+
+  .lrep-card-icon--success {
+    background: var(--success-50);
+    color: var(--success-600);
+  }
+
+  .lrep-card-icon--danger {
+    background: var(--danger-50);
+    color: var(--danger-600);
+  }
+
+  .lrep-card-icon--info {
+    background: var(--info-50);
+    color: var(--info-600);
+  }
+
+  .lrep-card-icon--warning {
+    background: var(--warning-50);
+    color: var(--warning-700);
+  }
+
+  /* Two-column analysis panels */
+  .lrep-panels-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-4);
+  }
+
+  .lrep-panel {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xs);
+    overflow: hidden;
+  }
+
+  .lrep-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: var(--sp-4) var(--sp-6);
+    border-bottom: 1px solid var(--border-default);
+  }
+
+  .lrep-panel-title {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    font-size: var(--text-base);
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .lrep-panel-title i {
+    color: var(--text-muted);
+    font-size: var(--text-lg);
+  }
+
+  .lrep-panel-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: var(--sp-4) var(--sp-6) var(--sp-5);
+  }
+
+  .lrep-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex: 1;
+  }
+
+  .lrep-list-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: var(--sp-2) 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .lrep-list-row:last-child {
+    border-bottom: none;
+  }
+
+  .lrep-list-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .lrep-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-full);
+    background: var(--gray-400);
+    flex-shrink: 0;
+  }
+
+  .lrep-dot--info {
+    background: var(--info-500);
+  }
+
+  .lrep-dot--warning {
+    background: var(--warning-500);
+  }
+
+  .lrep-dot--success {
+    background: var(--success-500);
+  }
+
+  .lrep-dot--danger {
+    background: var(--danger-500);
+  }
+
+  .lrep-dot--primary {
+    background: var(--primary-500);
+  }
+
+  .lrep-list-val {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .lrep-total-row {
+    margin-top: auto;
+    padding-top: var(--sp-4);
+    border-top: 1px solid var(--border-default);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+  }
+
+  .lrep-total-label {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .lrep-total-val {
+    font-size: var(--text-lg);
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .lrep-empty {
+    padding: var(--sp-6) 0;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-2);
+  }
+
+  .lrep-empty i {
+    font-size: var(--text-2xl);
+    color: var(--text-disabled);
+  }
+
+  /* Tables */
+  .lrep-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .lrep-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+
+  .lrep-table thead th {
+    padding: var(--sp-3) var(--sp-6);
+    text-align: left;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg-page);
+    border-bottom: 1px solid var(--border-default);
+    white-space: nowrap;
+  }
+
+  .lrep-table thead th.is-num,
+  .lrep-table tbody td.is-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lrep-table tbody td {
+    padding: var(--sp-3) var(--sp-6);
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border-subtle);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .lrep-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .lrep-table tbody tr:hover td {
+    background: var(--bg-surface-hover);
+  }
+
+  .lrep-link {
+    font-weight: 600;
+    color: var(--text-primary);
+    text-decoration: none;
+    border-radius: var(--radius-xs);
+  }
+
+  .lrep-link:hover {
+    color: var(--text-link);
+    text-decoration: underline;
+  }
+
+  .lrep-link:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+
+  .lrep-num-success {
+    color: var(--success-700);
+    font-weight: 600;
+  }
+
+  .lrep-num-danger {
+    color: var(--danger-700);
+    font-weight: 600;
+  }
+
+  /* Dark-mode refinements */
+  [data-theme="dark"] .lrep-card-icon--primary {
+    background: rgba(99, 102, 241, 0.16);
+    color: var(--primary-300);
+  }
+
+  [data-theme="dark"] .lrep-card-icon--success {
+    background: rgba(34, 197, 94, 0.16);
+    color: var(--success-500);
+  }
+
+  [data-theme="dark"] .lrep-card-icon--danger {
+    background: rgba(239, 68, 68, 0.16);
+    color: var(--danger-400);
+  }
+
+  [data-theme="dark"] .lrep-card-icon--info {
+    background: rgba(59, 130, 246, 0.16);
+    color: var(--info-300);
+  }
+
+  [data-theme="dark"] .lrep-card-icon--warning {
+    background: rgba(245, 158, 11, 0.16);
+    color: var(--warning-500);
+  }
+
+  [data-theme="dark"] .lrep-card-value--success,
+  [data-theme="dark"] .lrep-num-success {
+    color: var(--success-500);
+  }
+
+  [data-theme="dark"] .lrep-card-value--danger,
+  [data-theme="dark"] .lrep-num-danger {
+    color: var(--danger-400);
+  }
+
+  [data-theme="dark"] .lrep-table thead th {
+    background: var(--bg-surface-hover);
+  }
+
+  /* Responsive breakpoints */
+  @media (max-width: 1120px) {
+    .lrep-panels-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .lrep-kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .lrep-page {
+      padding: var(--sp-4) var(--sp-3) var(--sp-8);
+    }
+
+    .lrep-section {
+      margin-bottom: var(--sp-6);
+    }
+
+    .lrep-kpi-grid {
+      grid-template-columns: 1fr;
+      gap: var(--sp-3);
+    }
+
+    .lrep-card {
+      padding: var(--sp-5);
+      min-height: 96px;
+    }
+
+    .lrep-panel-head,
+    .lrep-panel-body {
+      padding-left: var(--sp-4);
+      padding-right: var(--sp-4);
+    }
+
+    .lrep-table thead th,
+    .lrep-table tbody td {
+      padding: var(--sp-3) var(--sp-4);
+    }
+
+    .lrep-section-head {
+      flex-direction: column;
+      gap: var(--sp-1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lrep-card {
+      transition: none;
+    }
+  }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="breadcrumb-pro"><a href="{% url 'logistics:logistics_dashboard' %}">{% t "logistics_dashboard" %}</a><span class="separator">/</span><span class="current">{% t "logistics_reports" %}</span></div>
-<div class="page-header"><div class="page-header-content"><h1 class="page-title">{% t "logistics_reports" %}</h1></div></div>
+<div class="lrep-page">
+  {% url 'logistics:logistics_dashboard' as dashboard_url %}
+  {% url 'logistics:shipment_list' as shipment_list_url %}
+  {% include 'components/hero_header.html' with title="Logistika hisobotlari" subtitle="Jo'natmalar, yetkazib berish xarajatlari va flot samaradorligi tahlili" secondary_url=dashboard_url secondary_text="Boshqaruv paneli" secondary_icon="bi-arrow-left" action_url=shipment_list_url action_text="Jo'natmalar" action_icon="bi-box-seam" hide_stat=True %}
 
-<div class="d-flex gap-4 flex-wrap mb-6">
-    <div class="card-pro" style="flex:1;min-width:200px"><div class="card-pro-body text-center"><div style="font-size:1.8rem;font-weight:700">{{ shipment_stats.total }}</div><div class="text-pro-sm text-pro-muted">{% t "total_shipments" %}</div></div></div>
-    <div class="card-pro" style="flex:1;min-width:200px"><div class="card-pro-body text-center"><div style="font-size:1.8rem;font-weight:700;color:var(--color-success)">{{ shipment_stats.delivered }}</div><div class="text-pro-sm text-pro-muted">{% t "delivered" %}</div></div></div>
-    <div class="card-pro" style="flex:1;min-width:200px"><div class="card-pro-body text-center"><div style="font-size:1.8rem;font-weight:700;color:var(--color-danger)">{{ shipment_stats.failed }}</div><div class="text-pro-sm text-pro-muted">{% t "failed" %}</div></div></div>
-    <div class="card-pro" style="flex:1;min-width:200px"><div class="card-pro-body text-center"><div style="font-size:1.8rem;font-weight:700">{{ on_time_rate }}%</div><div class="text-pro-sm text-pro-muted">{% t "on_time_rate" %}</div></div></div>
-    <div class="card-pro" style="flex:1;min-width:200px"><div class="card-pro-body text-center"><div style="font-size:1.8rem;font-weight:700">{{ avg_cost_per_delivery|floatformat:0 }}</div><div class="text-pro-sm text-pro-muted">{% t "avg_cost_per_delivery" %} (UZS)</div></div></div>
-</div>
-
-<div class="d-flex gap-4 flex-wrap mb-6">
-    <div class="card-pro" style="flex:1;min-width:300px">
-        <div class="card-pro-header"><h5 class="card-pro-title">{% t "shipment_status_breakdown" %}</h5></div>
-        <div class="card-pro-body">
-            {% for key, count in shipment_stats.items %}
-                {% if key != 'total' %}
-                <div class="d-flex justify-between align-center mb-2"><span class="text-pro-sm">{{ key }}</span><span style="font-weight:600">{{ count }}</span></div>
-                {% endif %}
-            {% endfor %}
-        </div>
+  <!-- Summary KPIs (6 cards: 3x2 grid, zero orphans) -->
+  <section class="lrep-section" aria-labelledby="lrep-kpi-heading">
+    <div class="lrep-section-head">
+      <h2 id="lrep-kpi-heading" class="lrep-section-title">Asosiy ko'rsatkichlar</h2>
+      <span class="lrep-section-meta">Umumiy natija</span>
     </div>
 
-    <div class="card-pro" style="flex:1;min-width:300px">
-        <div class="card-pro-header"><h5 class="card-pro-title">{% t "cost_by_category" %}</h5></div>
-        <div class="card-pro-body">
+    <div class="lrep-kpi-grid">
+      <div class="lrep-card">
+        <div class="lrep-card-body">
+          <p class="lrep-card-label">Jami jo'natmalar</p>
+          <p class="lrep-card-value">{{ shipment_stats.total|default:0 }}</p>
+          <p class="lrep-card-hint">Barcha qayd etilgan jo'natmalar</p>
+        </div>
+        <span class="lrep-card-icon lrep-card-icon--primary" aria-hidden="true">
+          <i class="bi bi-box-seam"></i>
+        </span>
+      </div>
+
+      <div class="lrep-card">
+        <div class="lrep-card-body">
+          <p class="lrep-card-label">Yetkazilgan</p>
+          <p class="lrep-card-value lrep-card-value--success">{{ shipment_stats.delivered|default:0 }}</p>
+          <p class="lrep-card-hint">Muvaffaqiyatli yakunlangan</p>
+        </div>
+        <span class="lrep-card-icon lrep-card-icon--success" aria-hidden="true">
+          <i class="bi bi-check-circle"></i>
+        </span>
+      </div>
+
+      <div class="lrep-card">
+        <div class="lrep-card-body">
+          <p class="lrep-card-label">Xatolik</p>
+          <p class="lrep-card-value lrep-card-value--danger">{{ shipment_stats.failed|default:0 }}</p>
+          <p class="lrep-card-hint">Yetkazib berilmagan</p>
+        </div>
+        <span class="lrep-card-icon lrep-card-icon--danger" aria-hidden="true">
+          <i class="bi bi-exclamation-triangle"></i>
+        </span>
+      </div>
+
+      <div class="lrep-card">
+        <div class="lrep-card-body">
+          <p class="lrep-card-label">O'z vaqtida yetkazish</p>
+          <p class="lrep-card-value">{{ on_time_rate|default:0 }}%</p>
+          <p class="lrep-card-hint">{{ on_time_count|default:0 }} / {{ completed_count|default:0 }} ta topshirilgan</p>
+        </div>
+        <span class="lrep-card-icon lrep-card-icon--info" aria-hidden="true">
+          <i class="bi bi-clock-history"></i>
+        </span>
+      </div>
+
+      <div class="lrep-card">
+        <div class="lrep-card-body">
+          <p class="lrep-card-label">O'rtacha xarajat</p>
+          <p class="lrep-card-value lrep-card-value--money">{{ avg_cost_per_delivery|default:0|uzs }}</p>
+          <p class="lrep-card-hint">Bir yetkazib berishga</p>
+        </div>
+        <span class="lrep-card-icon lrep-card-icon--warning" aria-hidden="true">
+          <i class="bi bi-calculator"></i>
+        </span>
+      </div>
+
+      <div class="lrep-card">
+        <div class="lrep-card-body">
+          <p class="lrep-card-label">Shu oylik xarajat</p>
+          <p class="lrep-card-value lrep-card-value--money">{{ month_cost|default:0|uzs }}</p>
+          <p class="lrep-card-hint">Joriy oy boshi bilan</p>
+        </div>
+        <span class="lrep-card-icon lrep-card-icon--primary" aria-hidden="true">
+          <i class="bi bi-wallet2"></i>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Breakdown Panels -->
+  <section class="lrep-section" aria-labelledby="lrep-breakdown-heading">
+    <div class="lrep-section-head">
+      <h2 id="lrep-breakdown-heading" class="lrep-section-title">Taqsimot va xarajatlar</h2>
+      <span class="lrep-section-meta">Holat va kategoriya bo'yicha</span>
+    </div>
+
+    <div class="lrep-panels-grid">
+      <div class="lrep-panel">
+        <div class="lrep-panel-head">
+          <h3 class="lrep-panel-title">
+            <i class="bi bi-diagram-3" aria-hidden="true"></i>
+            Jo'natmalar holati bo'yicha
+          </h3>
+        </div>
+        <div class="lrep-panel-body">
+          <ul class="lrep-list">
+            <li class="lrep-list-row">
+              <span class="lrep-list-label"><span class="lrep-dot" aria-hidden="true"></span>Qoralama</span>
+              <span class="lrep-list-val">{{ shipment_stats.draft|default:0 }}</span>
+            </li>
+            <li class="lrep-list-row">
+              <span class="lrep-list-label"><span class="lrep-dot lrep-dot--primary" aria-hidden="true"></span>Tayyor</span>
+              <span class="lrep-list-val">{{ shipment_stats.ready|default:0 }}</span>
+            </li>
+            <li class="lrep-list-row">
+              <span class="lrep-list-label"><span class="lrep-dot lrep-dot--info" aria-hidden="true"></span>Tayinlangan</span>
+              <span class="lrep-list-val">{{ shipment_stats.assigned|default:0 }}</span>
+            </li>
+            <li class="lrep-list-row">
+              <span class="lrep-list-label"><span class="lrep-dot lrep-dot--info" aria-hidden="true"></span>Jo'natilgan</span>
+              <span class="lrep-list-val">{{ shipment_stats.dispatched|default:0 }}</span>
+            </li>
+            <li class="lrep-list-row">
+              <span class="lrep-list-label"><span class="lrep-dot lrep-dot--warning" aria-hidden="true"></span>Yo'lda</span>
+              <span class="lrep-list-val">{{ shipment_stats.in_transit|default:0 }}</span>
+            </li>
+            <li class="lrep-list-row">
+              <span class="lrep-list-label"><span class="lrep-dot lrep-dot--success" aria-hidden="true"></span>Yetkazildi</span>
+              <span class="lrep-list-val">{{ shipment_stats.delivered|default:0 }}</span>
+            </li>
+            <li class="lrep-list-row">
+              <span class="lrep-list-label"><span class="lrep-dot lrep-dot--danger" aria-hidden="true"></span>Xatolik</span>
+              <span class="lrep-list-val">{{ shipment_stats.failed|default:0 }}</span>
+            </li>
+            <li class="lrep-list-row">
+              <span class="lrep-list-label"><span class="lrep-dot lrep-dot--danger" aria-hidden="true"></span>Qaytarilgan</span>
+              <span class="lrep-list-val">{{ shipment_stats.returned|default:0 }}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="lrep-panel">
+        <div class="lrep-panel-head">
+          <h3 class="lrep-panel-title">
+            <i class="bi bi-pie-chart" aria-hidden="true"></i>
+            Kategoriya bo'yicha xarajatlar
+          </h3>
+        </div>
+        <div class="lrep-panel-body">
+          {% if cost_by_category %}
+          <ul class="lrep-list">
             {% for item in cost_by_category %}
-            <div class="d-flex justify-between align-center mb-2"><span class="text-pro-sm">{{ item.category }}</span><span style="font-weight:600">{{ item.total|floatformat:0 }} UZS</span></div>
-            {% empty %}<div class="text-pro-muted">{% t "no_costs" %}</div>{% endfor %}
-            <div class="d-flex justify-between align-center mt-3 pt-3" style="border-top:1px solid var(--border-color)"><span style="font-weight:600">{% t "total" %}</span><span style="font-weight:700">{{ total_cost|floatformat:0 }} UZS</span></div>
+            <li class="lrep-list-row">
+              <span class="lrep-list-label">{{ item.category }}</span>
+              <span class="lrep-list-val">{{ item.total|default:0|uzs }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <div class="lrep-empty">
+            <i class="bi bi-inbox" aria-hidden="true"></i>
+            <span>Hozircha xarajatlar yo'q</span>
+          </div>
+          {% endif %}
+          <div class="lrep-total-row">
+            <span class="lrep-total-label">Jami xarajat</span>
+            <span class="lrep-total-val">{{ total_cost|default:0|uzs }}</span>
+          </div>
         </div>
+      </div>
     </div>
-</div>
+  </section>
 
-{% if driver_stats %}
-<div class="card-pro mb-6">
-    <div class="card-pro-header"><h5 class="card-pro-title">{% t "driver_performance" %}</h5></div>
-    <div class="table-responsive"><table class="table-pro"><thead><tr><th>{% t "driver" %}</th><th>{% t "total_deliveries" %}</th><th>{% t "completed" %}</th><th>{% t "failed" %}</th></tr></thead>
-    <tbody>{% for d in driver_stats %}
-    <tr><td><a href="{% url 'logistics:driver_detail' pk=d.pk %}">{{ d.first_name }} {{ d.last_name }}</a></td><td>{{ d.total_deliveries }}</td><td style="color:var(--color-success)">{{ d.completed_deliveries }}</td><td style="color:var(--color-danger)">{{ d.failed_deliveries }}</td></tr>
-    {% endfor %}</tbody></table></div>
-</div>
-{% endif %}
+  <!-- Driver Performance -->
+  {% if driver_stats %}
+  <section class="lrep-section" aria-labelledby="lrep-drivers-heading">
+    <div class="lrep-panel">
+      <div class="lrep-panel-head">
+        <h2 id="lrep-drivers-heading" class="lrep-panel-title">
+          <i class="bi bi-person-badge" aria-hidden="true"></i>
+          Haydovchilar samaradorligi
+        </h2>
+      </div>
+      <div class="lrep-table-wrap">
+        <table class="lrep-table">
+          <thead>
+            <tr>
+              <th>Haydovchi</th>
+              <th class="is-num">Jami yetkazishlar</th>
+              <th class="is-num">Yakunlangan</th>
+              <th class="is-num">Xatolik</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in driver_stats %}
+            <tr>
+              <td><a href="{% url 'logistics:driver_detail' pk=d.pk %}" class="lrep-link">{{ d.first_name }} {{ d.last_name }}</a></td>
+              <td class="is-num">{{ d.total_deliveries }}</td>
+              <td class="is-num lrep-num-success">{{ d.completed_deliveries }}</td>
+              <td class="is-num lrep-num-danger">{{ d.failed_deliveries }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+  {% endif %}
 
-{% if vehicle_stats %}
-<div class="card-pro mb-6">
-    <div class="card-pro-header"><h5 class="card-pro-title">{% t "vehicle_utilization" %}</h5></div>
-    <div class="table-responsive"><table class="table-pro"><thead><tr><th>{% t "vehicle" %}</th><th>{% t "total_routes" %}</th><th>{% t "total_deliveries" %}</th></tr></thead>
-    <tbody>{% for v in vehicle_stats %}
-    <tr><td><a href="{% url 'logistics:vehicle_detail' pk=v.pk %}">{{ v.vehicle_number }}</a></td><td>{{ v.total_routes }}</td><td>{{ v.total_deliveries }}</td></tr>
-    {% endfor %}</tbody></table></div>
+  <!-- Vehicle Utilization -->
+  {% if vehicle_stats %}
+  <section class="lrep-section" aria-labelledby="lrep-vehicles-heading">
+    <div class="lrep-panel">
+      <div class="lrep-panel-head">
+        <h2 id="lrep-vehicles-heading" class="lrep-panel-title">
+          <i class="bi bi-truck-front" aria-hidden="true"></i>
+          Transport bandligi
+        </h2>
+      </div>
+      <div class="lrep-table-wrap">
+        <table class="lrep-table">
+          <thead>
+            <tr>
+              <th>Transport</th>
+              <th class="is-num">Jami marshrutlar</th>
+              <th class="is-num">Jami yetkazishlar</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in vehicle_stats %}
+            <tr>
+              <td><a href="{% url 'logistics:vehicle_detail' pk=v.pk %}" class="lrep-link">{{ v.vehicle_number }}</a></td>
+              <td class="is-num">{{ v.total_routes }}</td>
+              <td class="is-num">{{ v.total_deliveries }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+  {% endif %}
 </div>
-{% endif %}
 {% endblock %}

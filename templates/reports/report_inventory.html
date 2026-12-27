@@ -1,281 +1,168 @@
 {% extends 'base.html' %}
 {% load i18n_tags %}
 
-{% block title %}{% t "inventory_report" %} — SKLAT PRO{% endblock %}
+{% block title %}{% t "inventory_report" %} | SKLAT PRO{% endblock %}
+
+{% block extra_css %}
+  {% include "reports/_report_ui_styles.html" %}
+{% endblock %}
 
 {% block content %}
-<style>
-    .inventory-report-page,
-    .inventory-report-page .page-header-content,
-    .inventory-report-page .stat-card > div:first-child {
-        min-width: 0;
-    }
+{% include "reports/_empty_state_styles.html" %}
+<div class="rep-page">
+  {% url 'reports:export_inventory_csv' as export_csv_base %}
+  {% with qs=request.GET.urlencode start_fmt=start_date|date:"d.m.Y" end_fmt=end_date|date:"d.m.Y" %}
+  {% with range_pill=start_fmt|add:" — "|add:end_fmt %}
+  {% if qs %}
+    {% with export_url=export_csv_base|add:"?"|add:qs %}
+    {% include 'components/hero_header.html' with title_key="inventory_report" subtitle="Ombor zaxiralari qiymati, kategoriya taqsimoti va kam qolgan mahsulotlar" stat_text=range_pill stat_icon="bi-calendar3" secondary_url=back_url secondary_text="Orqaga" secondary_icon="bi-arrow-left" action_url=export_url action_text="CSV yuklab olish" action_icon="bi-download" %}
+    {% endwith %}
+  {% else %}
+    {% include 'components/hero_header.html' with title_key="inventory_report" subtitle="Ombor zaxiralari qiymati, kategoriya taqsimoti va kam qolgan mahsulotlar" stat_text=range_pill stat_icon="bi-calendar3" secondary_url=back_url secondary_text="Orqaga" secondary_icon="bi-arrow-left" action_url=export_csv_base action_text="CSV yuklab olish" action_icon="bi-download" %}
+  {% endif %}
+  {% endwith %}
+  {% endwith %}
 
-    .inventory-report-page .page-head,
-    .inventory-report-filter > .card-pro,
-    .inventory-report-kpis .stat-card,
-    .inventory-report-table-card {
-        border: 1px solid rgba(255, 255, 255, 0.04);
-        border-radius: 14px;
-        overflow: hidden;
-        box-shadow: 0 12px 32px -4px rgba(2, 6, 23, 0.7), 0 4px 12px -2px rgba(2, 6, 23, 0.45);
-    }
-
-    .inventory-report-page .page-head {
-        min-width: 0;
-    }
-
-    .inventory-report-filter {
-        min-width: 0;
-    }
-
-    .inventory-report-kpis {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: var(--sp-4);
-        margin-bottom: var(--sp-6);
-    }
-
-    .inventory-report-kpis .stat-card {
-        min-width: 0;
-        gap: 10px;
-    }
-
-    .inventory-report-kpis .stat-card-icon {
-        flex: 0 0 auto;
-    }
-
-    .inventory-report-kpis .stat-card-label {
-        overflow-wrap: anywhere;
-    }
-
-    .inventory-report-table-scroll {
-        min-width: 0;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        width: 100%;
-        max-width: 100%;
-    }
-
-    .inventory-report-table-scroll .table-pro {
-        min-width: 42rem;
-    }
-
-    .inventory-report-page .report-export-csv-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--sp-2);
-        padding: 9px 24px;
-        min-width: 120px;
-        justify-content: center;
-        border-radius: 10px;
-        border: 1px solid var(--border-subtle);
-        background: var(--bg-surface, #ffffff);
-        color: var(--text-primary);
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
-        text-decoration: none;
-        font-weight: 600;
-        transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
-    }
-
-    .inventory-report-page .report-export-csv-btn:hover,
-    .inventory-report-page .report-export-csv-btn:focus-visible {
-        border-color: var(--border-focus);
-        background: var(--bg-surface-hover);
-        color: var(--text-primary);
-        box-shadow: var(--shadow-md);
-    }
-
-    .inventory-report-page .report-export-csv-btn:focus-visible {
-        box-shadow: var(--shadow-focus);
-    }
-
-    [data-theme="light"] .inventory-report-page .report-export-csv-btn {
-        color: #000000;
-        border-color: #334155;
-    }
-
-    [data-theme="dark"] .inventory-report-page .report-export-csv-btn {
-        background: rgba(15, 23, 42, 0.78);
-        color: #e2e8f0;
-        border: 1px solid rgba(148, 163, 184, 0.28);
-        box-shadow: 0 4px 12px rgba(2, 6, 23, 0.4);
-    }
-
-    [data-theme="dark"] .inventory-report-page .report-export-csv-btn:hover,
-    [data-theme="dark"] .inventory-report-page .report-export-csv-btn:focus-visible {
-        border-color: rgba(129, 140, 248, 0.6);
-        background: rgba(30, 41, 59, 0.92);
-        color: #f8fafc;
-        box-shadow: 0 6px 16px rgba(2, 6, 23, 0.5);
-    }
-
-    @media (max-width: 768px) {
-        .inventory-report-kpis {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        .inventory-report-page .page-head {
-            align-items: flex-start;
-        }
-    }
-
-    @media (max-width: 640px) {
-        .inventory-report-kpis {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
-        }
-        .inventory-report-kpis .stat-card {
-            padding: 12px;
-            min-width: 0;
-        }
-        .inventory-report-kpis .stat-card-value {
-            font-size: 1.05rem;
-            line-height: 1.25;
-            white-space: nowrap;
-        }
-        .inventory-report-kpis .stat-card-icon {
-            width: 34px;
-            height: 34px;
-            min-width: 34px;
-        }
-        .inventory-report-page .page-actions,
-        .inventory-report-page .report-export-csv-btn {
-            width: 100%;
-        }
-
-        .inventory-report-filter .reports-filter-actions {
-            display: flex;
-            width: 100%;
-            gap: var(--sp-2);
-        }
-
-        .inventory-report-filter .reports-filter-actions > .btn-pro {
-            flex: 1;
-            min-width: 0;
-            justify-content: center;
-        }
-
-        .inventory-report-filter .reports-filter-form > .input-pro-group {
-            flex: 1 1 100%;
-            min-width: 0 !important;
-        }
-
-        .inventory-report-filter .reports-filter-form > .input-pro-group:first-child {
-            display: flex;
-            flex-direction: column;
-            width: 100%;
-        }
-
-        .inventory-report-filter .reports-filter-form > .input-pro-group:first-child #date-preset {
-            box-sizing: border-box;
-            max-width: 100%;
-            width: 100%;
-        }
-    }
-</style>
-<div class="inventory-report-page min-w-0">
-<div class="page-head">
-    <a href="{{ back_url }}" class="back-btn" aria-label="{% t 'back' %}">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
-    </a>
-    <div class="page-header-content">
-        <h1 class="page-title" style="margin:0">{% t "inventory_report" %}</h1>
-        <p class="page-subtitle" style="margin-top:4px">{{ start_date|date:"d/m/Y" }} — {{ end_date|date:"d/m/Y" }}</p>
-    </div>
-    <div class="page-actions">
-        <a href="{% url 'reports:export_inventory_csv' %}?{{ request.GET.urlencode }}" class="btn-pro btn-pro-ghost report-export-csv-btn"><i class="bi bi-download" aria-hidden="true"></i> {% t "export" %} CSV</a>
-    </div>
-</div>
-
-<div class="inventory-report-filter">
+  <div class="rep-filter-wrap">
     {% include "reports/_filter_bar.html" %}
-</div>
+  </div>
 
-<div class="inventory-report-kpis">
-    <div class="stat-card">
-        <div><div class="stat-card-value">{{ summary.total_stock_value_display }}</div><div class="stat-card-label">{% t "total_stock_value" %}</div></div>
-        <div class="stat-card-icon success"><i class="bi bi-currency-dollar"></i></div>
+  <div class="rep-kpi-grid rep-kpi-grid--last">
+    <div class="rep-card">
+      <div class="rep-card-body">
+        <p class="rep-card-label">{% t "total_stock_value" %}</p>
+        <p class="rep-card-value">{{ summary.total_stock_value_display }}</p>
+      </div>
+      <span class="rep-card-icon rep-card-icon--success" aria-hidden="true"><i class="bi bi-wallet2"></i></span>
     </div>
-    <div class="stat-card">
-        <div><div class="stat-card-value">{{ summary.total_products_display }}</div><div class="stat-card-label">{% t "total_products" %}</div></div>
-        <div class="stat-card-icon primary"><i class="bi bi-box-seam"></i></div>
+    <div class="rep-card">
+      <div class="rep-card-body">
+        <p class="rep-card-label">{% t "total_products" %}</p>
+        <p class="rep-card-value">{{ summary.total_products_display }}</p>
+      </div>
+      <span class="rep-card-icon rep-card-icon--primary" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
     </div>
-    <div class="stat-card">
-        <div><div class="stat-card-value">{{ summary.low_stock_count_display }}</div><div class="stat-card-label">{% t "low_stock" %}</div></div>
-        <div class="stat-card-icon warning"><i class="bi bi-exclamation-triangle"></i></div>
+    <div class="rep-card">
+      <div class="rep-card-body">
+        <p class="rep-card-label">{% t "low_stock" %}</p>
+        <p class="rep-card-value rep-card-value--warning">{{ summary.low_stock_count_display }}</p>
+      </div>
+      <span class="rep-card-icon rep-card-icon--warning" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></span>
     </div>
-    <div class="stat-card">
-        <div><div class="stat-card-value">{{ summary.out_of_stock_count_display }}</div><div class="stat-card-label">{% t "out_of_stock" %}</div></div>
-        <div class="stat-card-icon danger"><i class="bi bi-x-circle"></i></div>
+    <div class="rep-card">
+      <div class="rep-card-body">
+        <p class="rep-card-label">{% t "out_of_stock" %}</p>
+        <p class="rep-card-value rep-card-value--danger">{{ summary.out_of_stock_count_display }}</p>
+      </div>
+      <span class="rep-card-icon rep-card-icon--danger" aria-hidden="true"><i class="bi bi-x-circle"></i></span>
     </div>
-</div>
+  </div>
 
-{% if by_warehouse %}
-<div class="card-pro mb-4 inventory-report-table-card">
-    <div class="card-pro-header"><span class="card-pro-title">{% t "stock_by_warehouse" %}</span></div>
-    <div class="inventory-report-table-scroll">
-        <table class="table-pro">
-            <thead><tr><th>#</th><th>{% t "warehouse" %}</th><th>{% t "units" %}</th><th>{% t "value" %}</th><th>{% t "products" %}</th></tr></thead>
-            <tbody>
-                {% for item in by_warehouse %}
-                <tr>
-                    <td><span class="badge-pro badge-pro-primary">{{ forloop.counter }}</span></td>
-                    <td class="fw-500">{{ item.warehouse__name|default:"—" }}</td>
-                    <td>{{ item.total_qty_display }}</td>
-                    <td class="fw-600">{{ item.total_value_display }}</td>
-                    <td>{{ item.product_count_display }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+  {% if by_warehouse %}
+  <div class="rep-panel">
+    <div class="rep-panel-head">
+      <h2 class="rep-panel-title"><i class="bi bi-house-door" aria-hidden="true"></i>{% t "stock_by_warehouse" %}</h2>
+      <span class="rep-panel-count">{{ by_warehouse|length }} ta</span>
     </div>
-</div>
-{% endif %}
+    <div class="rep-table-wrap">
+      <table class="rep-table rep-table--wide">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>{% t "warehouse" %}</th>
+            <th class="is-num">{% t "units" %}</th>
+            <th class="is-num">{% t "value" %}</th>
+            <th class="is-num">{% t "products" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in by_warehouse %}
+          <tr>
+            <td><span class="rep-rank">{{ forloop.counter }}</span></td>
+            <td class="rep-cell-primary">{{ item.warehouse__name|default:"—" }}</td>
+            <td class="is-num">{{ item.total_qty_display }}</td>
+            <td class="is-num rep-cell-amount">{{ item.total_value_display }}</td>
+            <td class="is-num">{{ item.product_count_display }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
 
-{% if by_category %}
-<div class="card-pro mb-4 inventory-report-table-card">
-    <div class="card-pro-header"><span class="card-pro-title">{% t "stock_by_category" %}</span></div>
-    <div class="inventory-report-table-scroll">
-        <table class="table-pro">
-            <thead><tr><th>#</th><th>{% t "category" %}</th><th>{% t "units" %}</th><th>{% t "value" %}</th><th>{% t "products" %}</th></tr></thead>
-            <tbody>
-                {% for item in by_category %}
-                <tr>
-                    <td><span class="badge-pro badge-pro-primary">{{ forloop.counter }}</span></td>
-                    <td class="fw-500">{{ item.category_fk__name|default:"—" }}</td>
-                    <td>{{ item.total_qty_display }}</td>
-                    <td class="fw-600">{{ item.total_value_display }}</td>
-                    <td>{{ item.product_count_display }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+  {% if by_category %}
+  <div class="rep-panel">
+    <div class="rep-panel-head">
+      <h2 class="rep-panel-title"><i class="bi bi-grid" aria-hidden="true"></i>{% t "stock_by_category" %}</h2>
+      <span class="rep-panel-count">{{ by_category|length }} ta</span>
     </div>
-</div>
-{% endif %}
+    <div class="rep-table-wrap">
+      <table class="rep-table rep-table--wide">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>{% t "category" %}</th>
+            <th class="is-num">{% t "units" %}</th>
+            <th class="is-num">{% t "value" %}</th>
+            <th class="is-num">{% t "products" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in by_category %}
+          <tr>
+            <td><span class="rep-rank">{{ forloop.counter }}</span></td>
+            <td class="rep-cell-primary">{{ item.category_fk__name|default:"—" }}</td>
+            <td class="is-num">{{ item.total_qty_display }}</td>
+            <td class="is-num rep-cell-amount">{{ item.total_value_display }}</td>
+            <td class="is-num">{{ item.product_count_display }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
 
-{% if low_stock %}
-<div class="card-pro inventory-report-table-card">
-    <div class="card-pro-header"><span class="card-pro-title" style="color:var(--warning-600)">{% t "low_stock_products" %}</span></div>
-    <div class="inventory-report-table-scroll">
-        <table class="table-pro">
-            <thead><tr><th>#</th><th>{% t "product_name" %}</th><th>{% t "sku" %}</th><th>{% t "quantity" %}</th><th>{% t "max_stock" %}</th><th>{% t "price" %}</th></tr></thead>
-            <tbody>
-                {% for item in low_stock %}
-                <tr>
-                    <td><span class="badge-pro badge-pro-warning">{{ forloop.counter }}</span></td>
-                    <td class="fw-500">{{ item.name }}</td>
-                    <td>{{ item.sku|default:"—" }}</td>
-                    <td class="fw-600" style="color:var(--danger-500)">{{ item.quantity_display }}</td>
-                    <td>{{ item.max_stock_display }}</td>
-                    <td>{{ item.price_display }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+  {% if low_stock %}
+  <div class="rep-panel">
+    <div class="rep-panel-head">
+      <h2 class="rep-panel-title rep-panel-title--warning"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>{% t "low_stock_products" %}</h2>
+      <span class="rep-panel-count">{{ low_stock|length }} ta</span>
     </div>
-</div>
-{% endif %}
+    <div class="rep-table-wrap">
+      <table class="rep-table rep-table--wide">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>{% t "product_name" %}</th>
+            <th>{% t "sku" %}</th>
+            <th class="is-num">{% t "quantity" %}</th>
+            <th class="is-num">{% t "max_stock" %}</th>
+            <th class="is-num">{% t "price" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in low_stock %}
+          <tr>
+            <td><span class="rep-rank rep-rank--warning">{{ forloop.counter }}</span></td>
+            <td class="rep-cell-primary">{{ item.name }}</td>
+            <td>{{ item.sku|default:"—" }}</td>
+            <td class="is-num rep-text-danger rep-cell-amount">{{ item.quantity_display }}</td>
+            <td class="is-num">{{ item.max_stock_display }}</td>
+            <td class="is-num">{{ item.price_display }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if not by_warehouse and not by_category and not low_stock %}
+  <div class="rep-empty-panel">
+    {% include "reports/_empty_state.html" with compact=True hint_uz="Tanlangan davr bo'yicha inventar ma'lumotlari topilmadi" hint_ru="Данные по инвентарю за выбранный период не найдены" hint_en="No inventory data found for the selected period" %}
+  </div>
+  {% endif %}
 </div>
 {% endblock %}

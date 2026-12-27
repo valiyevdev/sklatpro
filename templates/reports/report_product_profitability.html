@@ -1,202 +1,114 @@
 {% extends 'base.html' %}
 {% load i18n_tags %}
 
-{% block title %}{% t "product_profitability" %} — SKLAT PRO{% endblock %}
+{% block title %}{% t "product_profitability" %} | SKLAT PRO{% endblock %}
+
+{% block extra_css %}
+  {% include "reports/_report_ui_styles.html" %}
+{% endblock %}
 
 {% block content %}
 {% include "reports/_empty_state_styles.html" %}
-<style>
-    .analytics-report-page,
-    .analytics-report-page .page-header-content,
-    .analytics-report-page .stat-card > div:first-child { min-width: 0; }
-    .analytics-report-page .page-head,
-    .analytics-report-page .card-pro,
-    .analytics-report-page .stat-card,
-    .analytics-report-page .empty-state {
-        border: 1px solid rgba(255, 255, 255, 0.04);
-        box-shadow: var(--shadow-lg), var(--shadow-sm);
-    }
-    .analytics-report-page .report-export-csv-btn {
-        display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
-        padding: var(--sp-2) var(--sp-6); border: 1px solid var(--border-input);
-        border-radius: var(--radius-md); background: var(--bg-surface); color: var(--text-primary);
-        box-shadow: var(--shadow-xs), var(--shadow-sm); text-decoration: none; font-weight: 600;
-        transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
-    }
-    .analytics-report-page .report-export-csv-btn:hover { border-color: var(--border-focus); background: var(--bg-surface-hover); color: var(--text-primary); box-shadow: var(--shadow-md); }
-    .analytics-report-page .report-export-csv-btn:focus-visible { box-shadow: var(--shadow-focus); }
-    .analytics-report-page .report-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-6); }
-    .analytics-report-page .report-table-scroll { min-width: 0; width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    .analytics-report-page .report-table-scroll .table-pro { min-width: 42rem; }
-    .product-profitability-page input[type="date"].form-control,
-    .product-profitability-page select.form-select {
-        background-color: var(--bg-input, var(--bg-surface));
-        color: var(--text-primary);
-        border-color: var(--border-input);
-        color-scheme: light;
-    }
-    .product-profitability-page select.form-select option {
-        background-color: var(--bg-surface);
-        color: var(--text-primary);
-    }
-    .product-profitability-page input[type="date"].form-control:focus-visible,
-    .product-profitability-page select.form-select:focus-visible {
-        box-shadow: var(--shadow-focus);
-    }
-    [data-theme="dark"] .product-profitability-page input[type="date"].form-control,
-    [data-theme="dark"] .product-profitability-page select.form-select {
-        background-color: var(--bg-input, #0f172a);
-        color: var(--text-primary, #f1f5f9);
-        border: 1px solid rgba(148, 163, 184, 0.24);
-        color-scheme: dark;
-    }
-    [data-theme="dark"] .product-profitability-page select.form-select option {
-        background-color: #0f172a;
-        color: #f1f5f9;
-    }
-    @media (max-width: 768px) {
-        .analytics-report-page .report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .analytics-report-page .page-head { align-items: flex-start; }
-    }
-    @media (max-width: 640px) {
-        .analytics-report-page .report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-        .analytics-report-page .report-kpis .stat-card { padding: 12px; min-width: 0; }
-        .analytics-report-page .report-kpis .stat-card-value { font-size: 1.05rem; line-height: 1.25; white-space: nowrap; }
-        .analytics-report-page .report-kpis .stat-card-icon { width: 34px; height: 34px; min-width: 34px; }
-        .analytics-report-page .page-actions { display: grid; grid-template-columns: minmax(0, 1fr); overflow: visible; }
-        .analytics-report-page .page-actions .report-export-csv-btn { width: 100%; box-sizing: border-box; }
-        .product-profitability-page .report-filter-fields > div { flex: 1 1 100%; min-width: 0; }
-        .product-profitability-page .report-table-card { border-radius: 14px; overflow: hidden; }
-        .product-profitability-page .report-table-card .table-pro th,
-        .product-profitability-page .report-table-card .table-pro td { padding: 10px 12px !important; font-size: 12.5px !important; white-space: nowrap; }
-        .product-profitability-page .report-empty-title { font-weight: 600; color: var(--text-primary); font-size: 0.95rem; }
-        .product-profitability-page .report-empty-hint { color: var(--text-muted); font-size: 0.8rem; line-height: 1.45; max-width: 320px; }
-    }
-    .product-profitability-page .report-filter-card {
-        box-sizing: border-box;
-        padding: 20px 22px;
-        margin-bottom: 18px;
-    }
-    .product-profitability-page .report-filter-card .report-filter-fields { gap: 14px 16px !important; align-items: flex-end; }
-    .product-profitability-page .report-filter-card .report-filter-fields label { margin-bottom: 8px; display: inline-block; }
-    .product-profitability-page .report-filter-card .report-filter-fields > .d-flex.align-items-end { gap: 14px 16px; }
-    @media (max-width: 640px) {
-        .product-profitability-page .report-filter-card .report-filter-fields > .d-flex.align-items-end {
-            display: grid !important;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
-            width: 100%;
-        }
-        .product-profitability-page .report-filter-card .report-filter-fields > .d-flex.align-items-end > .btn-pro {
-            width: 100%;
-            min-width: 0;
-            justify-content: center;
-            text-align: center;
-            box-sizing: border-box;
-        }
-    }
-</style>
-<div class="analytics-report-page product-profitability-page">
-    <div class="page-head">
-        <a href="{{ back_url }}" class="back-btn" aria-label="{% t 'back' %}">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
-        </a>
-        <div class="page-header-content">
-            <h1 class="page-title">{% t "product_profitability" %}</h1>
-            <p class="page-subtitle" style="margin-top:4px;margin-bottom:0">{{ start_date|date:"d/m/Y" }} — {{ end_date|date:"d/m/Y" }}</p>
-        </div>
-        <div class="page-actions">
-            <a href="?{% if request.GET %}{{ request.GET.urlencode }}&{% endif %}export=csv" class="btn-pro btn-pro-ghost report-export-csv-btn"><i class="bi bi-download" aria-hidden="true"></i> {% t "export" %} CSV</a>
-        </div>
-    </div>
+<div class="rep-page">
+  {% with start_fmt=start_date|date:"d.m.Y" end_fmt=end_date|date:"d.m.Y" %}
+  {% with range_pill=start_fmt|add:" — "|add:end_fmt %}
+  {% if request.GET %}
+    {% with export_url="?"|add:request.GET.urlencode|add:"&export=csv" %}
+    {% include 'components/hero_header.html' with title_key="product_profitability" subtitle="Har bir mahsulot bo'yicha tushum, tannarx, foyda va marja tahlili" stat_text=range_pill stat_icon="bi-calendar3" secondary_url=back_url secondary_text="Orqaga" secondary_icon="bi-arrow-left" action_url=export_url action_text="CSV yuklab olish" action_icon="bi-download" %}
+    {% endwith %}
+  {% else %}
+    {% include 'components/hero_header.html' with title_key="product_profitability" subtitle="Har bir mahsulot bo'yicha tushum, tannarx, foyda va marja tahlili" stat_text=range_pill stat_icon="bi-calendar3" secondary_url=back_url secondary_text="Orqaga" secondary_icon="bi-arrow-left" action_url="?export=csv" action_text="CSV yuklab olish" action_icon="bi-download" %}
+  {% endif %}
+  {% endwith %}
+  {% endwith %}
 
-    <div class="card-pro report-filter-card">
-        <form method="get" class="d-flex flex-wrap report-filter-fields">
-            <div class="d-flex flex-column">
-                <label for="profitability-start-date" class="text-pro-sm fw-semibold">{% t "date_from" %}</label>
-                <input id="profitability-start-date" type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="form-control">
-            </div>
-            <div class="d-flex flex-column">
-                <label for="profitability-end-date" class="text-pro-sm fw-semibold">{% t "date_to" %}</label>
-                <input id="profitability-end-date" type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="form-control">
-            </div>
-            <div class="d-flex flex-column">
-                <label for="profitability-warehouse" class="text-pro-sm fw-semibold">{% t "warehouse" %}</label>
-                <select id="profitability-warehouse" name="warehouse" class="form-select">
-                    <option value="">
-                        {% current_lang as report_language %}
-                        {% if report_language == "uz" %}Barcha omborxonalar
-                        {% elif report_language == "uz_cyr" %}Барча омборхоналар
-                        {% else %}{% t "pos_all_warehouses" %}{% endif %}
-                    </option>
-                    {% for wh in warehouses %}
-                    <option value="{{ wh.id }}" {% if wh.id|stringformat:"s" == selected_warehouse %}selected{% endif %}>{{ wh.name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="d-flex align-items-end">
-                <button type="submit" class="btn-pro btn-pro-primary">{% t "apply" %}</button>
-                <a href="{% url 'reports:report_product_profitability' %}" class="btn-pro btn-pro-secondary">{% t "clear" %}</a>
-            </div>
-        </form>
-    </div>
+  <div class="rep-filter-card">
+    <form method="get" class="rep-filter-fields">
+      <div class="rep-filter-field">
+        <label for="profitability-start-date">{% t "date_from" %}</label>
+        <input id="profitability-start-date" type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="input-pro">
+      </div>
+      <div class="rep-filter-field">
+        <label for="profitability-end-date">{% t "date_to" %}</label>
+        <input id="profitability-end-date" type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="input-pro">
+      </div>
+      <div class="rep-filter-field">
+        <label for="profitability-warehouse">{% t "warehouse" %}</label>
+        <select id="profitability-warehouse" name="warehouse" class="input-pro">
+          <option value="">Barcha omborxonalar</option>
+          {% for wh in warehouses %}
+          <option value="{{ wh.id }}" {% if wh.id|stringformat:"s" == selected_warehouse %}selected{% endif %}>{{ wh.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="rep-filter-actions">
+        <button type="submit" class="btn-pro btn-pro-primary">{% t "apply" %}</button>
+        <a href="{% url 'reports:report_product_profitability' %}" class="btn-pro btn-pro-secondary">{% t "clear" %}</a>
+      </div>
+    </form>
+  </div>
 
-    <div class="report-kpis">
-        <div class="stat-card">
-            <div><div class="stat-card-value">{{ total_revenue|default_if_none:0|floatformat:0 }}</div><div class="stat-card-label">{% t "total_revenue" %}</div></div>
-            <div class="stat-card-icon success"><i class="bi bi-currency-dollar"></i></div>
-        </div>
-        <div class="stat-card">
-            <div><div class="stat-card-value">{{ total_cost|default_if_none:0|floatformat:0 }}</div><div class="stat-card-label">{% t "total_cost" %}</div></div>
-            <div class="stat-card-icon warning"><i class="bi bi-receipt"></i></div>
-        </div>
-        <div class="stat-card">
-            <div><div class="stat-card-value {% if total_profit >= 0 %}text-pro-success{% else %}text-pro-danger{% endif %}">{{ total_profit|default_if_none:0|floatformat:0 }}</div><div class="stat-card-label">{% t "total_profit" %}</div></div>
-            <div class="stat-card-icon primary"><i class="bi bi-graph-up"></i></div>
-        </div>
+  <div class="rep-kpi-grid rep-kpi-grid--3 rep-kpi-grid--last">
+    <div class="rep-card">
+      <div class="rep-card-body">
+        <p class="rep-card-label">{% t "total_revenue" %}</p>
+        <p class="rep-card-value">{{ total_revenue|default_if_none:0|uzs }}</p>
+      </div>
+      <span class="rep-card-icon rep-card-icon--success" aria-hidden="true"><i class="bi bi-wallet2"></i></span>
     </div>
+    <div class="rep-card">
+      <div class="rep-card-body">
+        <p class="rep-card-label">{% t "total_cost" %}</p>
+        <p class="rep-card-value">{{ total_cost|default_if_none:0|uzs }}</p>
+      </div>
+      <span class="rep-card-icon rep-card-icon--warning" aria-hidden="true"><i class="bi bi-receipt"></i></span>
+    </div>
+    <div class="rep-card">
+      <div class="rep-card-body">
+        <p class="rep-card-label">{% t "total_profit" %}</p>
+        <p class="rep-card-value {% if total_profit >= 0 %}rep-card-value--success{% else %}rep-card-value--danger{% endif %}">{{ total_profit|default_if_none:0|uzs }}</p>
+      </div>
+      <span class="rep-card-icon rep-card-icon--primary" aria-hidden="true"><i class="bi bi-graph-up"></i></span>
+    </div>
+  </div>
 
-    <div class="card-pro report-table-card">
-        {% if products %}
-        <div class="report-table-scroll">
-            <table class="table-pro">
-                <thead>
-                    <tr>
-                        <th>{% t "product" %}</th>
-                        <th>{% t "revenue" %}</th>
-                        <th>{% t "cost" %}</th>
-                        <th>{% t "profit" %}</th>
-                        <th>{% t "margin" %}</th>
-                        <th>{% t "units_sold" %}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for row in products %}
-                    <tr>
-                        <td class="fw-semibold">{{ row.product }}</td>
-                        <td>{{ row.revenue|floatformat:0 }}</td>
-                        <td>{{ row.cost|floatformat:0 }}</td>
-                        <td><span class="{% if row.profit >= 0 %}text-pro-success{% else %}text-pro-danger{% endif %} fw-semibold">{{ row.profit|floatformat:0 }}</span></td>
-                        <td>{{ row.margin|floatformat:1 }}%</td>
-                        <td>{{ row.units_sold|floatformat:0 }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% else %}
-        <div class="report-empty-state">
-            <div class="report-empty-visual" aria-hidden="true"><span class="report-empty-orbit"></span><span class="report-empty-halo"></span><span class="report-empty-core"><i class="bi bi-inbox"></i></span></div>
-            <div class="report-empty-title">{% t "no_data" %}</div>
-            <div class="report-empty-hint">
-                {% current_lang as lang %}
-                {% if lang == 'ru' %}За выбранный период на выбранном складе продажи не найдены
-                {% elif lang == 'uz_cyr' %}Танланган давр ва омбор бўйича маҳсулот савдолари топилмади
-                {% elif lang == 'en' %}No product sales found for the selected period and warehouse
-                {% else %}Tanlangan davr va ombor bo'yicha mahsulot sotuvlari topilmadi{% endif %}
-            </div>
-        </div>
-        {% endif %}
+  <div class="rep-panel">
+    <div class="rep-panel-head">
+      <h2 class="rep-panel-title"><i class="bi bi-box-seam" aria-hidden="true"></i>{% t "product_profitability" %}</h2>
+      {% if products %}<span class="rep-panel-count">{{ products|length }} ta</span>{% endif %}
     </div>
+    {% if products %}
+    <div class="rep-table-wrap">
+      <table class="rep-table rep-table--wide">
+        <thead>
+          <tr>
+            <th>{% t "product" %}</th>
+            <th class="is-num">{% t "revenue" %}</th>
+            <th class="is-num">{% t "cost" %}</th>
+            <th class="is-num">{% t "profit" %}</th>
+            <th class="is-num">{% t "margin" %}</th>
+            <th class="is-num">{% t "units_sold" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in products %}
+          <tr>
+            <td class="rep-cell-primary">{{ row.product }}</td>
+            <td class="is-num">{{ row.revenue|uzs }}</td>
+            <td class="is-num">{{ row.cost|uzs }}</td>
+            <td class="is-num rep-cell-amount {% if row.profit >= 0 %}rep-text-success{% else %}rep-text-danger{% endif %}">{{ row.profit|uzs }}</td>
+            <td class="is-num">{{ row.margin|floatformat:1 }}%</td>
+            <td class="is-num">{{ row.units_sold|floatformat:0 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="rep-empty-inner">
+      {% include "reports/_empty_state.html" with hint_uz="Tanlangan davr va ombor bo'yicha mahsulot sotuvlari topilmadi" hint_ru="За выбранный период на выбранном складе продажи не найдены" hint_en="No product sales found for the selected period and warehouse" %}
+    </div>
+    {% endif %}
+  </div>
 </div>
 {% endblock %}

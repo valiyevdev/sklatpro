@@ -1,91 +1,84 @@
 {% extends 'base.html' %}
 {% load i18n_tags %}
 
-{% block title %}{% t "suppliers_report" %} - SKLAT PRO{% endblock %}
+{% block title %}{% t "suppliers_report" %} | SKLAT PRO{% endblock %}
+
+{% block extra_css %}
+  {% include "reports/_report_ui_styles.html" %}
+{% endblock %}
 
 {% block content %}
 {% include "reports/_empty_state_styles.html" %}
-<style>
-    .suppliers-report-page,
-    .suppliers-report-page .page-header-content,
-    .suppliers-report-page .stat-card > div:first-child { min-width: 0; }
-    .suppliers-report-page .page-head,
-    .suppliers-report-filter > .card-pro,
-    .suppliers-report-kpis .stat-card,
-    .suppliers-report-table-card {
-        border: 1px solid rgba(255, 255, 255, 0.04);
-        box-shadow: 0 10px 28px -4px rgba(2, 6, 23, 0.65), 0 4px 12px -2px rgba(2, 6, 23, 0.45);
-    }
-    .suppliers-report-kpis { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--sp-4); margin-bottom:var(--sp-6); }
-    .suppliers-report-kpis .stat-card { min-width:0; gap:10px; }
-    .suppliers-report-kpis .stat-card-icon { flex:0 0 auto; }
-    .suppliers-report-kpis .stat-card-label { overflow-wrap:anywhere; }
-    .suppliers-report-page .report-export-csv-btn { display:inline-flex; align-items:center; gap:var(--sp-2); padding:9px 24px; min-width:120px; justify-content:center; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-surface,#fff); color:var(--text-primary); box-shadow:0 2px 8px rgba(15,23,42,.08); text-decoration:none; font-weight:600; transition:border-color var(--transition-fast),background-color var(--transition-fast),color var(--transition-fast),box-shadow var(--transition-fast); }
-    .suppliers-report-page .report-export-csv-btn:hover,.suppliers-report-page .report-export-csv-btn:focus-visible { border-color:var(--border-focus); background:var(--bg-surface-hover); color:var(--text-primary); box-shadow:var(--shadow-md); }
-    .suppliers-report-page .report-export-csv-btn:focus-visible { box-shadow:var(--shadow-focus); }
-    [data-theme="light"] .suppliers-report-page .report-export-csv-btn { color:#000; border-color:#334155; }
-    [data-theme="dark"] .suppliers-report-page .report-export-csv-btn { background:rgba(15,23,42,.78); color:#e2e8f0; border:1px solid rgba(148,163,184,.28); box-shadow:0 4px 12px rgba(2,6,23,.4); }
-    [data-theme="dark"] .suppliers-report-page .report-export-csv-btn:hover,[data-theme="dark"] .suppliers-report-page .report-export-csv-btn:focus-visible { border-color:rgba(129,140,248,.6); background:rgba(30,41,59,.92); color:#f8fafc; box-shadow:0 6px 16px rgba(2,6,23,.5); }
-    .suppliers-report-table-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; width:100%; max-width:100%; }
-    .suppliers-report-page .table-pro th { text-transform:none; }
-    @media (max-width: 768px) { .suppliers-report-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .suppliers-report-page .page-head { align-items:flex-start; } }
-    @media (max-width: 640px) {
-        .suppliers-report-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-        .suppliers-report-kpis .stat-card { padding:12px; min-width:0; }
-        .suppliers-report-kpis .stat-card-value { font-size:1.05rem; line-height:1.25; white-space:nowrap; }
-        .suppliers-report-kpis .stat-card-icon { width:34px; height:34px; min-width:34px; }
-        .suppliers-report-page .page-actions,.suppliers-report-page .report-export-csv-btn { width:100%; }
-    }
-</style>
-<div class="suppliers-report-page min-w-0">
-<div class="page-head">
-    <a href="{{ back_url }}" class="back-btn" aria-label="{% t 'back' %}">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
-    </a>
-    <div class="page-header-content">
-        <h1 class="page-title" style="margin:0">{% t "suppliers_report" %}</h1>
-        <p class="page-subtitle" style="margin-top:4px">{{ start_date|date:"d/m/Y" }} &mdash; {{ end_date|date:"d/m/Y" }}</p>
-    </div>
-    <div class="page-actions">
-        <a href="{% url 'reports:export_suppliers_csv' %}?{{ request.GET.urlencode }}" class="btn-pro btn-pro-ghost report-export-csv-btn"><i class="bi bi-download" aria-hidden="true"></i> {% t "export" %} CSV</a>
-    </div>
-</div>
+<div class="rep-page">
+  {% url 'reports:export_suppliers_csv' as export_csv_base %}
+  {% with qs=request.GET.urlencode start_fmt=start_date|date:"d.m.Y" end_fmt=end_date|date:"d.m.Y" %}
+  {% with range_pill=start_fmt|add:" — "|add:end_fmt %}
+  {% if qs %}
+    {% with export_url=export_csv_base|add:"?"|add:qs %}
+    {% include 'components/hero_header.html' with title_key="suppliers_report" subtitle="Ta'minotchilar soni, umumiy qarzdorlik va xarid hajmi tahlili" stat_text=range_pill stat_icon="bi-calendar3" secondary_url=back_url secondary_text="Orqaga" secondary_icon="bi-arrow-left" action_url=export_url action_text="CSV yuklab olish" action_icon="bi-download" %}
+    {% endwith %}
+  {% else %}
+    {% include 'components/hero_header.html' with title_key="suppliers_report" subtitle="Ta'minotchilar soni, umumiy qarzdorlik va xarid hajmi tahlili" stat_text=range_pill stat_icon="bi-calendar3" secondary_url=back_url secondary_text="Orqaga" secondary_icon="bi-arrow-left" action_url=export_csv_base action_text="CSV yuklab olish" action_icon="bi-download" %}
+  {% endif %}
+  {% endwith %}
+  {% endwith %}
 
-<div class="suppliers-report-filter">
+  <div class="rep-filter-wrap">
     {% include "reports/_filter_bar.html" %}
-</div>
+  </div>
 
-<div class="suppliers-report-kpis">
-    <div class="stat-card">
-        <div><div class="stat-card-value">{{ total_suppliers|default_if_none:0|floatformat:0 }}</div><div class="stat-card-label">{% t "total_suppliers" %}</div></div>
-        <div class="stat-card-icon primary"><i class="bi bi-truck"></i></div>
+  <div class="rep-kpi-grid rep-kpi-grid--2 rep-kpi-grid--last">
+    <div class="rep-card">
+      <div class="rep-card-body">
+        <p class="rep-card-label">{% t "total_suppliers" %}</p>
+        <p class="rep-card-value">{{ total_suppliers|default_if_none:0|floatformat:0 }}</p>
+      </div>
+      <span class="rep-card-icon rep-card-icon--primary" aria-hidden="true"><i class="bi bi-truck"></i></span>
     </div>
-    <div class="stat-card">
-        <div><div class="stat-card-value" style="color:var(--danger-500)">{{ total_debt|default_if_none:0|floatformat:0 }}</div><div class="stat-card-label">{% t "total_debt" %}</div></div>
-        <div class="stat-card-icon danger"><i class="bi bi-exclamation-triangle"></i></div>
+    <div class="rep-card">
+      <div class="rep-card-body">
+        <p class="rep-card-label">{% t "total_debt" %}</p>
+        <p class="rep-card-value rep-card-value--danger">{{ total_debt|default_if_none:0|uzs }}</p>
+      </div>
+      <span class="rep-card-icon rep-card-icon--danger" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></span>
     </div>
-</div>
+  </div>
 
-{% if supplier_data %}
-<div class="card-pro suppliers-report-table-card">
-    <div class="card-pro-header"><span class="card-pro-title">{% t "supplier_details" %}</span></div>
-    <div class="suppliers-report-table-scroll">
-        <table class="table-pro">
-            <thead><tr><th>#</th><th>{% t "supplier" %}</th><th>{% t "total_value" %}</th><th>{% t "count" %}</th><th>{% t "avg_value" %}</th></tr></thead>
-            <tbody>
-                {% for s in supplier_data %}
-                <tr>
-                    <td><span class="badge-pro badge-pro-primary">{{ forloop.counter }}</span></td>
-                    <td class="fw-500">{{ s.supplier__name|default:"?" }}</td>
-                    <td class="fw-600">{{ s.total_value|default_if_none:0|floatformat:0 }}</td>
-                    <td>{{ s.count|default_if_none:0|floatformat:0 }}</td>
-                    <td>{{ s.avg_value|default_if_none:0|floatformat:0 }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+  {% if supplier_data %}
+  <div class="rep-panel">
+    <div class="rep-panel-head">
+      <h2 class="rep-panel-title"><i class="bi bi-people" aria-hidden="true"></i>{% t "supplier_details" %}</h2>
+      <span class="rep-panel-count">{{ supplier_data|length }} ta</span>
     </div>
-</div>
-{% endif %}
+    <div class="rep-table-wrap">
+      <table class="rep-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>{% t "supplier" %}</th>
+            <th class="is-num">{% t "total_value" %}</th>
+            <th class="is-num">{% t "count" %}</th>
+            <th class="is-num">{% t "avg_value" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in supplier_data %}
+          <tr>
+            <td><span class="rep-rank">{{ forloop.counter }}</span></td>
+            <td class="rep-cell-primary">{{ s.supplier__name|default:"—" }}</td>
+            <td class="is-num rep-cell-amount">{{ s.total_value|default_if_none:0|uzs }}</td>
+            <td class="is-num">{{ s.count|default_if_none:0|floatformat:0 }}</td>
+            <td class="is-num">{{ s.avg_value|default_if_none:0|uzs }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="rep-empty-panel">
+    {% include "reports/_empty_state.html" with compact=True hint_uz="Tanlangan davr bo'yicha ta'minotchilar ma'lumotlari topilmadi" hint_ru="Данные по поставщикам за выбранный период не найдены" hint_en="No supplier data found for the selected period" %}
+  </div>
+  {% endif %}
 </div>
 {% endblock %}

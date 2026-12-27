@@ -1,275 +1,573 @@
 {% extends 'base.html' %}
 {% load i18n_tags %}
 
-{% block title %}{% t "sales_report" %} — SKLAT PRO{% endblock %}
+{% block title %}{% t "sales_report" %} | SKLAT PRO{% endblock %}
+
+{% block extra_css %}
+<style>
+  .srep-page {
+    max-width: var(--content-max-width);
+    margin: 0 auto;
+    padding: var(--sp-6) var(--sp-4) var(--sp-10);
+  }
+
+  .srep-section {
+    margin-bottom: var(--sp-6);
+  }
+
+  .srep-section:last-child {
+    margin-bottom: 0;
+  }
+
+  .srep-filter-wrap .reports-filter-card {
+    margin-bottom: var(--sp-6) !important;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xs);
+  }
+
+  /* Primary & Secondary KPI Grids */
+  .srep-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-4);
+    margin-bottom: var(--sp-4);
+  }
+
+  .srep-kpi-grid--compact {
+    margin-bottom: var(--sp-6);
+  }
+
+  .srep-card {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    min-height: 112px;
+    padding: var(--sp-5) var(--sp-6);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xs);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .srep-card:hover {
+    border-color: var(--primary-300);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .srep-card--compact {
+    min-height: 88px;
+    padding: var(--sp-4) var(--sp-5);
+    background: var(--bg-surface);
+  }
+
+  .srep-card-body {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-1);
+  }
+
+  .srep-card-label {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-muted);
+    line-height: var(--leading-normal);
+  }
+
+  .srep-card-value {
+    margin: auto 0 0;
+    font-size: var(--text-2xl);
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.025em;
+    line-height: var(--leading-tight);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .srep-card--compact .srep-card-value {
+    font-size: var(--text-xl);
+  }
+
+  .srep-card-value--danger {
+    color: var(--danger-700);
+  }
+
+  .srep-card-value--warning {
+    color: var(--warning-700);
+  }
+
+  .srep-card-trend {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
+    align-self: flex-start;
+    margin-top: var(--sp-1);
+    padding: 2px var(--sp-2);
+    border-radius: var(--radius-full);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .srep-card-trend--up {
+    background: var(--success-100);
+    color: var(--success-700);
+  }
+
+  .srep-card-trend--down {
+    background: var(--danger-100);
+    color: var(--danger-700);
+  }
+
+  .srep-card-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-lg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: var(--text-xl);
+  }
+
+  .srep-card-icon--primary {
+    background: var(--primary-50);
+    color: var(--primary-600);
+  }
+
+  .srep-card-icon--info {
+    background: var(--info-50);
+    color: var(--info-600);
+  }
+
+  .srep-card-icon--success {
+    background: var(--success-50);
+    color: var(--success-600);
+  }
+
+  .srep-card-icon--warning {
+    background: var(--warning-50);
+    color: var(--warning-700);
+  }
+
+  /* Data Table Panels */
+  .srep-panel {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xs);
+    overflow: hidden;
+    margin-bottom: var(--sp-5);
+  }
+
+  .srep-panel:last-child {
+    margin-bottom: 0;
+  }
+
+  .srep-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: var(--sp-4) var(--sp-6);
+    border-bottom: 1px solid var(--border-default);
+  }
+
+  .srep-panel-title {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    font-size: var(--text-base);
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .srep-panel-title i {
+    color: var(--text-muted);
+    font-size: var(--text-lg);
+  }
+
+  .srep-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .srep-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+
+  .srep-table thead th {
+    padding: var(--sp-3) var(--sp-6);
+    text-align: left;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg-page);
+    border-bottom: 1px solid var(--border-default);
+    white-space: nowrap;
+  }
+
+  .srep-table thead th.is-num,
+  .srep-table tbody td.is-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .srep-table tbody td {
+    padding: var(--sp-3) var(--sp-6);
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border-subtle);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .srep-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .srep-table tbody tr:hover td {
+    background: var(--bg-surface-hover);
+  }
+
+  .srep-rank {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    height: 24px;
+    padding: 0 var(--sp-2);
+    border-radius: var(--radius-full);
+    background: var(--primary-50);
+    color: var(--primary-700);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .srep-cell-primary {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .srep-cell-amount {
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .srep-empty-panel {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xs);
+    padding: var(--sp-10) var(--sp-6);
+    text-align: center;
+  }
+
+  /* Dark-mode refinements */
+  [data-theme="dark"] .srep-card-icon--primary {
+    background: rgba(99, 102, 241, 0.16);
+    color: var(--primary-300);
+  }
+
+  [data-theme="dark"] .srep-card-icon--info {
+    background: rgba(59, 130, 246, 0.16);
+    color: var(--info-300);
+  }
+
+  [data-theme="dark"] .srep-card-icon--success {
+    background: rgba(34, 197, 94, 0.16);
+    color: var(--success-500);
+  }
+
+  [data-theme="dark"] .srep-card-icon--warning {
+    background: rgba(245, 158, 11, 0.16);
+    color: var(--warning-500);
+  }
+
+  [data-theme="dark"] .srep-card-value--danger {
+    color: var(--danger-400);
+  }
+
+  [data-theme="dark"] .srep-card-value--warning {
+    color: var(--warning-500);
+  }
+
+  [data-theme="dark"] .srep-rank {
+    background: rgba(99, 102, 241, 0.2);
+    color: var(--primary-200);
+  }
+
+  [data-theme="dark"] .srep-table thead th {
+    background: var(--bg-surface-hover);
+  }
+
+  /* Responsive breakpoints */
+  @media (max-width: 1120px) {
+    .srep-kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .srep-page {
+      padding: var(--sp-4) var(--sp-3) var(--sp-8);
+    }
+
+    .srep-kpi-grid {
+      grid-template-columns: 1fr;
+      gap: var(--sp-3);
+    }
+
+    .srep-card {
+      padding: var(--sp-4) var(--sp-5);
+      min-height: 92px;
+    }
+
+    .srep-card--compact {
+      min-height: 76px;
+    }
+
+    .srep-panel-head {
+      padding: var(--sp-4);
+    }
+
+    .srep-table thead th,
+    .srep-table tbody td {
+      padding: var(--sp-3) var(--sp-4);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .srep-card {
+      transition: none;
+    }
+  }
+</style>
+{% endblock %}
 
 {% block content %}
-<style>
-    .sales-report-page .report-export-csv-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--sp-2);
-        padding: 9px 24px;
-        min-width: 120px;
-        justify-content: center;
-        border-radius: 10px;
-        border: 1px solid var(--border-subtle);
-        background: var(--bg-surface, #ffffff);
-        color: var(--text-primary);
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
-        text-decoration: none;
-        font-weight: 600;
-        transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
-    }
+{% include "reports/_empty_state_styles.html" %}
+<div class="srep-page">
+  {% url 'reports:export_sales_csv' as export_csv_base %}
+  {% with qs=request.GET.urlencode %}
+  {% if qs %}
+    {% with export_url=export_csv_base|add:"?"|add:qs %}
+    {% with start_fmt=start_date|date:"d.m.Y" end_fmt=end_date|date:"d.m.Y" %}
+    {% with range_pill=start_fmt|add:" — "|add:end_fmt %}
+    {% include 'components/hero_header.html' with title_key="sales_report" subtitle="Savdo hajmi, chegirmalar, qaytuvlar va mijozlar kesimida tahlil" stat_text=range_pill stat_icon="bi-calendar3" secondary_url=back_url secondary_text="Orqaga" secondary_icon="bi-arrow-left" action_url=export_url action_text="CSV yuklab olish" action_icon="bi-download" %}
+    {% endwith %}
+    {% endwith %}
+    {% endwith %}
+  {% else %}
+    {% with start_fmt=start_date|date:"d.m.Y" end_fmt=end_date|date:"d.m.Y" %}
+    {% with range_pill=start_fmt|add:" — "|add:end_fmt %}
+    {% include 'components/hero_header.html' with title_key="sales_report" subtitle="Savdo hajmi, chegirmalar, qaytuvlar va mijozlar kesimida tahlil" stat_text=range_pill stat_icon="bi-calendar3" secondary_url=back_url secondary_text="Orqaga" secondary_icon="bi-arrow-left" action_url=export_csv_base action_text="CSV yuklab olish" action_icon="bi-download" %}
+    {% endwith %}
+    {% endwith %}
+  {% endif %}
+  {% endwith %}
 
-    .sales-report-page .report-export-csv-btn:hover,
-    .sales-report-page .report-export-csv-btn:focus-visible {
-        border-color: var(--border-focus);
-        background: var(--bg-surface-hover);
-        color: var(--text-primary);
-        box-shadow: var(--shadow-md);
-    }
-
-    .sales-report-page .report-export-csv-btn:focus-visible {
-        box-shadow: var(--shadow-focus);
-    }
-
-    [data-theme="light"] .sales-report-page .report-export-csv-btn {
-        color: #000000;
-        border-color: #334155;
-    }
-
-    [data-theme="dark"] .sales-report-page .report-export-csv-btn {
-        background: rgba(15, 23, 42, 0.78);
-        color: #e2e8f0;
-        border: 1px solid rgba(148, 163, 184, 0.28);
-        box-shadow: 0 4px 12px rgba(2, 6, 23, 0.4);
-    }
-
-    [data-theme="dark"] .sales-report-page .report-export-csv-btn:hover,
-    [data-theme="dark"] .sales-report-page .report-export-csv-btn:focus-visible {
-        border-color: rgba(129, 140, 248, 0.6);
-        background: rgba(30, 41, 59, 0.92);
-        color: #f8fafc;
-        box-shadow: 0 6px 16px rgba(2, 6, 23, 0.5);
-    }
-
-    .sales-report-page,
-    .sales-report-page .page-header-content,
-    .sales-report-page .stat-card > div:first-child {
-        min-width: 0;
-    }
-
-    .sales-report-page .page-head,
-    .sales-report-filter > .card-pro,
-    .sales-report-kpis .stat-card {
-        border: 1px solid rgba(255, 255, 255, 0.04);
-        box-shadow: 0 10px 28px -4px rgba(2, 6, 23, 0.65), 0 4px 12px -2px rgba(2, 6, 23, 0.45);
-    }
-
-    .sales-report-page .page-head {
-        min-width: 0;
-    }
-
-    .sales-report-filter {
-        min-width: 0;
-    }
-
-    .sales-report-kpis {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: var(--sp-4);
-        margin-bottom: var(--sp-6);
-    }
-
-    .sales-report-kpis .stat-card {
-        min-width: 0;
-        gap: 10px;
-    }
-
-    .sales-report-kpis .stat-card-icon {
-        flex: 0 0 auto;
-    }
-
-    .sales-report-kpis .stat-card-label {
-        overflow-wrap: anywhere;
-    }
-
-    @media (max-width: 768px) {
-        .sales-report-kpis {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        .sales-report-page .page-head {
-            align-items: flex-start;
-        }
-    }
-
-    @media (max-width: 640px) {
-        .sales-report-kpis {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
-        }
-        .sales-report-kpis .stat-card {
-            padding: 12px;
-            min-width: 0;
-        }
-        .sales-report-kpis .stat-card-value {
-            font-size: 1.05rem;
-            line-height: 1.25;
-            white-space: nowrap;
-        }
-        .sales-report-kpis .stat-card-icon {
-            width: 34px;
-            height: 34px;
-            min-width: 34px;
-        }
-        .sales-report-page .page-actions,
-        .sales-report-page .report-export-csv-btn {
-            width: 100%;
-        }
-
-        .sales-report-filter .reports-filter-actions {
-            display: flex;
-            width: 100%;
-            gap: var(--sp-2);
-        }
-
-        .sales-report-filter .reports-filter-actions > .btn-pro {
-            flex: 1;
-            min-width: 0;
-            justify-content: center;
-        }
-
-        .sales-report-filter .reports-filter-form > .input-pro-group:first-child {
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .sales-report-filter .reports-filter-form > .input-pro-group:first-child #date-preset {
-            width: 100%;
-            max-width: 100%;
-            box-sizing: border-box;
-        }
-    }
-</style>
-
-<div class="sales-report-page min-w-0">
-<div class="page-head">
-    <a href="{{ back_url }}" class="back-btn" aria-label="Orqaga">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
-    </a>
-    <div class="page-header-content">
-        <h1 class="page-title" style="margin:0">{% t "sales_report" %}</h1>
-        <p class="page-subtitle" style="margin-top:4px">{{ start_date|date:"d/m/Y" }} — {{ end_date|date:"d/m/Y" }}</p>
-    </div>
-    <div class="page-actions">
-        <a href="{% url 'reports:export_sales_csv' %}?{{ request.GET.urlencode }}" class="btn-pro btn-pro-ghost report-export-csv-btn"><i class="bi bi-download" aria-hidden="true"></i> {% t "export" %} CSV</a>
-    </div>
-</div>
-
-<div class="sales-report-filter">
+  <div class="srep-filter-wrap">
     {% include "reports/_filter_bar.html" %}
-</div>
+  </div>
 
-<div class="sales-report-kpis">
-    <div class="stat-card">
-        <div><div class="stat-card-value">{{ summary.net_sales|floatformat:0 }}</div><div class="stat-card-label">{% t "net_sales" %}</div>
-        {% if summary.growth %}<div class="text-pro-xs {% if summary.growth > 0 %}text-pro-success{% else %}text-pro-danger{% endif %}">{% if summary.growth > 0 %}+{% endif %}{{ summary.growth|floatformat:1 }}%</div>{% endif %}
+  <!-- Primary KPIs -->
+  <section class="srep-section" aria-label="Asosiy savdo ko'rsatkichlari">
+    <div class="srep-kpi-grid">
+      <div class="srep-card">
+        <div class="srep-card-body">
+          <p class="srep-card-label">{% t "net_sales" %}</p>
+          <p class="srep-card-value">{{ summary.net_sales|default:0|uzs }}</p>
+          {% if summary.growth %}
+          <span class="srep-card-trend {% if summary.growth > 0 %}srep-card-trend--up{% else %}srep-card-trend--down{% endif %}">
+            <i class="bi {% if summary.growth > 0 %}bi-arrow-up-right{% else %}bi-arrow-down-right{% endif %}" aria-hidden="true"></i>
+            {% if summary.growth > 0 %}+{% endif %}{{ summary.growth|floatformat:1 }}%
+          </span>
+          {% endif %}
         </div>
-        <div class="stat-card-icon primary"><i class="bi bi-currency-dollar"></i></div>
-    </div>
-    <div class="stat-card">
-        <div><div class="stat-card-value">{{ summary.total_count }}</div><div class="stat-card-label">{% t "transactions" %}</div></div>
-        <div class="stat-card-icon info"><i class="bi bi-receipt"></i></div>
-    </div>
-    <div class="stat-card">
-        <div><div class="stat-card-value">{{ summary.avg_sale|floatformat:0 }}</div><div class="stat-card-label">{% t "avg_sale" %}</div></div>
-        <div class="stat-card-icon success"><i class="bi bi-graph-up"></i></div>
-    </div>
-    <div class="stat-card">
-        <div><div class="stat-card-value">{{ summary.items_sold }}</div><div class="stat-card-label">{% t "units_sold" %}</div></div>
-        <div class="stat-card-icon warning"><i class="bi bi-box-seam"></i></div>
-    </div>
-</div>
+        <span class="srep-card-icon srep-card-icon--primary" aria-hidden="true">
+          <i class="bi bi-wallet2"></i>
+        </span>
+      </div>
 
-<div class="sales-report-kpis">
-    <div class="stat-card" style="background:var(--bg-secondary)">
-        <div><div class="stat-card-value text-pro-sm">{{ summary.gross_sales|floatformat:0 }}</div><div class="stat-card-label">{% t "gross_sales" %}</div></div>
-    </div>
-    <div class="stat-card" style="background:var(--bg-secondary)">
-        <div><div class="stat-card-value text-pro-sm" style="color:var(--danger-500)">{{ summary.discounts|floatformat:0 }}</div><div class="stat-card-label">{% t "discounts" %}</div></div>
-    </div>
-    <div class="stat-card" style="background:var(--bg-secondary)">
-        <div><div class="stat-card-value text-pro-sm" style="color:var(--warning-500)">{{ summary.returns|floatformat:0 }}</div><div class="stat-card-label">{% t "returns" %}</div></div>
-    </div>
-    <div class="stat-card" style="background:var(--bg-secondary)">
-        <div><div class="stat-card-value text-pro-sm">{{ summary.total_tax|floatformat:0 }}</div><div class="stat-card-label">{% t "tax" %}</div></div>
-    </div>
-</div>
+      <div class="srep-card">
+        <div class="srep-card-body">
+          <p class="srep-card-label">{% t "transactions" %}</p>
+          <p class="srep-card-value">{{ summary.total_count|default:0 }}</p>
+        </div>
+        <span class="srep-card-icon srep-card-icon--info" aria-hidden="true">
+          <i class="bi bi-receipt"></i>
+        </span>
+      </div>
 
-{% if top_products %}
-<div class="card-pro mb-4">
-    <div class="card-pro-header"><span class="card-pro-title">{% t "top_products" %}</span></div>
-    <div style="overflow-x:auto">
-        <table class="table-pro">
-            <thead><tr><th>#</th><th>{% t "product" %}</th><th>{% t "revenue" %}</th><th>{% t "units" %}</th></tr></thead>
-            <tbody>
-                {% for item in top_products %}
-                <tr>
-                    <td><span class="badge-pro badge-pro-primary">{{ forloop.counter }}</span></td>
-                    <td class="fw-500">{{ item.product__name }}</td>
-                    <td class="fw-600">{{ item.total_amount|floatformat:0 }}</td>
-                    <td>{{ item.total_qty }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
+      <div class="srep-card">
+        <div class="srep-card-body">
+          <p class="srep-card-label">{% t "avg_sale" %}</p>
+          <p class="srep-card-value">{{ summary.avg_sale|default:0|uzs }}</p>
+        </div>
+        <span class="srep-card-icon srep-card-icon--success" aria-hidden="true">
+          <i class="bi bi-graph-up"></i>
+        </span>
+      </div>
+
+      <div class="srep-card">
+        <div class="srep-card-body">
+          <p class="srep-card-label">{% t "units_sold" %}</p>
+          <p class="srep-card-value">{{ summary.items_sold|default:0 }}</p>
+        </div>
+        <span class="srep-card-icon srep-card-icon--warning" aria-hidden="true">
+          <i class="bi bi-box-seam"></i>
+        </span>
+      </div>
+    </div>
+
+    <!-- Secondary KPIs -->
+    <div class="srep-kpi-grid srep-kpi-grid--compact">
+      <div class="srep-card srep-card--compact">
+        <div class="srep-card-body">
+          <p class="srep-card-label">{% t "gross_sales" %}</p>
+          <p class="srep-card-value">{{ summary.gross_sales|default:0|uzs }}</p>
+        </div>
+      </div>
+
+      <div class="srep-card srep-card--compact">
+        <div class="srep-card-body">
+          <p class="srep-card-label">{% t "discounts" %}</p>
+          <p class="srep-card-value srep-card-value--danger">{{ summary.discounts|default:0|uzs }}</p>
+        </div>
+      </div>
+
+      <div class="srep-card srep-card--compact">
+        <div class="srep-card-body">
+          <p class="srep-card-label">{% t "returns" %}</p>
+          <p class="srep-card-value srep-card-value--warning">{{ summary.returns|default:0|uzs }}</p>
+        </div>
+      </div>
+
+      <div class="srep-card srep-card--compact">
+        <div class="srep-card-body">
+          <p class="srep-card-label">{% t "tax" %}</p>
+          <p class="srep-card-value">{{ summary.total_tax|default:0|uzs }}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Detailed Tables -->
+  {% if top_products or by_customer or trend %}
+    {% if top_products %}
+    <div class="srep-panel">
+      <div class="srep-panel-head">
+        <h2 class="srep-panel-title">
+          <i class="bi bi-trophy" aria-hidden="true"></i>
+          {% t "top_products" %}
+        </h2>
+      </div>
+      <div class="srep-table-wrap">
+        <table class="srep-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>{% t "product" %}</th>
+              <th class="is-num">{% t "revenue" %}</th>
+              <th class="is-num">{% t "units" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in top_products %}
+            <tr>
+              <td><span class="srep-rank">{{ forloop.counter }}</span></td>
+              <td class="srep-cell-primary">{{ item.product__name }}</td>
+              <td class="is-num srep-cell-amount">{{ item.total_amount|default:0|uzs }}</td>
+              <td class="is-num">{{ item.total_qty }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
         </table>
+      </div>
     </div>
-</div>
-{% endif %}
+    {% endif %}
 
-{% if by_customer %}
-<div class="card-pro mb-4">
-    <div class="card-pro-header"><span class="card-pro-title">{% t "sales_by_customer" %}</span></div>
-    <div style="overflow-x:auto">
-        <table class="table-pro">
-            <thead><tr><th>#</th><th>{% t "customer" %}</th><th>{% t "revenue" %}</th><th>{% t "orders" %}</th></tr></thead>
-            <tbody>
-                {% for item in by_customer %}
-                <tr>
-                    <td><span class="badge-pro badge-pro-primary">{{ forloop.counter }}</span></td>
-                    <td class="fw-500">{{ item.sale__customer__name|default:"Walk-in" }}</td>
-                    <td class="fw-600">{{ item.total_amount|floatformat:0 }}</td>
-                    <td>{{ item.count }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
+    {% if by_customer %}
+    <div class="srep-panel">
+      <div class="srep-panel-head">
+        <h2 class="srep-panel-title">
+          <i class="bi bi-people" aria-hidden="true"></i>
+          {% t "sales_by_customer" %}
+        </h2>
+      </div>
+      <div class="srep-table-wrap">
+        <table class="srep-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>{% t "customer" %}</th>
+              <th class="is-num">{% t "revenue" %}</th>
+              <th class="is-num">{% t "orders" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in by_customer %}
+            <tr>
+              <td><span class="srep-rank">{{ forloop.counter }}</span></td>
+              <td class="srep-cell-primary">{{ item.sale__customer__name|default:"Oddiy mijoz" }}</td>
+              <td class="is-num srep-cell-amount">{{ item.total_amount|default:0|uzs }}</td>
+              <td class="is-num">{{ item.count }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
         </table>
+      </div>
     </div>
-</div>
-{% endif %}
+    {% endif %}
 
-{% if trend %}
-<div class="card-pro">
-    <div class="card-pro-header"><span class="card-pro-title">{% t "sales_trend" %}</span></div>
-    <div style="overflow-x:auto">
-        <table class="table-pro">
-            <thead><tr><th>{% t "period" %}</th><th>{% t "revenue" %}</th><th>{% t "transactions" %}</th><th>{% t "avg_sale" %}</th></tr></thead>
-            <tbody>
-                {% for row in trend %}
-                <tr>
-                    <td class="fw-500">{{ row.period|date:"M Y" }}</td>
-                    <td class="fw-600">{{ row.total_sales|floatformat:0 }}</td>
-                    <td>{{ row.count }}</td>
-                    <td>{{ row.avg|floatformat:0 }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
+    {% if trend %}
+    <div class="srep-panel">
+      <div class="srep-panel-head">
+        <h2 class="srep-panel-title">
+          <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
+          {% t "sales_trend" %}
+        </h2>
+      </div>
+      <div class="srep-table-wrap">
+        <table class="srep-table">
+          <thead>
+            <tr>
+              <th>{% t "period" %}</th>
+              <th class="is-num">{% t "revenue" %}</th>
+              <th class="is-num">{% t "transactions" %}</th>
+              <th class="is-num">{% t "avg_sale" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in trend %}
+            <tr>
+              <td class="srep-cell-primary">{{ row.period|date:"m.Y" }}</td>
+              <td class="is-num srep-cell-amount">{{ row.total_sales|default:0|uzs }}</td>
+              <td class="is-num">{{ row.count }}</td>
+              <td class="is-num">{{ row.avg|default:0|uzs }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
         </table>
+      </div>
     </div>
+    {% endif %}
+  {% else %}
+  <div class="srep-empty-panel">
+    {% include "reports/_empty_state.html" with compact=True hint_uz="Tanlangan davr bo'yicha batafsil savdo ma'lumotlari topilmadi" hint_uz_cyr="Танланган давр бўйича батафсил савдо маълумотлари топилмади" hint_ru="Подробные данные о продажах за выбранный период не найдены" hint_en="No detailed sales data found for the selected period" %}
+  </div>
+  {% endif %}
 </div>
-{% endif %}
- </div>
 {% endblock %}

@@ -3,166 +3,932 @@
 
 {% block title %}{% t "wms_dashboard" %} | SKLAT PRO{% endblock %}
 
-{% block content %}
-<div class="wms-dashboard" style="max-width: 1200px; margin: 0 auto; padding: var(--sp-6) var(--sp-4);">
-  <div class="page-header" style="margin-bottom: var(--sp-8);">
-    <h1 style="font-size: var(--text-3xl); font-weight: 700; color: var(--color-text-primary); margin: 0;">{% t "wms_dashboard" %}</h1>
-  </div>
-
-  <div class="stats-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); margin-bottom: var(--sp-8);">
-    <div class="stat-card stat-card--primary" style="background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--sp-5); display: flex; align-items: flex-start; gap: var(--sp-4);">
-      <div class="stat-icon stat-icon--primary" style="width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--color-primary-subtle); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-        <i class="bi bi-truck" style="font-size: 1.5rem; color: var(--color-primary);"></i>
-      </div>
-      <div class="stat-content">
-        <p style="font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0 0 var(--sp-1) 0;">{% t "receiving_today" %}</p>
-        <p style="font-size: var(--text-2xl); font-weight: 700; color: var(--color-text-primary); margin: 0;">{{ receiving_today }}</p>
-      </div>
-    </div>
-
-    <div class="stat-card stat-card--warning" style="background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--sp-5); display: flex; align-items: flex-start; gap: var(--sp-4);">
-      <div class="stat-icon stat-icon--warning" style="width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--color-warning-subtle); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-        <i class="bi bi-arrow-down-circle" style="font-size: 1.5rem; color: var(--color-warning);"></i>
-      </div>
-      <div class="stat-content">
-        <p style="font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0 0 var(--sp-1) 0;">{% t "pending_putaway" %}</p>
-        <p style="font-size: var(--text-2xl); font-weight: 700; color: var(--color-text-primary); margin: 0;">{{ pending_putaway }}</p>
-      </div>
-    </div>
-
-    <div class="stat-card stat-card--info" style="background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--sp-5); display: flex; align-items: flex-start; gap: var(--sp-4);">
-      <div class="stat-icon stat-icon--info" style="width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--color-info-subtle); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-        <i class="bi bi-list-task" style="font-size: 1.5rem; color: var(--color-info);"></i>
-      </div>
-      <div class="stat-content">
-        <p style="font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0 0 var(--sp-1) 0;">{% t "pending_picking" %}</p>
-        <p style="font-size: var(--text-2xl); font-weight: 700; color: var(--color-text-primary); margin: 0;">{{ pending_picking }}</p>
-      </div>
-    </div>
-
-    <div class="stat-card stat-card--success" style="background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--sp-5); display: flex; align-items: flex-start; gap: var(--sp-4);">
-      <div class="stat-icon stat-icon--success" style="width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--color-success-subtle); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-        <i class="bi bi-box" style="font-size: 1.5rem; color: var(--color-success);"></i>
-      </div>
-      <div class="stat-content">
-        <p style="font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0 0 var(--sp-1) 0;">{% t "pending_packing" %}</p>
-        <p style="font-size: var(--text-2xl); font-weight: 700; color: var(--color-text-primary); margin: 0;">{{ pending_packing }}</p>
-      </div>
-    </div>
-
-    <div class="stat-card stat-card--primary" style="background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--sp-5); display: flex; align-items: flex-start; gap: var(--sp-4);">
-      <div class="stat-icon stat-icon--primary" style="width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--color-primary-subtle); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-        <i class="bi bi-send" style="font-size: 1.5rem; color: var(--color-primary);"></i>
-      </div>
-      <div class="stat-content">
-        <p style="font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0 0 var(--sp-1) 0;">{% t "ready_to_ship" %}</p>
-        <p style="font-size: var(--text-2xl); font-weight: 700; color: var(--color-text-primary); margin: 0;">{{ ready_to_ship_count }}</p>
-      </div>
-    </div>
-
-    <div class="stat-card stat-card--warning" style="background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--sp-5); display: flex; align-items: flex-start; gap: var(--sp-4);">
-      <div class="stat-icon stat-icon--warning" style="width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--color-warning-subtle); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-        <i class="bi bi-arrow-left-right" style="font-size: 1.5rem; color: var(--color-warning);"></i>
-      </div>
-      <div class="stat-content">
-        <p style="font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0 0 var(--sp-1) 0;">{% t "pending_transfers" %}</p>
-        <p style="font-size: var(--text-2xl); font-weight: 700; color: var(--color-text-primary); margin: 0;">{{ pending_transfers_count }}</p>
-      </div>
-    </div>
-
-    <div class="stat-card stat-card--info" style="background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--sp-5); display: flex; align-items: flex-start; gap: var(--sp-4);">
-      <div class="stat-icon stat-icon--info" style="width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--color-info-subtle); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-        <i class="bi bi-clipboard-check" style="font-size: 1.5rem; color: var(--color-info);"></i>
-      </div>
-      <div class="stat-content">
-        <p style="font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0 0 var(--sp-1) 0;">{% t "pending_tasks" %}</p>
-        <p style="font-size: var(--text-2xl); font-weight: 700; color: var(--color-text-primary); margin: 0;">{{ pending_tasks }}</p>
-      </div>
-    </div>
-
-    <div class="stat-card stat-card--danger" style="background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--sp-5); display: flex; align-items: flex-start; gap: var(--sp-4);">
-      <div class="stat-icon stat-icon--danger" style="width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--color-danger-subtle); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-        <i class="bi bi-exclamation-triangle" style="font-size: 1.5rem; color: var(--color-danger);"></i>
-      </div>
-      <div class="stat-content">
-        <p style="font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0 0 var(--sp-1) 0;">{% t "low_stock" %}</p>
-        <p style="font-size: var(--text-2xl); font-weight: 700; color: var(--color-text-primary); margin: 0;">{{ low_stock_count }}</p>
-      </div>
-    </div>
-
-    <div class="stat-card stat-card--warning" style="background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--sp-5); display: flex; align-items: flex-start; gap: var(--sp-4);">
-      <div class="stat-icon stat-icon--warning" style="width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--color-warning-subtle); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-        <i class="bi bi-clock-history" style="font-size: 1.5rem; color: var(--color-warning);"></i>
-      </div>
-      <div class="stat-content">
-        <p style="font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0 0 var(--sp-1) 0;">{% t "near_expiry" %}</p>
-        <p style="font-size: var(--text-2xl); font-weight: 700; color: var(--color-text-primary); margin: 0;">{{ near_expiry_count }}</p>
-      </div>
-    </div>
-
-    <div class="stat-card stat-card--danger" style="background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--sp-5); display: flex; align-items: flex-start; gap: var(--sp-4);">
-      <div class="stat-icon stat-icon--danger" style="width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--color-danger-subtle); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-        <i class="bi bi-x-octagon" style="font-size: 1.5rem; color: var(--color-danger);"></i>
-      </div>
-      <div class="stat-content">
-        <p style="font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0 0 var(--sp-1) 0;">{% t "damaged" %}</p>
-        <p style="font-size: var(--text-2xl); font-weight: 700; color: var(--color-text-primary); margin: 0;">{{ damaged_count }}</p>
-      </div>
-    </div>
-
-    <div class="stat-card stat-card--warning" style="background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--sp-5); display: flex; align-items: flex-start; gap: var(--sp-4);">
-      <div class="stat-icon stat-icon--warning" style="width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--color-warning-subtle); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-        <i class="bi bi-shield-exclamation" style="font-size: 1.5rem; color: var(--color-warning);"></i>
-      </div>
-      <div class="stat-content">
-        <p style="font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0 0 var(--sp-1) 0;">{% t "quarantine" %}</p>
-        <p style="font-size: var(--text-2xl); font-weight: 700; color: var(--color-text-primary); margin: 0;">{{ quarantine_count }}</p>
-      </div>
-    </div>
-  </div>
-
-  <div class="quick-actions" style="background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--sp-6);">
-    <h2 style="font-size: var(--text-lg); font-weight: 600; color: var(--color-text-primary); margin: 0 0 var(--sp-5) 0;">{% t "quick_actions" %}</h2>
-    <div class="quick-actions-grid" style="display: flex; flex-wrap: wrap; gap: var(--sp-3);">
-      <a href="{% url 'warehouses:receiving_list' %}" class="btn btn--primary" style="display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5); border-radius: var(--radius-md); background: var(--color-primary); color: var(--color-btn-primary-text); text-decoration: none; font-weight: 500; font-size: var(--text-sm); transition: background 0.2s;">
-        <i class="bi bi-truck"></i> {% t "receiving" %}
-      </a>
-      <a href="{% url 'warehouses:picking_list' %}" class="btn btn--info" style="display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5); border-radius: var(--radius-md); background: var(--color-info); color: var(--color-btn-info-text); text-decoration: none; font-weight: 500; font-size: var(--text-sm); transition: background 0.2s;">
-        <i class="bi bi-list-task"></i> {% t "picking" %}
-      </a>
-      <a href="{% url 'warehouses:packing_list' %}" class="btn btn--success" style="display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5); border-radius: var(--radius-md); background: var(--color-success); color: var(--color-btn-success-text); text-decoration: none; font-weight: 500; font-size: var(--text-sm); transition: background 0.2s;">
-        <i class="bi bi-box"></i> {% t "packing" %}
-      </a>
-      <a href="{% url 'warehouses:shipment_list' %}" class="btn btn--primary" style="display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5); border-radius: var(--radius-md); background: var(--color-primary); color: var(--color-btn-primary-text); text-decoration: none; font-weight: 500; font-size: var(--text-sm); transition: background 0.2s;">
-        <i class="bi bi-send"></i> {% t "shipping" %}
-      </a>
-      <a href="{% url 'warehouses:transfer_list' %}" class="btn btn--warning" style="display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5); border-radius: var(--radius-md); background: var(--color-warning); color: var(--color-btn-warning-text); text-decoration: none; font-weight: 500; font-size: var(--text-sm); transition: background 0.2s;">
-        <i class="bi bi-arrow-left-right"></i> {% t "transfers" %}
-      </a>
-      <a href="{% url 'warehouses:task_list' %}" class="btn btn--info" style="display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5); border-radius: var(--radius-md); background: var(--color-info); color: var(--color-btn-info-text); text-decoration: none; font-weight: 500; font-size: var(--text-sm); transition: background 0.2s;">
-        <i class="bi bi-clipboard-check"></i> {% t "tasks" %}
-      </a>
-    </div>
-  </div>
-</div>
-
+{% block extra_css %}
 <style>
-  @media (max-width: 768px) {
-    .stats-grid {
-      grid-template-columns: 1fr !important;
+  .wms-page {
+    max-width: var(--content-max-width);
+    margin: 0 auto;
+    padding: var(--sp-6) var(--sp-4) var(--sp-10);
+  }
+
+  .wms-section {
+    margin-bottom: var(--sp-8);
+  }
+
+  .wms-section:last-child {
+    margin-bottom: 0;
+  }
+
+  .wms-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-4);
+  }
+
+  .wms-section-title {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.015em;
+    line-height: var(--leading-tight);
+  }
+
+  .wms-section-meta {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  /* Summary metrics strip in hero subtitle/meta */
+  .wms-overview-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-6);
+  }
+
+  .wms-overview-item {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xs);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .wms-overview-item:hover {
+    border-color: var(--primary-300);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .wms-overview-item:focus-visible {
+    outline: none;
+    border-color: var(--border-focus);
+    box-shadow: var(--shadow-focus);
+  }
+
+  .wms-overview-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-md);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: var(--text-lg);
+    background: var(--bg-surface-hover);
+    color: var(--text-secondary);
+  }
+
+  .wms-overview-body {
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    width: 100%;
+  }
+
+  .wms-overview-label {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wms-overview-value {
+    font-size: var(--text-xl);
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--leading-tight);
+  }
+
+  /* Primary workflow KPI grid: 3x2 on desktop, 2x3 tablet, 1 col mobile */
+  .wms-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-4);
+  }
+
+  /* Risk / alerts KPI grid: 4x1 on desktop, 2x2 tablet, 1 col mobile */
+  .wms-risk-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-4);
+  }
+
+  .wms-card {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    min-height: 112px;
+    padding: var(--sp-5) var(--sp-6);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xs);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+  }
+
+  .wms-card:hover {
+    border-color: var(--primary-300);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .wms-card:focus-visible {
+    outline: none;
+    border-color: var(--border-focus);
+    box-shadow: var(--shadow-focus);
+  }
+
+  .wms-card:active {
+    background-color: var(--bg-surface-hover);
+  }
+
+  .wms-card-body {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-1);
+  }
+
+  .wms-card-label {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-muted);
+    line-height: var(--leading-normal);
+  }
+
+  .wms-card-value {
+    margin: auto 0 0;
+    font-size: var(--text-3xl);
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.025em;
+    line-height: var(--leading-tight);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wms-card-hint {
+    margin: 0;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--text-muted);
+    line-height: var(--leading-normal);
+  }
+
+  .wms-risk-grid .wms-card {
+    padding: var(--sp-4) var(--sp-5);
+    gap: var(--sp-3);
+  }
+
+  .wms-risk-grid .wms-card-icon {
+    width: 40px;
+    height: 40px;
+    font-size: var(--text-lg);
+  }
+
+  .wms-card-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-lg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: var(--text-xl);
+  }
+
+  .wms-card-icon--primary {
+    background: var(--primary-50);
+    color: var(--primary-600);
+  }
+
+  .wms-card-icon--info {
+    background: var(--info-50);
+    color: var(--info-600);
+  }
+
+  .wms-card-icon--success {
+    background: var(--success-50);
+    color: var(--success-600);
+  }
+
+  .wms-card-icon--warning {
+    background: var(--warning-50);
+    color: var(--warning-700);
+  }
+
+  .wms-card-icon--danger {
+    background: var(--danger-50);
+    color: var(--danger-600);
+  }
+
+  /* Subtle left accent only when an alert card actually has items > 0 */
+  .wms-card--alert-warning.is-active {
+    border-left: 3px solid var(--warning-500);
+  }
+
+  .wms-card--alert-warning.is-active .wms-card-value {
+    color: var(--warning-700);
+  }
+
+  .wms-card--alert-danger.is-active {
+    border-left: 3px solid var(--danger-500);
+  }
+
+  .wms-card--alert-danger.is-active .wms-card-value {
+    color: var(--danger-700);
+  }
+
+  /* Dark-mode icon tint refinement using existing tokens */
+  [data-theme="dark"] .wms-card-icon--primary {
+    background: rgba(99, 102, 241, 0.16);
+    color: var(--primary-300);
+  }
+
+  [data-theme="dark"] .wms-card-icon--info {
+    background: rgba(59, 130, 246, 0.16);
+    color: var(--info-300);
+  }
+
+  [data-theme="dark"] .wms-card-icon--success {
+    background: rgba(34, 197, 94, 0.16);
+    color: var(--success-500);
+  }
+
+  [data-theme="dark"] .wms-card-icon--warning {
+    background: rgba(245, 158, 11, 0.16);
+    color: var(--warning-500);
+  }
+
+  [data-theme="dark"] .wms-card-icon--danger {
+    background: rgba(239, 68, 68, 0.16);
+    color: var(--danger-400);
+  }
+
+  [data-theme="dark"] .wms-card--alert-warning.is-active .wms-card-value {
+    color: var(--warning-500);
+  }
+
+  [data-theme="dark"] .wms-card--alert-danger.is-active .wms-card-value {
+    color: var(--danger-400);
+  }
+
+  /* Quick Actions Grid */
+  .wms-actions-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xs);
+    padding: var(--sp-6);
+  }
+
+  .wms-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--sp-3);
+  }
+
+  .wms-action-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-2);
+    min-height: 84px;
+    padding: var(--sp-4) var(--sp-3);
+    background: var(--bg-page);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg);
+    color: var(--text-primary);
+    text-decoration: none;
+    text-align: center;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: var(--leading-tight);
+    transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+  }
+
+  .wms-action-tile i {
+    font-size: var(--text-xl);
+    color: var(--text-secondary);
+    transition: color var(--transition-fast);
+  }
+
+  .wms-action-tile:hover {
+    background: var(--primary-50);
+    border-color: var(--primary-300);
+    color: var(--primary-700);
+  }
+
+  .wms-action-tile:hover i {
+    color: var(--primary-600);
+  }
+
+  .wms-action-tile:focus-visible {
+    outline: none;
+    border-color: var(--border-focus);
+    box-shadow: var(--shadow-focus);
+  }
+
+  .wms-action-tile:active {
+    background: var(--primary-100);
+  }
+
+  [data-theme="dark"] .wms-action-tile:hover {
+    background: rgba(99, 102, 241, 0.14);
+    border-color: var(--primary-400);
+    color: var(--primary-200);
+  }
+
+  [data-theme="dark"] .wms-action-tile:hover i {
+    color: var(--primary-300);
+  }
+
+  /* Recent Activity 3-column grid */
+  .wms-activity-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-4);
+  }
+
+  .wms-panel {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xs);
+    overflow: hidden;
+  }
+
+  .wms-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: var(--sp-4) var(--sp-5);
+    border-bottom: 1px solid var(--border-default);
+  }
+
+  .wms-panel-title {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    font-size: var(--text-base);
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .wms-panel-title i {
+    color: var(--text-muted);
+    font-size: var(--text-lg);
+  }
+
+  .wms-panel-link {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-link);
+    text-decoration: none;
+    white-space: nowrap;
+    border-radius: var(--radius-sm);
+    padding: var(--sp-1) var(--sp-2);
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+  }
+
+  .wms-panel-link:hover {
+    color: var(--text-link-hover);
+    background: var(--primary-50);
+  }
+
+  .wms-panel-link:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+
+  .wms-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex: 1;
+  }
+
+  .wms-list-item + .wms-list-item {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .wms-list-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-5);
+    text-decoration: none;
+    color: inherit;
+    transition: background-color var(--transition-fast);
+  }
+
+  .wms-list-link:hover {
+    background: var(--bg-surface-hover);
+  }
+
+  .wms-list-link:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--border-focus);
+  }
+
+  .wms-list-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .wms-list-ref {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wms-list-sub {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wms-status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--sp-1) var(--sp-2);
+    border-radius: var(--radius-full);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--gray-100);
+    color: var(--gray-700);
+  }
+
+  .wms-status-badge--success {
+    background: var(--success-100);
+    color: var(--success-700);
+  }
+
+  .wms-status-badge--warning {
+    background: var(--warning-100);
+    color: var(--warning-700);
+  }
+
+  .wms-status-badge--info {
+    background: var(--info-100);
+    color: var(--info-700);
+  }
+
+  .wms-status-badge--danger {
+    background: var(--danger-100);
+    color: var(--danger-700);
+  }
+
+  [data-theme="dark"] .wms-status-badge {
+    background: var(--gray-800);
+    color: var(--gray-200);
+  }
+
+  .wms-empty {
+    padding: var(--sp-8) var(--sp-5);
+    text-align: center;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .wms-empty i {
+    display: block;
+    font-size: var(--text-2xl);
+    margin-bottom: var(--sp-2);
+    color: var(--text-disabled);
+  }
+
+  .wms-empty-text {
+    margin: 0;
+    font-weight: 500;
+  }
+
+  /* Responsive breakpoints */
+  @media (max-width: 1120px) {
+    .wms-actions-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    .quick-actions-grid {
-      flex-direction: column;
+
+    .wms-risk-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .quick-actions-grid .btn {
-      width: 100%;
-      justify-content: center;
+
+    .wms-activity-grid {
+      grid-template-columns: 1fr;
     }
   }
-  @media (min-width: 769px) and (max-width: 1024px) {
-    .stats-grid {
-      grid-template-columns: repeat(2, 1fr) !important;
+
+  @media (max-width: 900px) {
+    .wms-kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .wms-overview-strip {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .wms-page {
+      padding: var(--sp-4) var(--sp-3) var(--sp-8);
+    }
+
+    .wms-section {
+      margin-bottom: var(--sp-6);
+    }
+
+    .wms-overview-strip {
+      grid-template-columns: 1fr;
+      gap: var(--sp-2);
+    }
+
+    .wms-kpi-grid,
+    .wms-risk-grid {
+      grid-template-columns: 1fr;
+      gap: var(--sp-3);
+    }
+
+    .wms-card {
+      padding: var(--sp-5);
+      min-height: 96px;
+    }
+
+    .wms-actions-card {
+      padding: var(--sp-4);
+    }
+
+    .wms-actions-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--sp-2);
+    }
+
+    .wms-action-tile {
+      min-height: 76px;
+      padding: var(--sp-3) var(--sp-2);
+      font-size: var(--text-xs);
+    }
+
+    .wms-section-head {
+      flex-direction: column;
+      gap: var(--sp-1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wms-card,
+    .wms-overview-item,
+    .wms-action-tile,
+    .wms-panel-link,
+    .wms-list-link {
+      transition: none;
     }
   }
 </style>
+{% endblock %}
+
+{% block content %}
+<div class="wms-page">
+  {% url 'warehouses:receiving_create' as receiving_create_url %}
+  {% url 'warehouses:warehouse_list' as warehouse_list_url %}
+  {% include 'components/hero_header.html' with title_key="wms_dashboard" subtitle="Kundalik ombor jarayonlari va zaxira holati nazorati" action_url=receiving_create_url action_text="Yangi qabul" action_icon="bi-plus-lg" secondary_url=warehouse_list_url secondary_text="Omborlar" secondary_icon="bi-house-door" hide_stat=True %}
+
+  <!-- Infrastructure summary -->
+  <div class="wms-overview-strip" aria-label="Ombor umumiy ko'rsatkichlari">
+    <a href="{% url 'warehouses:warehouse_list' %}" class="wms-overview-item">
+      <span class="wms-overview-icon" aria-hidden="true">
+        <i class="bi bi-house-door"></i>
+      </span>
+      <div class="wms-overview-body">
+        <span class="wms-overview-label">Faol omborlar</span>
+        <span class="wms-overview-value">{{ total_warehouses|default:0 }}</span>
+      </div>
+    </a>
+
+    <a href="{% url 'warehouses:warehouse_list' %}" class="wms-overview-item">
+      <span class="wms-overview-icon" aria-hidden="true">
+        <i class="bi bi-geo-alt"></i>
+      </span>
+      <div class="wms-overview-body">
+        <span class="wms-overview-label">Saqlash joylari</span>
+        <span class="wms-overview-value">{{ total_locations|default:0 }}</span>
+      </div>
+    </a>
+
+    <a href="{% url 'product_list' %}" class="wms-overview-item">
+      <span class="wms-overview-icon" aria-hidden="true">
+        <i class="bi bi-boxes"></i>
+      </span>
+      <div class="wms-overview-body">
+        <span class="wms-overview-label">Jami mahsulotlar</span>
+        <span class="wms-overview-value">{{ total_products|default:0 }}</span>
+      </div>
+    </a>
+  </div>
+
+  <!-- Workflow KPIs (6 cards: 3x2 grid, zero orphans) -->
+  <section class="wms-section" aria-labelledby="wms-workflow-heading">
+    <div class="wms-section-head">
+      <h2 id="wms-workflow-heading" class="wms-section-title">Joriy jarayonlar</h2>
+      <span class="wms-section-meta">Qabuldan jo'natishgacha</span>
+    </div>
+
+    <div class="wms-kpi-grid">
+      <a href="{% url 'warehouses:receiving_list' %}" class="wms-card">
+        <div class="wms-card-body">
+          <p class="wms-card-label">{% t "receiving_today" %}</p>
+          <p class="wms-card-value">{{ receiving_today|default:0 }}</p>
+          <p class="wms-card-hint">Kutilayotgan qabullar</p>
+        </div>
+        <span class="wms-card-icon wms-card-icon--primary" aria-hidden="true">
+          <i class="bi bi-truck"></i>
+        </span>
+      </a>
+
+      <a href="{% url 'warehouses:putaway_list' %}" class="wms-card">
+        <div class="wms-card-body">
+          <p class="wms-card-label">Joylashtirish kutmoqda</p>
+          <p class="wms-card-value">{{ pending_putaway|default:0 }}</p>
+          <p class="wms-card-hint">Joyiga joylashtirish</p>
+        </div>
+        <span class="wms-card-icon wms-card-icon--warning" aria-hidden="true">
+          <i class="bi bi-arrow-down-circle"></i>
+        </span>
+      </a>
+
+      <a href="{% url 'warehouses:picking_list' %}" class="wms-card">
+        <div class="wms-card-body">
+          <p class="wms-card-label">{% t "pending_picking" %}</p>
+          <p class="wms-card-value">{{ pending_picking|default:0 }}</p>
+          <p class="wms-card-hint">Yig'ish ro'yxatlari</p>
+        </div>
+        <span class="wms-card-icon wms-card-icon--info" aria-hidden="true">
+          <i class="bi bi-list-task"></i>
+        </span>
+      </a>
+
+      <a href="{% url 'warehouses:packing_list' %}" class="wms-card">
+        <div class="wms-card-body">
+          <p class="wms-card-label">{% t "pending_packing" %}</p>
+          <p class="wms-card-value">{{ pending_packing|default:0 }}</p>
+          <p class="wms-card-hint">Qadoqlash jarayonida</p>
+        </div>
+        <span class="wms-card-icon wms-card-icon--success" aria-hidden="true">
+          <i class="bi bi-box-seam"></i>
+        </span>
+      </a>
+
+      <a href="{% url 'warehouses:shipment_list' %}" class="wms-card">
+        <div class="wms-card-body">
+          <p class="wms-card-label">{% t "ready_to_ship" %}</p>
+          <p class="wms-card-value">{{ ready_to_ship|default:0 }}</p>
+          <p class="wms-card-hint">Jo'natishga tayyor yuklar</p>
+        </div>
+        <span class="wms-card-icon wms-card-icon--primary" aria-hidden="true">
+          <i class="bi bi-send"></i>
+        </span>
+      </a>
+
+      <a href="{% url 'warehouses:transfer_list' %}" class="wms-card">
+        <div class="wms-card-body">
+          <p class="wms-card-label">{% t "pending_transfers_count" %}</p>
+          <p class="wms-card-value">{{ pending_transfers|default:0 }}</p>
+          <p class="wms-card-hint">Omborlararo ko'chirish</p>
+        </div>
+        <span class="wms-card-icon wms-card-icon--warning" aria-hidden="true">
+          <i class="bi bi-arrow-left-right"></i>
+        </span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Stock health & alerts (4 cards: 4x1 grid, zero orphans) -->
+  <section class="wms-section" aria-labelledby="wms-alerts-heading">
+    <div class="wms-section-head">
+      <h2 id="wms-alerts-heading" class="wms-section-title">Diqqat talab qiladiganlar</h2>
+      <span class="wms-section-meta">Zaxira va sifat nazorati</span>
+    </div>
+
+    <div class="wms-risk-grid">
+      <a href="{% url 'product_list' %}" class="wms-card wms-card--alert-danger{% if low_stock_products %} is-active{% endif %}">
+        <div class="wms-card-body">
+          <p class="wms-card-label">{% t "low_stock" %}</p>
+          <p class="wms-card-value">{{ low_stock_products|default:0 }}</p>
+          <p class="wms-card-hint">Minimal me'yordan kam</p>
+        </div>
+        <span class="wms-card-icon wms-card-icon--danger" aria-hidden="true">
+          <i class="bi bi-exclamation-triangle"></i>
+        </span>
+      </a>
+
+      <a href="{% url 'warehouses:batch_list' %}" class="wms-card wms-card--alert-warning{% if near_expiry %} is-active{% endif %}">
+        <div class="wms-card-body">
+          <p class="wms-card-label">{% t "near_expiry" %}</p>
+          <p class="wms-card-value">{{ near_expiry|default:0 }}</p>
+          <p class="wms-card-hint">30 kun ichida tugaydi</p>
+        </div>
+        <span class="wms-card-icon wms-card-icon--warning" aria-hidden="true">
+          <i class="bi bi-clock-history"></i>
+        </span>
+      </a>
+
+      <a href="{% url 'warehouses:damaged_list' %}" class="wms-card wms-card--alert-danger{% if damaged_count %} is-active{% endif %}">
+        <div class="wms-card-body">
+          <p class="wms-card-label">{% t "damaged" %}</p>
+          <p class="wms-card-value">{{ damaged_count|default:0 }}</p>
+          <p class="wms-card-hint">Bugun qayd etilgan</p>
+        </div>
+        <span class="wms-card-icon wms-card-icon--danger" aria-hidden="true">
+          <i class="bi bi-x-octagon"></i>
+        </span>
+      </a>
+
+      <a href="{% url 'warehouses:quarantine_list' %}" class="wms-card wms-card--alert-warning{% if quarantine_count %} is-active{% endif %}">
+        <div class="wms-card-body">
+          <p class="wms-card-label">{% t "quarantine" %}</p>
+          <p class="wms-card-value">{{ quarantine_count|default:0 }}</p>
+          <p class="wms-card-hint">Tekshiruv kutilmoqda</p>
+        </div>
+        <span class="wms-card-icon wms-card-icon--warning" aria-hidden="true">
+          <i class="bi bi-shield-exclamation"></i>
+        </span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Quick Actions -->
+  <section class="wms-section" aria-labelledby="wms-actions-heading">
+    <div class="wms-actions-card">
+      <div class="wms-section-head">
+        <h2 id="wms-actions-heading" class="wms-section-title">{% t "quick_actions" %}</h2>
+      </div>
+      <div class="wms-actions-grid">
+        <a href="{% url 'warehouses:receiving_list' %}" class="wms-action-tile">
+          <i class="bi bi-truck" aria-hidden="true"></i>
+          <span>{% t "receiving" %}</span>
+        </a>
+        <a href="{% url 'warehouses:picking_list' %}" class="wms-action-tile">
+          <i class="bi bi-list-task" aria-hidden="true"></i>
+          <span>Yig'ish</span>
+        </a>
+        <a href="{% url 'warehouses:packing_list' %}" class="wms-action-tile">
+          <i class="bi bi-box-seam" aria-hidden="true"></i>
+          <span>Qadoqlash</span>
+        </a>
+        <a href="{% url 'warehouses:shipment_list' %}" class="wms-action-tile">
+          <i class="bi bi-send" aria-hidden="true"></i>
+          <span>Jo'natish</span>
+        </a>
+        <a href="{% url 'warehouses:transfer_list' %}" class="wms-action-tile">
+          <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+          <span>{% t "transfers" %}</span>
+        </a>
+        <a href="{% url 'warehouses:task_list' %}" class="wms-action-tile">
+          <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+          <span>{% t "tasks" %}</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent Activity -->
+  <section class="wms-section" aria-labelledby="wms-activity-heading">
+    <div class="wms-section-head">
+      <h2 id="wms-activity-heading" class="wms-section-title">So'nggi operatsiyalar</h2>
+      <span class="wms-section-meta">Oxirgi 5 ta yozuv</span>
+    </div>
+
+    <div class="wms-activity-grid">
+      <div class="wms-panel">
+        <div class="wms-panel-head">
+          <h3 class="wms-panel-title">
+            <i class="bi bi-truck" aria-hidden="true"></i>
+            So'nggi qabullar
+          </h3>
+          <a href="{% url 'warehouses:receiving_list' %}" class="wms-panel-link">Barchasi</a>
+        </div>
+        {% if recent_receiving %}
+        <ul class="wms-list">
+          {% for item in recent_receiving %}
+          <li class="wms-list-item">
+            <a href="{% url 'warehouses:receiving_detail' item.pk %}" class="wms-list-link">
+              <div class="wms-list-main">
+                <span class="wms-list-ref">{{ item.reference }}</span>
+                <span class="wms-list-sub">{{ item.warehouse.name }}</span>
+              </div>
+              <span class="wms-status-badge{% if item.status == 'completed' or item.status == 'accepted' %} wms-status-badge--success{% elif item.status == 'cancelled' %} wms-status-badge--danger{% elif item.status == 'inspection' or item.status == 'partial' %} wms-status-badge--warning{% else %} wms-status-badge--info{% endif %}">
+                {{ item.get_status_display }}
+              </span>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="wms-empty">
+          <i class="bi bi-inbox" aria-hidden="true"></i>
+          <p class="wms-empty-text">Hozircha qabullar yo'q</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="wms-panel">
+        <div class="wms-panel-head">
+          <h3 class="wms-panel-title">
+            <i class="bi bi-list-task" aria-hidden="true"></i>
+            So'nggi yig'ishlar
+          </h3>
+          <a href="{% url 'warehouses:picking_list' %}" class="wms-panel-link">Barchasi</a>
+        </div>
+        {% if recent_pickings %}
+        <ul class="wms-list">
+          {% for item in recent_pickings %}
+          <li class="wms-list-item">
+            <a href="{% url 'warehouses:picking_detail' item.pk %}" class="wms-list-link">
+              <div class="wms-list-main">
+                <span class="wms-list-ref">{{ item.reference }}</span>
+                <span class="wms-list-sub">{{ item.warehouse.name }}</span>
+              </div>
+              <span class="wms-status-badge{% if item.status == 'completed' or item.status == 'picked' %} wms-status-badge--success{% elif item.status == 'cancelled' %} wms-status-badge--danger{% elif item.status == 'pending' or item.status == 'assigned' %} wms-status-badge--warning{% else %} wms-status-badge--info{% endif %}">
+                {{ item.get_status_display }}
+              </span>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="wms-empty">
+          <i class="bi bi-inbox" aria-hidden="true"></i>
+          <p class="wms-empty-text">Hozircha yig'ishlar yo'q</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="wms-panel">
+        <div class="wms-panel-head">
+          <h3 class="wms-panel-title">
+            <i class="bi bi-send" aria-hidden="true"></i>
+            So'nggi jo'natmalar
+          </h3>
+          <a href="{% url 'warehouses:shipment_list' %}" class="wms-panel-link">Barchasi</a>
+        </div>
+        {% if recent_shipments %}
+        <ul class="wms-list">
+          {% for item in recent_shipments %}
+          <li class="wms-list-item">
+            <a href="{% url 'warehouses:shipment_detail' item.pk %}" class="wms-list-link">
+              <div class="wms-list-main">
+                <span class="wms-list-ref">{{ item.reference }}</span>
+                <span class="wms-list-sub">{{ item.warehouse.name }}</span>
+              </div>
+              <span class="wms-status-badge{% if item.status == 'delivered' or item.status == 'shipped' %} wms-status-badge--success{% elif item.status == 'cancelled' %} wms-status-badge--danger{% elif item.status == 'ready' or item.status == 'packed' %} wms-status-badge--warning{% else %} wms-status-badge--info{% endif %}">
+                {{ item.get_status_display }}
+              </span>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="wms-empty">
+          <i class="bi bi-inbox" aria-hidden="true"></i>
+          <p class="wms-empty-text">Hozircha jo'natmalar yo'q</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+</div>
 {% endblock %}
