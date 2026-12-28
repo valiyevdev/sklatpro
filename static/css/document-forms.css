@@ -1,0 +1,224 @@
+.document-form-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+
+.document-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(17rem, 0.8fr);
+  align-items: stretch;
+  gap: var(--sp-6);
+}
+
+.document-form-panel {
+  min-width: 0;
+}
+
+.document-form-panel .card-pro-body {
+  padding: var(--sp-6);
+}
+
+.document-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+
+.document-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.document-field--wide {
+  grid-column: 1 / -1;
+}
+
+.document-field-label {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: var(--leading-normal);
+}
+
+.document-field-error {
+  color: var(--danger-600);
+  font-size: var(--text-sm);
+}
+
+.document-field .input-pro[aria-invalid="true"] {
+  border-color: var(--border-error);
+}
+
+.document-field .input-pro[aria-invalid="true"]:focus {
+  box-shadow: var(--shadow-focus-error);
+}
+
+.document-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 2.75rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.document-checkbox-label input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--primary-600);
+}
+
+.document-form-errors {
+  padding: var(--sp-4);
+  border: 1px solid var(--border-error);
+  border-radius: var(--radius-md);
+  color: var(--danger-700);
+  background: var(--danger-50);
+}
+
+.document-form-errors ul {
+  margin: 0;
+  padding-inline-start: var(--sp-5);
+}
+
+.document-total-list {
+  display: grid;
+  gap: var(--sp-4);
+  margin: 0;
+}
+
+.document-total-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.document-total-row dt {
+  color: var(--text-secondary);
+}
+
+.document-total-row dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.document-total-row--grand {
+  padding: var(--sp-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+}
+
+.document-total-row--grand dt,
+.document-total-row--grand dd {
+  color: var(--primary-700);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.document-items-header {
+  flex-wrap: wrap;
+}
+
+.document-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.document-items-table {
+  min-width: 62rem;
+}
+
+.document-items-table th,
+.document-items-table td {
+  vertical-align: middle;
+}
+
+.document-items-table .document-item-description {
+  min-width: 16rem;
+}
+
+.document-items-table .document-item-quantity {
+  min-width: 6rem;
+}
+
+.document-items-table .document-item-row-number {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.document-items-table .document-item-remove-cell {
+  text-align: center;
+}
+
+.document-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+}
+
+.template-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--sp-5);
+}
+
+.template-form-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.template-form-toggles .document-checkbox-label {
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.template-html-field {
+  margin-top: var(--sp-6);
+}
+
+.template-html-field textarea {
+  min-height: 20rem;
+  line-height: var(--leading-relaxed);
+}
+
+@media (max-width: 48rem) {
+  .document-form-grid,
+  .template-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 40rem) {
+  .document-form-panel .card-pro-body {
+    padding: var(--sp-5);
+  }
+
+  .document-field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .document-field--wide {
+    grid-column: auto;
+  }
+
+  .document-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .document-form-actions .btn-pro {
+    width: 100%;
+  }
+}

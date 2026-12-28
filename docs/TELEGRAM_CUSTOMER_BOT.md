@@ -55,7 +55,7 @@ Function konfiguratsiyasi `neon-functions/neon.ts` ichida. `npm run deploy` Func
 npm run deploy
 ```
 
-Chiqqan URL oxiriga `/api/webhook` qo‘shib `.env.local` faylidagi `TELEGRAM_WEBHOOK_URL` qiymatiga yozing. So‘ng webhook va BotFather command menyusini ro‘yxatdan o‘tkazing:
+Chiqqan URL oxiriga `/api/webhook` qo‘shib `.env.local` faylidagi `TELEGRAM_WEBHOOK_URL` qiymatiga yozing. So‘ng webhook va BotFather command menyusini ro‘yxatdan o‘tkazing. Webhook `message` va `callback_query` update’larini qabul qiladi; ikkinchisi inline tugmalar uchun kerak:
 
 ```powershell
 npm run set:webhook
@@ -71,6 +71,16 @@ Bot menyusida faqat `/status` — **Mening ma’lumotlarim** buyrug‘i ko‘rin
 - `/status` — ulangan mijozning do‘kondagi joriy holatini qayta ko‘rsatadi.
 - Eslatmalar muddatiga bir kun qolganda, to‘lov kuni va muddati o‘tgach har 7 kunda yuboriladi. Function Trigger `03:00 UTC` (Toshkent vaqti bilan `08:00`) ga qo‘yilgan, lekin dastlab o‘chirilgan bo‘ladi.
 - `/cancel` — davom etayotgan ro‘yxatdan o‘tishni bekor qiladi.
+
+## Admin guruhini ulash
+
+Botni guruhga admin qilishning o‘zi guruhni do‘konga bog‘lamaydi. Faol kompaniya UUID’si va bot username’i bilan bir martalik taklif yarating:
+
+```powershell
+python manage.py create_telegram_admin_invite <COMPANY_UUID> --bot-username sklatprobot
+```
+
+Buyruq chiqargan `/adminlink <TOKEN>` matnini bot admin bo‘lgan maqsadli guruhga yuboring. Taklifni faqat guruh admini ulashi mumkin va u 15 daqiqada tugaydi. Bot tasdiq xabarini yuborgach, yangi ulanish so‘rovlari o‘sha guruhga boradi. Mijoz o‘z so‘rovini tasdiqlay olmaydi.
 
 ## Davriy eslatmalarni yoqish
 

@@ -52,7 +52,7 @@ async function telegramCall(method, body) {
 await telegramCall('setWebhook', {
   url: process.env.TELEGRAM_WEBHOOK_URL,
   secret_token: secret,
-  allowed_updates: ['message'],
+  allowed_updates: ['message', 'callback_query'],
 });
 await telegramCall('setMyCommands', {
   commands: [

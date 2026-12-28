@@ -1,6 +1,88 @@
 {% extends "base.html" %}
 {% load i18n_tags %}
 {% block title %}Payment Providers - SKLAT PRO{% endblock %}
+{% block extra_css %}
+<style>
+    .payment-provider-form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-4);
+    }
+
+    .payment-provider-form-main {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+        align-items: end;
+        gap: var(--sp-4);
+    }
+
+    .payment-provider-form-options {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr);
+        align-items: end;
+        gap: var(--sp-4);
+    }
+
+    .payment-provider-form .input-pro-group {
+        min-width: 0;
+        margin-bottom: 0;
+    }
+
+    .payment-provider-form .input-pro {
+        min-width: 0;
+    }
+
+    .payment-provider-test-mode {
+        display: flex;
+        min-height: var(--sp-12);
+        align-items: center;
+        gap: var(--sp-2);
+        padding: var(--sp-2) var(--sp-3);
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-md);
+        color: var(--text-primary);
+        cursor: pointer;
+    }
+
+    .payment-provider-test-mode input {
+        width: var(--sp-4);
+        height: var(--sp-4);
+        flex-shrink: 0;
+        accent-color: var(--primary-600);
+    }
+
+    .payment-provider-test-mode:focus-within {
+        border-color: var(--border-focus);
+        box-shadow: var(--shadow-focus);
+    }
+
+    .payment-provider-submit {
+        align-self: end;
+    }
+
+    @media (max-width: 64rem) {
+        .payment-provider-form-main {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .payment-provider-submit {
+            grid-column: 1 / -1;
+        }
+    }
+
+    @media (max-width: 40rem) {
+        .payment-provider-form-main,
+        .payment-provider-form-options {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .payment-provider-submit {
+            grid-column: auto;
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}
 {% block content %}
 <div class="page-header">
     <div class="page-header-content">
@@ -25,17 +107,17 @@
 
 <div class="form-section" style="margin-bottom:var(--sp-6)">
     <h3 class="form-section-title"><i class="bi bi-plus-circle" style="margin-right:var(--sp-2)"></i>{% t "Add Payment Provider" %}</h3>
-    <form method="post">
+    <form method="post" id="paymentProviderForm" class="payment-provider-form">
         {% csrf_token %}
         <input type="hidden" name="action" value="create">
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:var(--sp-4);align-items:end">
-            <div class="input-pro-group" style="margin-bottom:0">
-                <label class="input-pro-label">{% t "Name" %} <span class="required">*</span></label>
-                <input type="text" name="name" class="input-pro" required placeholder="Masalan, Click">
+        <div class="payment-provider-form-main">
+            <div class="input-pro-group">
+                <label class="input-pro-label" for="paymentProviderName">{% t "Name" %} <span class="required">*</span></label>
+                <input type="text" id="paymentProviderName" name="name" class="input-pro" required placeholder="Masalan, Click" autocomplete="off">
             </div>
-            <div class="input-pro-group" style="margin-bottom:0">
-                <label class="input-pro-label">{% t "Provider Type" %} <span class="required">*</span></label>
-                <select name="provider_type" class="input-pro">
+            <div class="input-pro-group">
+                <label class="input-pro-label" for="paymentProviderType">{% t "Provider Type" %} <span class="required">*</span></label>
+                <select id="paymentProviderType" name="provider_type" class="input-pro" required>
                     <option value="click">{% t "Click" %}</option>
                     <option value="payme">{% t "Payme" %}</option>
                     <option value="uzum">{% t "Uzum Bank" %}</option>
@@ -43,26 +125,38 @@
                     <option value="manual">{% t "Manual" %}</option>
                 </select>
             </div>
-            <div class="input-pro-group" style="margin-bottom:0">
-                <label class="input-pro-label">{% t "Merchant ID" %}</label>
-                <input type="text" name="merchant_id" class="input-pro" placeholder="{% t 'Merchant ID' %}">
+            <div class="input-pro-group">
+                <label class="input-pro-label" for="paymentProviderMerchantId">{% t "Merchant ID" %}</label>
+                <input type="text" id="paymentProviderMerchantId" name="merchant_id" class="input-pro" placeholder="{% t 'Merchant ID' %}" autocomplete="off">
             </div>
-            <button type="submit" class="btn-pro btn-pro-primary" style="margin-bottom:0"><i class="bi bi-plus-lg"></i> {% t "Add" %}</button>
+            <button type="submit" class="btn-pro btn-pro-primary payment-provider-submit">
+                <i class="bi bi-plus-lg"></i>
+                {% t "Add" %}
+            </button>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4);margin-top:var(--sp-4)">
-            <div class="input-pro-group" style="margin-bottom:0">
-                <label class="input-pro-label">{% t "API URL" %}</label>
-                <input type="url" name="api_url" class="input-pro" placeholder="{% t 'https://...' %}">
+        <div class="payment-provider-form-options">
+            <div class="input-pro-group">
+                <label class="input-pro-label" for="paymentProviderApiUrl">{% t "API URL" %}</label>
+                <input type="url" id="paymentProviderApiUrl" name="api_url" class="input-pro" placeholder="{% t 'https://...' %}" autocomplete="url">
             </div>
-            <div class="input-pro-group" style="margin-bottom:0;display:flex;align-items:end;gap:var(--sp-3)">
-                <label style="display:flex;align-items:center;gap:var(--sp-2);cursor:pointer">
-                    <input type="checkbox" name="test_mode" style="width:16px;height:16px;accent-color:var(--primary-600)">
+            <div class="input-pro-group">
+                <label class="payment-provider-test-mode" for="paymentProviderTestMode">
+                    <input type="checkbox" id="paymentProviderTestMode" name="test_mode">
                     <span class="input-pro-label" style="margin-bottom:0">{% t "Test Mode" %}</span>
                 </label>
             </div>
         </div>
     </form>
 </div>
+
+<script>
+document.getElementById('paymentProviderForm').addEventListener('submit', function() {
+    const submitButton = this.querySelector('[type="submit"]');
+    submitButton.disabled = true;
+    submitButton.classList.add('btn-pro-loading');
+    submitButton.setAttribute('aria-busy', 'true');
+});
+</script>
 
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:var(--sp-4)">
     {% for pp in providers %}

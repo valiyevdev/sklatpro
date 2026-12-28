@@ -1084,8 +1084,6 @@ JavaScript and only worked because no label happened to contain a quote.)
 {% endcomment %}
 {% if category_counts %}{{ category_counts|json_script:"dbdCategoryData" }}{% endif %}
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"
-        onerror="window.__dbdChartFailed=true"></script>
 <script>
 (function () {
     'use strict';

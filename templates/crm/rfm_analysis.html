@@ -4,30 +4,39 @@
 {% block title %}{% t "rfm_analysis" %} — CRM — SKLAT PRO{% endblock %}
 
 {% block content %}
-<div class="breadcrumb-pro">
-    <a href="{% url 'crm:customer_crm_list' %}">CRM</a>
-    <span class="separator">/</span>
-    <span class="current">{% t "rfm_analysis" %}</span>
-</div>
+{% include 'components/hero_header.html' with title_key="rfm_analysis" subtitle="Mijozlarni xarid qilishi va qiymati bo'yicha segmentlash" stat_text=total_analyzed stat_icon="bi-people" action_button_id="rfmRunButton" action_text_key="run_analysis" action_icon="bi-arrow-repeat" %}
 
-<div class="page-header">
-    <div class="page-header-content">
-        <h1 class="page-title"><i class="bi bi-graph-up-arrow" style="color:var(--primary-500)"></i> {% t "rfm_analysis" %}</h1>
-        <p class="page-subtitle">{{ total_analyzed }} {% t "customers_analyzed" %}</p>
-    </div>
-    <div class="page-actions">
-        <a href="{% url 'crm:rfm_analyze' %}" class="btn-pro btn-pro-primary" onclick="event.preventDefault();document.getElementById('rfmRunForm').submit();">
-            <i class="bi bi-play-circle"></i> {% t "run_analysis" %}
-        </a>
-    </div>
-</div>
+<style>
+.rfm-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-4);
+}
+.rfm-stat { min-height: 92px; align-items: center; }
+.rfm-filter { min-width: 180px; }
+.rfm-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.rfm-table { min-width: 760px; }
+.rfm-score { font-variant-numeric: tabular-nums; }
+@media (max-width: 768px) {
+    .rfm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+}
+@media (max-width: 480px) {
+    .rfm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rfm-info-row { align-items: flex-start; }
+    .rfm-info-copy { min-width: 0; }
+    .rfm-info-copy .text-pro-sm span { display: flex !important; margin: 0 0 var(--sp-1) !important; }
+    .rfm-card-header { align-items: stretch; }
+    .rfm-filter-form { width: 100%; }
+    .rfm-filter { width: 100%; min-width: 0; }
+}
+</style>
 
 <!-- RFM Info Card -->
 <div class="card-pro mb-6" style="border-left:4px solid var(--primary-500)">
     <div class="card-pro-body">
-        <div class="d-flex align-center gap-3">
+        <div class="d-flex align-center gap-3 rfm-info-row">
             <div class="stat-card-icon primary" style="width:40px;height:40px;font-size:1rem"><i class="bi bi-info-circle"></i></div>
-            <div>
+            <div class="rfm-info-copy">
                 <div class="fw-600 mb-1">{% t "how_rfm_works" %}</div>
                 <div class="text-pro-sm text-pro-muted" style="line-height:1.6">
                     <span class="d-flex align-center gap-1" style="display:inline-flex;margin-right:var(--sp-4)">
@@ -46,73 +55,74 @@
 </div>
 
 <!-- Segment Summary Cards -->
-<div class="grid grid-4 mb-6" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
-    <div class="stat-card">
+<div class="rfm-stats mb-6">
+    <div class="stat-card rfm-stat">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "champions" %}</div>
             <div class="stat-card-value">{{ segment_counts.champions|default:0 }}</div>
         </div>
         <div class="stat-card-icon success"><i class="bi bi-trophy"></i></div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card rfm-stat">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "loyal" %}</div>
             <div class="stat-card-value">{{ segment_counts.loyal|default:0 }}</div>
         </div>
         <div class="stat-card-icon info"><i class="bi bi-heart"></i></div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card rfm-stat">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "potential_loyalists" %}</div>
             <div class="stat-card-value">{{ segment_counts.potential_loyalists|default:0 }}</div>
         </div>
         <div class="stat-card-icon primary"><i class="bi bi-rocket"></i></div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card rfm-stat">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "new_customers" %}</div>
             <div class="stat-card-value">{{ segment_counts.new_customers|default:0 }}</div>
         </div>
         <div class="stat-card-icon success"><i class="bi bi-person-plus"></i></div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card rfm-stat">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "at_risk" %}</div>
             <div class="stat-card-value">{{ segment_counts.at_risk|default:0 }}</div>
         </div>
         <div class="stat-card-icon warning"><i class="bi bi-exclamation-triangle"></i></div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card rfm-stat">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "need_attention" %}</div>
             <div class="stat-card-value">{{ segment_counts.need_attention|default:0 }}</div>
         </div>
         <div class="stat-card-icon warning"><i class="bi bi-bell"></i></div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card rfm-stat">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "lost" %}</div>
             <div class="stat-card-value">{{ segment_counts.lost|default:0 }}</div>
         </div>
         <div class="stat-card-icon danger"><i class="bi bi-person-x"></i></div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card rfm-stat">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "others" %}</div>
             <div class="stat-card-value">{{ segment_counts.others|default:0 }}</div>
         </div>
-        <div class="stat-card-icon neutral"><i class="bi bi-three-dots"></i></div>
+        <div class="stat-card-icon neutral"><i class="bi bi-three-dots" aria-hidden="true"></i></div>
     </div>
 </div>
 
 <!-- RFM Table -->
 <div class="card-pro">
-    <div class="card-pro-header">
+    <div class="card-pro-header rfm-card-header">
         <div>
             <span class="card-pro-title"><i class="bi bi-table" style="color:var(--primary-600)"></i> {% t "customer_scores" %}</span>
         </div>
-        <form method="get" class="d-flex gap-2">
-            <select class="input-pro" name="segment" style="width:auto">
+        <form method="get" class="d-flex gap-2 rfm-filter-form">
+            <label class="sr-only" for="rfmSegmentFilter">{% t "rfm_segment" %}</label>
+            <select class="input-pro rfm-filter" id="rfmSegmentFilter" name="segment">
                 <option value="">{% t "all_segments" %}</option>
                 <option value="champions" {% if request.GET.segment == "champions" %}selected{% endif %}>{% t "champions" %}</option>
                 <option value="loyal" {% if request.GET.segment == "loyal" %}selected{% endif %}>{% t "loyal" %}</option>
@@ -122,11 +132,11 @@
                 <option value="need_attention" {% if request.GET.segment == "need_attention" %}selected{% endif %}>{% t "need_attention" %}</option>
                 <option value="lost" {% if request.GET.segment == "lost" %}selected{% endif %}>{% t "lost" %}</option>
             </select>
-            <button type="submit" class="btn-pro btn-pro-secondary btn-pro-sm"><i class="bi bi-funnel"></i></button>
+            <button type="submit" class="btn-pro btn-pro-secondary btn-pro-sm" aria-label="{% t 'filter' %}"><i class="bi bi-funnel" aria-hidden="true"></i></button>
         </form>
     </div>
-    <div style="overflow-x:auto">
-        <table class="table-pro">
+    <div class="rfm-table-wrap">
+        <table class="table-pro rfm-table">
             <thead>
                 <tr>
                     <th>{% t "customer_name" %}</th>
@@ -219,4 +229,9 @@
 </div>
 
 <form method="post" action="{% url 'crm:rfm_analyze' %}" id="rfmRunForm" style="display:none">{% csrf_token %}</form>
+<script>
+document.getElementById('rfmRunButton')?.addEventListener('click', function () {
+    document.getElementById('rfmRunForm').submit();
+});
+</script>
 {% endblock %}

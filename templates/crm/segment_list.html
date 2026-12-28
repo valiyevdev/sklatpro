@@ -2,47 +2,51 @@
 {% load i18n_tags %}
 
 {% block content %}
-<div class="page-header">
-  <div class="page-header-content">
-    <div>
-      <nav class="breadcrumb-pro">
-        <a href="{% url 'dashboard' %}">{% t "Dashboard" %}</a>
-        <span class="breadcrumb-pro-separator">/</span>
-        <a href="{% url 'crm:crm_dashboard' %}">{% t "CRM" %}</a>
-        <span class="breadcrumb-pro-separator">/</span>
-        <span>{% t "Segments" %}</span>
-      </nav>
-      <h1 class="page-title">{% t "Segments" %}</h1>
-      <p class="page-subtitle">{% t "Organize customers into segments" %}</p>
-    </div>
-    <div class="page-actions">
-      <form method="post" action="{% url 'crm:segment_create' %}" style="display: flex; gap: var(--spacing-sm); align-items: flex-end;">
-        {% csrf_token %}
-        <div class="input-pro-group">
-          <label class="input-pro-label">{% t "Name" %}</label>
-          <input type="text" name="name" class="input-pro" placeholder="{% t "segment_name" %}" required>
-        </div>
-        <div class="input-pro-group">
-          <label class="input-pro-label">{% t "Slug" %}</label>
-          <input type="text" name="slug" class="input-pro" placeholder="{% t 'slug' %}">
-        </div>
-        <div class="input-pro-group">
-          <label class="input-pro-label">{% t "Color" %}</label>
-          <input type="color" name="color" class="input-pro" value="#3b82f6" style="width: 48px; height: 38px; padding: 2px; cursor: pointer;">
-        </div>
-        <button type="submit" class="btn-pro btn-pro-primary" style="height: 38px;">
-          <i class="fas fa-plus"></i> {% t "Add" %}
-        </button>
-      </form>
-    </div>
+{% include 'components/hero_header.html' with title_key="Segments" subtitle="Mijozlarni guruhlar bo'yicha tartibga solish" stat_text=segments|length stat_icon="bi-collection" hide_stat=False %}
+
+<style>
+.segment-create-form { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(140px, 0.7fr) 64px auto; gap: var(--sp-3); align-items: end; margin-bottom: var(--sp-5); }
+.segment-create-form .input-pro-group { margin: 0; }
+.segment-color-input { width: 64px; height: 40px; padding: var(--sp-1); }
+.segment-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.segment-table { min-width: 720px; }
+.segment-delete { color: var(--danger-600); border-color: var(--danger-300); }
+.segment-delete:hover { background: var(--danger-50); color: var(--danger-700); border-color: var(--danger-400); }
+@media (max-width: 768px) {
+  .segment-create-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .segment-create-form .segment-submit { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) {
+  .segment-create-form { grid-template-columns: 1fr; }
+  .segment-create-form .segment-submit { grid-column: auto; }
+  .segment-color-input { width: 100%; }
+}
+</style>
+
+<form method="post" action="{% url 'crm:segment_create' %}" class="segment-create-form card-pro card-pro-body">
+  {% csrf_token %}
+  <div class="input-pro-group">
+    <label class="input-pro-label" for="segmentName">{% t "Name" %}</label>
+    <input id="segmentName" type="text" name="name" class="input-pro" placeholder="{% t "segment_name" %}" required>
   </div>
-</div>
+  <div class="input-pro-group">
+    <label class="input-pro-label" for="segmentSlug">{% t "Slug" %}</label>
+    <input id="segmentSlug" type="text" name="slug" class="input-pro" placeholder="{% t 'slug' %}">
+  </div>
+  <div class="input-pro-group">
+    <label class="input-pro-label" for="segmentColor">{% t "Color" %}</label>
+    <input id="segmentColor" type="color" name="color" class="input-pro segment-color-input" value="#6366f1">
+  </div>
+  <button type="submit" class="btn-pro btn-pro-primary segment-submit">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> {% t "Add" %}
+  </button>
+</form>
 
 <div class="card-pro">
   <div class="card-pro-body">
     {% if segments %}
-    <div class="table-responsive">
-      <table class="table-pro">
+    <div class="segment-table-wrap">
+      <table class="table-pro segment-table">
         <thead>
           <tr>
             <th>{% t "Name" %}</th>
@@ -57,9 +61,9 @@
           <tr>
             <td class="fw-600">{{ segment.name }}</td>
             <td>
-              <span style="display: inline-flex; align-items: center; gap: var(--spacing-sm);">
-                <span style="width: 12px; height: 12px; border-radius: 50%; background: {% if segment.color %}{{ segment.color }}{% else %}var(--color-primary){% endif %}; display: inline-block;"></span>
-                <span class="text-pro-sm text-pro-muted">{{ segment.color|default:"#3b82f6" }}</span>
+              <span class="d-flex align-center gap-2">
+                <span class="d-inline-block" style="width:12px;height:12px;border-radius:var(--radius-full);background:{{ segment.color|default:'#6366f1' }}"></span>
+                <span class="text-pro-sm text-pro-muted">{{ segment.color|default:"#6366f1" }}</span>
               </span>
             </td>
             <td class="text-pro-sm text-pro-muted">{{ segment.description|default:"-" }}</td>
@@ -69,8 +73,8 @@
             <td>
               <form method="post" action="{% url 'crm:segment_delete' segment.pk %}" onsubmit="return confirm('{% t "Are you sure you want to delete this segment?" %}');" style="display: inline;">
                 {% csrf_token %}
-                <button type="submit" class="btn-pro btn-pro-outline" style="padding: var(--spacing-xs) var(--spacing-sm); font-size: var(--text-xs); color: var(--color-danger); border-color: var(--color-danger);">
-                  <i class="fas fa-trash"></i> {% t "Delete" %}
+                <button type="submit" class="btn-pro btn-pro-outline segment-delete" aria-label="{% t 'Delete' %}: {{ segment.name }}">
+                  <i class="bi bi-trash" aria-hidden="true"></i> {% t "Delete" %}
                 </button>
               </form>
             </td>

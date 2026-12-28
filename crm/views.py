@@ -777,9 +777,41 @@ def rfm_analyze(request):
             segment_groups[seg] = []
         segment_groups[seg].append(cs)
 
+    segment_key_map = {
+        'Champions': 'champions',
+        'Loyal Customers': 'loyal',
+        'Potential Loyalists': 'potential_loyalists',
+        'New Customers': 'new_customers',
+        'At Risk': 'at_risk',
+        'Need Attention': 'need_attention',
+        'Lost': 'lost',
+    }
+    rfm_data = []
+    segment_counts = {key: 0 for key in (
+        'champions', 'loyal', 'potential_loyalists', 'new_customers',
+        'at_risk', 'need_attention', 'lost', 'others',
+    )}
+    for cs in customer_scores:
+        segment_key = segment_key_map.get(cs['segment'], 'others')
+        segment_counts[segment_key] += 1
+        rfm_data.append({
+            'customer': cs['customer'],
+            'recency_score': cs['recency'],
+            'frequency_score': cs['frequency'],
+            'monetary_score': cs['monetary'],
+            'total_score': cs['total_score'],
+            'segment': segment_key,
+        })
+
+    segment_filter = request.GET.get('segment', '')
+    if segment_filter:
+        rfm_data = [row for row in rfm_data if row['segment'] == segment_filter]
+
     context = {
         'customer_scores': customer_scores,
         'segment_groups': segment_groups,
+        'segment_counts': segment_counts,
+        'rfm_data': rfm_data,
         'total_analyzed': len(customer_scores),
     }
     return render(request, 'crm/rfm_analysis.html', context)

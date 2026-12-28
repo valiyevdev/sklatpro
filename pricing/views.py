@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 from django.db.models import Q, Sum, Count
 from django.http import JsonResponse
 from django.core.paginator import Paginator
+from django.urls import reverse
 
 from core.translations import get_translation
 from users.models import Company
@@ -71,6 +72,8 @@ def pricing_dashboard(request):
         'recent_history': recent_history,
         'active_plists_list': active_plists[:5],
         'active_promos_list': active_promos[:5],
+        'create_price_list_url': reverse('pricing:price_list_create'),
+        'create_promotion_url': reverse('pricing:promotion_create'),
     }
     return render(request, 'pricing/dashboard.html', ctx)
 

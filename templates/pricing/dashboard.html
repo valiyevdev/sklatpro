@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n_tags %}
+{% load i18n_tags core_tags %}
 
 {% block title %}{% t "pricing" %} - {% t "overview" %}{% endblock %}
 
@@ -10,25 +10,6 @@
     grid-template-columns: minmax(0, 1fr);
     min-width: 0;
     gap: var(--sp-6);
-  }
-
-  .pricing-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-4);
-    flex-wrap: wrap;
-  }
-
-  .pricing-header h1 {
-    margin: 0;
-    font-size: var(--text-2xl);
-  }
-
-  .pricing-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-2);
   }
 
   .pricing-stats {
@@ -94,6 +75,12 @@
   .pricing-quick-link:hover {
     color: var(--text-primary);
     box-shadow: var(--shadow-md);
+    border-color: var(--primary-300);
+  }
+
+  .pricing-quick-link:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
   }
 
   .pricing-quick-link .card-pro-body {
@@ -168,29 +155,13 @@
       grid-template-columns: 1fr;
     }
 
-    .pricing-header,
-    .pricing-actions {
-      width: 100%;
-    }
-
-    .pricing-actions .btn-pro {
-      flex: 1 1 auto;
-      white-space: normal;
-    }
   }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="pricing-dashboard">
-  <header class="pricing-header">
-    <h1>{% t "pricing" %}</h1>
-    <div class="pricing-actions">
-      <a href="{% url 'pricing:price_list_create' %}" class="btn-pro btn-pro-primary">{% t "create_price_list" %}</a>
-      <a href="{% url 'pricing:promotion_create' %}" class="btn-pro btn-pro-primary">{% t "create_promotion" %}</a>
-      <a href="{% url 'pricing:coupon_create' %}" class="btn-pro btn-pro-primary">{% t "create_coupon" %}</a>
-    </div>
-  </header>
+  {% include 'components/hero_header.html' with title_key="pricing" subtitle="Narxlar, aksiyalar va mijozlarga moslashgan takliflarni boshqarish" action_url=create_price_list_url action_text_key="create_price_list" action_icon="bi-plus-lg" secondary_url=create_promotion_url secondary_text_key="create_promotion" secondary_icon="bi-tag" hide_stat=True %}
 
   <div class="pricing-stats">
     <div class="stat-card pricing-stat">
@@ -221,11 +192,9 @@
 
   <div class="pricing-content">
     <section class="card-pro">
-      <div class="card-pro">
         <div class="card-pro-header">
           <h2 class="card-pro-title">{% t "recent_changes" %}</h2>
-          <a href="{% url 'pricing:price_history' %}" class="btn-pro btn-pro-secondary btn-pro-sm">{% t "price_history"
-            %}</a>
+          <a href="{% url 'pricing:price_history' %}" class="btn-pro btn-pro-secondary btn-pro-sm">{% t "price_history" %}</a>
         </div>
         <div class="pricing-table-wrap">
           <table class="table-pro pricing-table">
@@ -242,8 +211,8 @@
               {% for entry in recent_history %}
               <tr>
                 <td class="cell-primary">{{ entry.product.name }}</td>
-                <td>{{ entry.old_price }}</td>
-                <td>{{ entry.new_price }}</td>
+                <td class="fw-600">{{ entry.old_price|uzbek_money }}</td>
+                <td class="fw-600">{{ entry.new_price|uzbek_money }}</td>
                 <td><span class="badge-pro badge-pro-info">{{ entry.get_change_type_display }}</span></td>
                 <td>{{ entry.changed_at|date:"d.m.Y H:i" }}</td>
               </tr>
@@ -255,14 +224,13 @@
             </tbody>
           </table>
         </div>
-    </section>
+      </section>
 
     <div class="pricing-side-panels">
       <section class="card-pro">
         <div class="card-pro-header">
           <h2 class="card-pro-title">{% t "price_lists" %}</h2>
-          <a href="{% url 'pricing:price_list_list' %}" class="btn-pro btn-pro-secondary btn-pro-sm">{% t "price_lists"
-            %}</a>
+          <a href="{% url 'pricing:price_list_list' %}" class="btn-pro btn-pro-secondary btn-pro-sm">{% t "price_lists" %}</a>
         </div>
         <div class="card-pro-body">
           <ul class="pricing-list">
@@ -281,8 +249,7 @@
       <section class="card-pro">
         <div class="card-pro-header">
           <h2 class="card-pro-title">{% t "promotions" %}</h2>
-          <a href="{% url 'pricing:promotion_list' %}" class="btn-pro btn-pro-secondary btn-pro-sm">{% t "promotions"
-            %}</a>
+          <a href="{% url 'pricing:promotion_list' %}" class="btn-pro btn-pro-secondary btn-pro-sm">{% t "promotions" %}</a>
         </div>
         <div class="card-pro-body">
           <ul class="pricing-list">

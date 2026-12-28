@@ -1,9 +1,21 @@
 import json
+from decimal import Decimal, InvalidOperation
 
 from django import template
 from django.utils.safestring import mark_safe
 
 register = template.Library()
+
+
+@register.filter
+def uzbek_money(value):
+    """Format a Decimal as an integer UZS amount with Uzbek grouping."""
+    try:
+        amount = int(Decimal(str(value)).quantize(Decimal('1')))
+    except (InvalidOperation, TypeError, ValueError):
+        return "0 so'm"
+    grouped = f"{amount:,}".replace(",", " ")
+    return f"{grouped} so'm"
 
 
 @register.filter(is_safe=True)

@@ -5,10 +5,24 @@ from .models import (
 )
 
 
+def _apply_input_styles(form):
+    for field in form.fields.values():
+        classes = field.widget.attrs.get('class', '').split()
+        if not isinstance(field.widget, forms.CheckboxInput):
+            classes.append('input-pro')
+        if isinstance(field.widget, forms.Select):
+            classes.append('select-pro')
+        field.widget.attrs['class'] = ' '.join(dict.fromkeys(classes))
+
+
 class DocumentForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _apply_input_styles(self)
+
     class Meta:
         model = Document
-        exclude = ['company', 'created_by', 'version', 'parent_version',
+        exclude = ['company', 'number', 'created_by', 'version', 'parent_version',
                     'version_reason', 'created_at', 'updated_at']
         widgets = {
             'date': forms.DateInput(attrs={'type': 'date'}),
@@ -55,6 +69,10 @@ class DocumentFilterForm(forms.Form):
 
 
 class DocumentTemplateForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _apply_input_styles(self)
+
     class Meta:
         model = DocumentTemplate
         exclude = ['company', 'created_at', 'updated_at']

@@ -1,63 +1,98 @@
 {% extends "base.html" %}
-{% load i18n_tags %}
+{% load static i18n_tags %}
 
 {% block title %}{% t "create_template" %} — SKLAT PRO{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/document-forms.css' %}">
+{% endblock %}
+
 {% block content %}
-<div class="breadcrumb-pro">
+<nav class="breadcrumb-pro" aria-label="{% t 'documents' %}">
     <a href="{% url 'documents:documents_dashboard' %}" class="breadcrumb-link">{% t "documents" %}</a>
-    <span class="separator">/</span>
+    <span class="separator" aria-hidden="true">/</span>
     <a href="{% url 'documents:document_template_list' %}" class="breadcrumb-link">{% t "document_templates" %}</a>
-    <span class="separator">/</span>
-    <span class="current">{% t "create_template" %}</span>
-</div>
+    <span class="separator" aria-hidden="true">/</span>
+    <span class="current" aria-current="page">{% t "create_template" %}</span>
+</nav>
 
-<div class="page-header">
-    <div class="page-header-content">
-        <h1 class="page-title">{% t "create_template" %}</h1>
-    </div>
-</div>
+{% include 'components/hero_header.html' with title_key="create_template" hide_stat=True %}
 
-<form method="post">
+<form method="post" id="documentTemplateForm" class="document-form-shell">
     {% csrf_token %}
 
-    <div class="card-pro mb-6">
+    {% if form.non_field_errors %}
+    <div class="document-form-errors" role="alert">
+        {{ form.non_field_errors }}
+    </div>
+    {% endif %}
+
+    <section class="card-pro document-form-panel" aria-labelledby="templateFieldsHeading">
         <div class="card-pro-header">
-            <span class="card-pro-title"><i class="bi bi-file-earmark-text" style="color:var(--primary-600)"></i> {% t "document_templates" %}</span>
+            <h2 class="card-pro-title" id="templateFieldsHeading">
+                <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+                {% t "document_templates" %}
+            </h2>
         </div>
         <div class="card-pro-body">
-            <div class="grid grid-2" style="gap:var(--sp-4)">
-                <div class="form-group" style="grid-column:1/-1">
-                    <label class="form-label">{% t "template_name" %}</label>
+            <div class="template-form-grid">
+                <div class="document-field">
+                    <label class="document-field-label" for="{{ form.name.id_for_label }}">{% t "template_name" %}</label>
                     {{ form.name }}
+                    {% if form.name.errors %}<div class="document-field-error" id="{{ form.name.auto_id }}_errors" role="alert">{{ form.name.errors }}</div>{% endif %}
                 </div>
-                <div class="form-group">
-                    <label class="form-label">{% t "document_type" %}</label>
+
+                <div class="document-field">
+                    <label class="document-field-label" for="{{ form.doc_type.id_for_label }}">{% t "document_type" %}</label>
                     {{ form.doc_type }}
+                    {% if form.doc_type.errors %}<div class="document-field-error" id="{{ form.doc_type.auto_id }}_errors" role="alert">{{ form.doc_type.errors }}</div>{% endif %}
                 </div>
-                <div class="form-group">
-                    <div style="display:flex;gap:var(--sp-6);padding-top:var(--sp-6)">
-                        <label style="display:flex;align-items:center;gap:var(--sp-2);cursor:pointer">
-                            {{ form.is_default }}
-                            <span>{% t "is_default" %}</span>
-                        </label>
-                        <label style="display:flex;align-items:center;gap:var(--sp-2);cursor:pointer">
-                            {{ form.is_active }}
-                            <span>{% t "is_active" %}</span>
-                        </label>
-                    </div>
-                </div>
-                <div class="form-group" style="grid-column:1/-1">
-                    <label class="form-label">{% t "template_html" %}</label>
-                    {{ form.template_html }}
+
+                <div class="template-form-toggles">
+                    <label class="document-checkbox-label" for="{{ form.is_default.id_for_label }}">
+                        {{ form.is_default }}
+                        <span>{% t "is_default" %}</span>
+                    </label>
+                    <label class="document-checkbox-label" for="{{ form.is_active.id_for_label }}">
+                        {{ form.is_active }}
+                        <span>{% t "is_active" %}</span>
+                    </label>
                 </div>
             </div>
-        </div>
-    </div>
 
-    <div style="display:flex;gap:var(--sp-3);justify-content:flex-end">
+            <div class="document-field template-html-field">
+                <label class="document-field-label" for="{{ form.template_html.id_for_label }}">{% t "template_html" %}</label>
+                {{ form.template_html }}
+                {% if form.template_html.errors %}<div class="document-field-error" id="{{ form.template_html.auto_id }}_errors" role="alert">{{ form.template_html.errors }}</div>{% endif %}
+            </div>
+        </div>
+    </section>
+
+    <div class="document-form-actions">
         <a href="{% url 'documents:document_template_list' %}" class="btn-pro btn-pro-ghost">{% t "cancel" %}</a>
-        <button type="submit" class="btn-pro btn-pro-primary"><i class="bi bi-check-lg"></i> {% t "save" %}</button>
+        <button type="submit" class="btn-pro btn-pro-primary">
+            <i class="bi bi-check-lg" aria-hidden="true"></i>
+            {% t "save" %}
+        </button>
     </div>
 </form>
+
+<script>
+document.querySelectorAll('.document-field-error').forEach(function(error) {
+    const field = document.getElementById(error.id.replace(/_errors$/, ''));
+    if (field) {
+        field.setAttribute('aria-invalid', 'true');
+        field.setAttribute('aria-describedby', error.id);
+    }
+});
+const firstInvalidField = document.querySelector('.document-field .input-pro[aria-invalid="true"]');
+if (firstInvalidField) firstInvalidField.focus();
+
+document.getElementById('documentTemplateForm').addEventListener('submit', function() {
+    const submitButton = this.querySelector('[type="submit"]');
+    submitButton.disabled = true;
+    submitButton.classList.add('btn-pro-loading');
+    submitButton.setAttribute('aria-busy', 'true');
+});
+</script>
 {% endblock %}

@@ -25,10 +25,15 @@
             {% if secondary_icon %}<i class="bi {{ secondary_icon }}" aria-hidden="true"></i>{% endif %}
             <span>{% if secondary_text_key %}{% t secondary_text_key %}{% else %}{{ secondary_text }}{% endif %}</span>
         </button>
+        {% elif secondary_url and secondary_text_key %}
+        <a href="{{ secondary_url }}" class="page-hero-btn-secondary">
+            {% if secondary_icon %}<i class="bi {{ secondary_icon }}"></i>{% endif %}
+            <span>{% t secondary_text_key %}</span>
+        </a>
         {% elif secondary_url and secondary_text %}
         <a href="{{ secondary_url }}" class="page-hero-btn-secondary">
             {% if secondary_icon %}<i class="bi {{ secondary_icon }}"></i>{% endif %}
-            <span>{% if secondary_text_key %}{% t secondary_text_key %}{% else %}{{ secondary_text }}{% endif %}</span>
+            <span>{{ secondary_text }}</span>
         </a>
         {% endif %}
         {% if action_button_id and action_text or action_button_id and action_text_key %}
@@ -36,6 +41,11 @@
             {% if action_icon %}<i class="bi {{ action_icon }}" aria-hidden="true"></i>{% else %}<i class="bi bi-plus-lg" aria-hidden="true"></i>{% endif %}
             <span>{% if action_text_key %}{% t action_text_key %}{% else %}{{ action_text }}{% endif %}</span>
         </button>
+        {% elif action_url and action_text_key %}
+        <a href="{{ action_url }}" class="page-hero-btn">
+            {% if action_icon %}<i class="bi {{ action_icon }}"></i>{% else %}<i class="bi bi-plus-lg"></i>{% endif %}
+            <span>{% t action_text_key %}</span>
+        </a>
         {% elif action_url and action_text %}
         <a href="{{ action_url }}" class="page-hero-btn">
             {% if action_icon %}<i class="bi {{ action_icon }}"></i>{% else %}<i class="bi bi-plus-lg"></i>{% endif %}

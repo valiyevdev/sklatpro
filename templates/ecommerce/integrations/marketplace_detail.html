@@ -1,6 +1,44 @@
 {% extends "base.html" %}
 {% load i18n_tags %}
 {% block title %}{{ marketplace.name }} - SKLAT PRO{% endblock %}
+{% block extra_css %}
+<style>
+    .marketplace-summary-grid .stat-card {
+        border-color: var(--border-default);
+        box-shadow: var(--shadow-sm);
+        transition: border-color var(--transition-base), box-shadow var(--transition-base);
+    }
+
+    html:not([data-theme="dark"]) .marketplace-summary-grid .stat-card:hover,
+    [data-theme="dark"] .marketplace-summary-grid .stat-card:hover {
+        border-color: var(--primary-300);
+        box-shadow: var(--shadow-md);
+    }
+
+    .marketplace-summary-grid .stat-card-content {
+        min-width: 0;
+    }
+
+    .marketplace-summary-grid .stat-card-label {
+        line-height: var(--leading-normal);
+    }
+
+    .marketplace-summary-grid .stat-card-value {
+        overflow-wrap: anywhere;
+        line-height: var(--leading-tight);
+    }
+
+    .marketplace-summary-grid .stat-card-icon {
+        border-radius: var(--radius-lg);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .marketplace-summary-grid .stat-card {
+            transition: none;
+        }
+    }
+</style>
+{% endblock %}
 {% block content %}
 <div class="page-header">
     <div class="page-header-content">
@@ -23,7 +61,7 @@
     </div>
 </div>
 
-<div class="grid grid-4" style="margin-bottom:var(--sp-6)">
+<div class="grid grid-4 marketplace-summary-grid" style="margin-bottom:var(--sp-6)">
     <div class="stat-card">
         <div class="stat-card-content">
             <div class="stat-card-label">{% t "Status" %}</div>

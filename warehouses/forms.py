@@ -32,6 +32,41 @@ class WarehouseForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         self.company = kwargs.pop('company', None)
         super().__init__(*args, **kwargs)
+        self.fields['name'].widget.attrs.update({
+            'placeholder': "Masalan, Markaziy ombor",
+            'autocomplete': 'organization',
+        })
+        self.fields['code'].widget.attrs.update({
+            'placeholder': 'Masalan, WH-001',
+            'autocomplete': 'off',
+        })
+        self.fields['description'].widget.attrs.update({
+            'placeholder': 'Ombor vazifasi yoki qisqacha tavsif',
+        })
+        self.fields['address'].widget.attrs.update({
+            'placeholder': 'Ko‘cha, uy va boshqa manzil tafsilotlari',
+            'autocomplete': 'street-address',
+        })
+        self.fields['city'].widget.attrs.update({'autocomplete': 'address-level2'})
+        self.fields['country'].widget.attrs.update({'autocomplete': 'country-name'})
+        self.fields['phone'].widget.attrs.update({
+            'placeholder': '+998 90 123 45 67',
+            'autocomplete': 'tel',
+            'inputmode': 'tel',
+        })
+        self.fields['email'].widget.attrs.update({
+            'placeholder': 'ombor@example.uz',
+            'autocomplete': 'email',
+            'inputmode': 'email',
+        })
+        self.fields['capacity'].widget.attrs.update({
+            'placeholder': '0',
+            'inputmode': 'numeric',
+            'min': '0',
+        })
+        self.fields['working_hours'].widget.attrs.update({
+            'placeholder': 'Masalan, 09:00-18:00',
+        })
         self.fields['description'].required = False
         self.fields['address'].required = False
         self.fields['city'].required = False

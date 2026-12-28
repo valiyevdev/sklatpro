@@ -286,8 +286,8 @@ html[data-theme="dark"] body {
   --bg-overlay: rgba(15, 23, 42, 0.45);
 
   /* --- Bold, ultra-clear borders --- */
-  --border-default: #1e293b;
-  --border-subtle: #334155;
+  --border-default: rgba(226, 232, 240, 0.8);;
+  --border-subtle: #adadad;
   --border-focus: #4f46e5;
   --border-error: #dc2626;
   --border-success: #16a34a;
@@ -313,12 +313,12 @@ html[data-theme="dark"] body {
 
   /* --- Glass / Cards / Filters / Pills --- */
   --glass-bg: rgba(255, 255, 255, 0.92);
-  --glass-border: #1e293b;
+  --glass-border: rgba(226, 232, 240, 0.8);
   --glass-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.06);
   --glass-title: #000000;
   --glass-muted: #334155;
   --pill-bg: #ffffff;
-  --pill-border: #1e293b;
+  --pill-border: #e2e8f0;
   --pill-text: #0f172a;
   --pill-text-hover: #000000;
   --card-bg: #ffffff;
@@ -664,9 +664,9 @@ a:where(:not([class*="btn"]):not(.topbar-action):not(.detail-tool):not(.product-
 
 /* :visited pinned so the browser can never repaint these purple.
    Declared BEFORE :hover so a visited+hovered link still brightens. */
-a:where(:not([class*="btn"]):not(.topbar-action):not(.detail-tool):not(.product-card-del):not(.sidebar-nav-link):not(.store-nav-link):not(.nav_active):not(.dropdown-item):not(.tab-pro):not(.breadcrumb-link):not(.pagination__link):not(.mobile-lang-option):not(.ai-chat-list-item):not(.card-pro):not(.product-card):not(.product-card-name):not(.product-card-media):not(.auto-quick-card):not(.category-card):not(.qa-item):not(.conv-item):not(.zone-item):not(.pos-check-card):not(.metric):not(.terminal-mobile-card-name):not(.cell-primary):not(.mrc-value):not(.period):not(.store-brand):not(.skip-link):not(.w-skip)):visited {
+/* a:where(:not([class*="btn"]):not(.topbar-action):not(.detail-tool):not(.product-card-del):not(.sidebar-nav-link):not(.store-nav-link):not(.nav_active):not(.dropdown-item):not(.tab-pro):not(.breadcrumb-link):not(.pagination__link):not(.mobile-lang-option):not(.ai-chat-list-item):not(.card-pro):not(.product-card):not(.product-card-name):not(.product-card-media):not(.auto-quick-card):not(.category-card):not(.qa-item):not(.conv-item):not(.zone-item):not(.pos-check-card):not(.metric):not(.terminal-mobile-card-name):not(.cell-primary):not(.mrc-value):not(.period):not(.store-brand):not(.skip-link):not(.w-skip)):visited {
   color: var(--text-link);
-}
+} */
 
 /* Hover / active: brighten + animated bottom border */
 a:where(:not([class*="btn"]):not(.topbar-action):not(.detail-tool):not(.product-card-del):not(.sidebar-nav-link):not(.store-nav-link):not(.nav_active):not(.dropdown-item):not(.tab-pro):not(.breadcrumb-link):not(.pagination__link):not(.mobile-lang-option):not(.ai-chat-list-item):not(.card-pro):not(.product-card):not(.product-card-name):not(.product-card-media):not(.auto-quick-card):not(.category-card):not(.qa-item):not(.conv-item):not(.zone-item):not(.pos-check-card):not(.metric):not(.terminal-mobile-card-name):not(.cell-primary):not(.mrc-value):not(.period):not(.store-brand):not(.skip-link):not(.w-skip)):is(:hover, :active) {
@@ -1986,6 +1986,31 @@ html:not([data-theme="dark"]) .custom-select-option.is-selected {
   gap: var(--sp-3);
 }
 
+/* Sidebar accordion: replaces Bootstrap Collapse behavior without a CDN dependency. */
+.sidebar-accordion .accordion-collapse {
+  display: none;
+}
+
+.sidebar-accordion .accordion-collapse.show {
+  display: block;
+}
+
+.sidebar-accordion .accordion-button {
+  cursor: pointer;
+}
+
+.sidebar-accordion .accordion-button:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-accordion .accordion-collapse,
+  .sidebar-accordion .custom-select-arrow {
+    transition: none;
+  }
+}
+
 /* Stat card */
 .stat-card {
   background: var(--bg-surface);
@@ -2832,7 +2857,7 @@ html:not([data-theme="dark"]) .custom-select-option.is-selected {
   height: 40px;
   border-radius: 12px;
   background: var(--pill-bg, rgba(30, 41, 59, 0.8));
-  border: 1px solid var(--pill-border, #334155);
+  border: 1px solid var(--pill-border);
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
   display: inline-flex;
   align-items: center;
@@ -4769,7 +4794,7 @@ html:not([data-theme="dark"]) ::-webkit-scrollbar-thumb:hover {
 
 /* --- Form section --- */
 html:not([data-theme="dark"]) .form-section {
-  border: 1px solid #adadad;
+  border: 1px solid var(--border-default);
 }
 
 /* ============================================================

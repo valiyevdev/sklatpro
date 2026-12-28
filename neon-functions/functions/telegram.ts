@@ -445,6 +445,17 @@ async function clearConversationState(userId: string): Promise<string> {
   return result.rows[0]?.contact_phone ?? '';
 }
 
+async function getConversationContactPhone(userId: string): Promise<string> {
+  const result = await getPool().query<{ contact_phone: string }>(
+    `SELECT COALESCE(contact_phone, '') AS contact_phone
+       FROM telegram_bot_telegramconversation
+      WHERE telegram_user_id = $1 AND connection_id IS NULL
+      LIMIT 1`,
+    [userId],
+  );
+  return result.rows[0]?.contact_phone ?? '';
+}
+
 async function getAdminTargetsForCompany(companyId: string): Promise<AdminTarget[]> {
   const result = await getPool().query<{ admin_chat_id: string }>(
     `SELECT DISTINCT admin_chat_id
@@ -834,7 +845,7 @@ async function processAltPhoneSubmission(
     return;
   }
 
-  const verifiedContactPhone = await clearConversationState(userId);
+  const verifiedContactPhone = await getConversationContactPhone(userId);
 
   const recentCount = await getPool().query<{ total: string }>(
     `SELECT COUNT(*)::text AS total
@@ -846,6 +857,7 @@ async function processAltPhoneSubmission(
   if (Number(recentCount.rows[0]?.total ?? '0') >= ALT_PHONE_MAX_PER_HOUR) {
     logRuntimeEvent('alt_phone_rate_limited', 'rejected');
     await sendTelegramMessage(token, chatId, ALT_PHONE_NEUTRAL_REPLY, REMOVE_KEYBOARD);
+    await clearConversationState(userId);
     return;
   }
 
@@ -876,8 +888,10 @@ async function processAltPhoneSubmission(
   }
 
   for (const [companyId, companyMatches] of byCompany) {
-    const adminTargets = await getAdminTargetsForCompany(companyId);
+    const adminTargets = (await getAdminTargetsForCompany(companyId))
+      .filter((target) => target.chatId !== chatId);
     if (!adminTargets.length) {
+      logRuntimeEvent('alt_phone_admin_target_missing', 'rejected');
       continue;
     }
 
@@ -906,8 +920,10 @@ async function processAltPhoneSubmission(
       const inserted = await client.query<{ id: string }>(
         `INSERT INTO telegram_bot_telegramlinkrequest
            (company_id, customer_id, telegram_user_id, chat_id, username,
-            contact_phone, requested_phone, status, expires_at, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', NOW() + INTERVAL '24 hours', NOW())
+            contact_phone, requested_phone, status, expires_at,
+            reviewed_by_telegram_user_id, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending',
+                 NOW() + INTERVAL '24 hours', '', NOW())
          ON CONFLICT (company_id, customer_id, telegram_user_id)
            WHERE status = 'pending'
          DO NOTHING
@@ -962,6 +978,7 @@ async function processAltPhoneSubmission(
   }
 
   await sendTelegramMessage(token, chatId, ALT_PHONE_NEUTRAL_REPLY, REMOVE_KEYBOARD);
+  await clearConversationState(userId);
 }
 
 async function processCallbackQuery(callbackQuery: TelegramCallbackQuery): Promise<void> {
@@ -1183,8 +1200,8 @@ async function processCallbackQuery(callbackQuery: TelegramCallbackQuery): Promi
   const requestId = match[2];
   const adminChatId = String(chat.id);
 
-  const reqMeta = await getPool().query<{ company_id: string }>(
-    `SELECT company_id::text
+  const reqMeta = await getPool().query<{ company_id: string; telegram_user_id: string }>(
+    `SELECT company_id::text, telegram_user_id
        FROM telegram_bot_telegramlinkrequest
       WHERE id = $1
       LIMIT 1`,
@@ -1192,6 +1209,17 @@ async function processCallbackQuery(callbackQuery: TelegramCallbackQuery): Promi
   );
   if (!reqMeta.rows.length) {
     await answerCallbackQuery(token, callbackQuery.id, 'So‘rov topilmadi.', true);
+    return;
+  }
+
+  if (reqMeta.rows[0].telegram_user_id === userId) {
+    logRuntimeEvent('telegram_admin_callback_self_approval_rejected', 'rejected');
+    await answerCallbackQuery(
+      token,
+      callbackQuery.id,
+      'Mijoz o‘z so‘rovini tasdiqlay olmaydi.',
+      true,
+    );
     return;
   }
 
