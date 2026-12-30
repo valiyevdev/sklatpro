@@ -1,64 +1,851 @@
 {% extends 'base.html' %}
 {% load i18n_tags %}
 
-{% block title %}{% t "profile" %} - SKLAT PRO{% endblock %}
+{% block title %}{% t "profile" %} — SKLAT PRO{% endblock %}
 
 {% block content %}
-<div class="mb-4">
-    <h2 class="fw-700" style="font-size:1.5rem;color:var(--gray-900)">{% t "profile" %}</h2>
-    <p class="text-pro-sm text-pro-muted mb-0">{% t "profile_subtitle" %}</p>
-</div>
+<style>
+    .profile-page {
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-6);
+        width: 100%;
+        min-width: 0;
+    }
 
-<div style="display:grid;grid-template-columns:1fr 2fr;gap:1.5rem">
-    <div class="card-pro">
-        <div class="card-pro-body" style="text-align:center;padding:2rem">
-            <div style="width:80px;height:80px;border-radius:50%;background:var(--primary-50);display:flex;align-items:center;justify-content:center;color:var(--primary-600);font-size:1.75rem;font-weight:700;margin:0 auto 1rem">
-                {% if user.profile_picture %}<img src="{{ user.profile_picture.url }}" style="width:80px;height:80px;border-radius:50%;object-fit:cover" alt="">
-                {% else %}{{ user.get_full_name|default:user.username|first|upper }}{% endif %}
+    .profile-layout {
+        display: grid;
+        grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+        gap: var(--sp-6);
+        align-items: start;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .profile-card {
+        width: 100%;
+        min-width: 0;
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-xl);
+        background: var(--bg-surface);
+        box-shadow: var(--shadow-sm);
+        overflow: hidden;
+    }
+
+    .profile-identity {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: var(--sp-8) var(--sp-6) var(--sp-6);
+        gap: var(--sp-3);
+    }
+
+    .profile-avatar-wrap {
+        position: relative;
+        width: 96px;
+        height: 96px;
+        margin-bottom: var(--sp-3);
+        flex-shrink: 0;
+    }
+
+    .profile-avatar {
+        width: 96px;
+        height: 96px;
+        border-radius: var(--radius-full);
+        background: var(--primary-50);
+        border: 2px solid var(--border-default);
+        color: var(--primary-600);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: var(--text-3xl);
+        font-weight: 700;
+        overflow: hidden;
+    }
+
+    [data-theme="dark"] .profile-avatar {
+        background: rgba(99, 102, 241, 0.16);
+        border-color: rgba(129, 140, 248, 0.28);
+        color: var(--primary-300);
+    }
+
+    .profile-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .profile-avatar-btn {
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        transform: translate(-50%, 50%);
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border: 2px solid var(--bg-surface);
+        border-radius: var(--radius-full);
+        background: var(--primary-600);
+        color: var(--text-on-primary);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: var(--text-sm);
+        line-height: 1;
+        cursor: pointer;
+        box-shadow: var(--shadow-sm);
+        transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .profile-avatar-btn:hover {
+        background: var(--primary-700);
+        box-shadow: var(--shadow-md);
+    }
+
+    .profile-avatar-btn:active {
+        background: var(--primary-800);
+    }
+
+    .profile-avatar-btn:focus-visible {
+        outline: none;
+        box-shadow: var(--shadow-focus);
+    }
+
+    .profile-avatar-menu {
+        position: absolute;
+        top: calc(100% + 22px);
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: var(--z-dropdown);
+        display: none;
+        flex-direction: column;
+        gap: var(--sp-1);
+        min-width: 196px;
+        padding: var(--sp-1);
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-lg);
+        background: var(--bg-surface-elevated);
+        box-shadow: var(--shadow-lg);
+    }
+
+    .profile-avatar-menu.is-open {
+        display: flex;
+    }
+
+    .profile-avatar-menu-item {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-2);
+        width: 100%;
+        padding: var(--sp-2) var(--sp-3);
+        border: none;
+        border-radius: var(--radius-md);
+        background: transparent;
+        color: var(--text-primary);
+        font-family: var(--font-sans);
+        font-size: var(--text-sm);
+        font-weight: 500;
+        text-align: left;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .profile-avatar-menu-item:hover {
+        background: var(--bg-surface-hover);
+    }
+
+    .profile-avatar-menu-item:focus-visible {
+        outline: none;
+        box-shadow: var(--shadow-focus);
+    }
+
+    .profile-avatar-menu-item--danger {
+        color: var(--danger-600);
+    }
+
+    [data-theme="dark"] .profile-avatar-menu-item--danger {
+        color: var(--danger-400);
+    }
+
+    .profile-avatar-menu-item--danger:hover {
+        background: var(--danger-50);
+        color: var(--danger-700);
+    }
+
+    [data-theme="dark"] .profile-avatar-menu-item--danger:hover {
+        background: rgba(239, 68, 68, 0.14);
+        color: var(--danger-300);
+    }
+
+    .profile-avatar-menu-item[hidden] {
+        display: none;
+    }
+
+    .profile-file-input-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .profile-name {
+        margin: 0;
+        color: var(--text-primary);
+        font-size: var(--text-xl);
+        font-weight: 700;
+        line-height: var(--leading-tight);
+        overflow-wrap: anywhere;
+    }
+
+    .profile-username {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: var(--text-xs);
+    }
+
+    .profile-meta-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-3);
+        width: 100%;
+        padding: var(--sp-5) var(--sp-6);
+        border-top: 1px solid var(--border-default);
+        text-align: left;
+    }
+
+    .profile-meta-item {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--sp-3);
+        min-width: 0;
+    }
+
+    .profile-meta-icon {
+        width: var(--sp-8);
+        height: var(--sp-8);
+        border-radius: var(--radius-md);
+        background: var(--bg-surface-hover);
+        color: var(--text-secondary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: var(--text-base);
+        flex-shrink: 0;
+    }
+
+    .profile-meta-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .profile-meta-label {
+        color: var(--text-muted);
+        font-size: var(--text-xs);
+        font-weight: 500;
+    }
+
+    .profile-meta-value {
+        color: var(--text-primary);
+        font-size: var(--text-sm);
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+
+    .profile-identity-footer {
+        padding: var(--sp-4) var(--sp-6) var(--sp-6);
+        border-top: 1px solid var(--border-default);
+    }
+
+    .profile-security-link {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .profile-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--sp-3);
+        padding: var(--sp-5) var(--sp-6);
+        border-bottom: 1px solid var(--border-default);
+    }
+
+    .profile-card-title {
+        margin: 0;
+        color: var(--text-primary);
+        font-size: var(--text-lg);
+        font-weight: 600;
+        line-height: var(--leading-tight);
+    }
+
+    .profile-form {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .profile-form-body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-5);
+        padding: var(--sp-6);
+    }
+
+    .profile-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--sp-4);
+    }
+
+    .profile-field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-2);
+        min-width: 0;
+    }
+
+    .profile-label {
+        color: var(--text-secondary);
+        font-size: var(--text-sm);
+        font-weight: 500;
+        line-height: var(--leading-tight);
+    }
+
+    .profile-form .form-control,
+    .profile-form input[type="text"],
+    .profile-form input[type="email"],
+    .profile-form input[type="tel"],
+    .profile-form input[type="date"],
+    .profile-form textarea {
+        width: 100%;
+        min-height: 42px;
+        padding: var(--sp-2) var(--sp-3);
+        border: 1px solid var(--border-input);
+        border-radius: var(--radius-lg);
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        font-family: var(--font-sans);
+        font-size: var(--text-base);
+        line-height: var(--leading-normal);
+        transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+    }
+
+    [data-theme="dark"] .profile-form .form-control,
+    [data-theme="dark"] .profile-form input[type="text"],
+    [data-theme="dark"] .profile-form input[type="email"],
+    [data-theme="dark"] .profile-form input[type="tel"],
+    [data-theme="dark"] .profile-form input[type="date"],
+    [data-theme="dark"] .profile-form textarea {
+        background: var(--input-date-bg);
+        border-color: var(--input-date-border);
+        color: var(--text-primary);
+    }
+
+    .profile-form textarea.form-control,
+    .profile-form textarea {
+        min-height: 92px;
+        resize: vertical;
+    }
+
+    .profile-form .form-control:hover {
+        border-color: var(--select-border-hover);
+    }
+
+    .profile-form .form-control:focus,
+    .profile-form .form-control:focus-visible {
+        outline: none;
+        border-color: var(--border-focus);
+        box-shadow: var(--shadow-focus);
+    }
+
+    .profile-form .form-control[aria-invalid="true"] {
+        border-color: var(--border-error);
+    }
+
+    .profile-form .form-control[aria-invalid="true"]:focus-visible {
+        box-shadow: var(--shadow-focus-error);
+    }
+
+    .profile-file-status {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: var(--text-xs);
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .profile-error-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        color: var(--danger-600);
+        font-size: var(--text-xs);
+        font-weight: 500;
+    }
+
+    [data-theme="dark"] .profile-error-list {
+        color: var(--danger-400);
+    }
+
+    .profile-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--sp-3);
+        padding: var(--sp-3) var(--sp-4);
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--danger-200);
+        background: var(--danger-50);
+        color: var(--danger-700);
+        font-size: var(--text-sm);
+    }
+
+    [data-theme="dark"] .profile-alert {
+        border-color: rgba(239, 68, 68, 0.35);
+        background: rgba(239, 68, 68, 0.12);
+        color: var(--danger-300);
+    }
+
+    .profile-form-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--sp-3);
+        padding: var(--sp-4) var(--sp-6);
+        border-top: 1px solid var(--border-default);
+        background: var(--bg-surface-hover);
+    }
+
+    .profile-submit-btn:focus-visible,
+    .profile-security-link:focus-visible {
+        box-shadow: var(--shadow-focus);
+    }
+
+    @media (max-width: 960px) {
+        .profile-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .profile-grid-2 {
+            grid-template-columns: 1fr;
+        }
+
+        .profile-identity {
+            padding: var(--sp-6) var(--sp-5) var(--sp-5);
+        }
+
+        .profile-meta-list {
+            padding: var(--sp-4) var(--sp-5);
+        }
+
+        .profile-identity-footer,
+        .profile-card-header,
+        .profile-form-body,
+        .profile-form-footer {
+            padding-left: var(--sp-5);
+            padding-right: var(--sp-5);
+        }
+
+        .profile-form-footer .btn-pro {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>
+
+<div class="profile-page">
+    {% url 'users:change_password' as change_password_url %}
+    {% include 'components/hero_header.html' with title_key="profile" subtitle_key="profile_subtitle" hide_stat=True %}
+
+    <div class="profile-layout">
+        <aside class="profile-card" aria-label="{% t 'profile' %}">
+            <div class="profile-identity">
+                <div class="profile-avatar-wrap">
+                    <div class="profile-avatar" id="profileAvatarPreview">
+                        {% if user.profile_picture %}
+                        <img src="{{ user.profile_picture.url }}" alt="{{ user.get_full_name|default:user.username }}">
+                        {% else %}
+                        <span>{{ user.get_full_name|default:user.username|first|upper }}</span>
+                        {% endif %}
+                    </div>
+                    <button type="button"
+                            class="profile-avatar-btn"
+                            id="profileAvatarMenuBtn"
+                            aria-label="{% t 'profile_picture' %}"
+                            title="{% t 'profile_picture' %}"
+                            aria-haspopup="menu"
+                            aria-expanded="false"
+                            aria-controls="profileAvatarMenu">
+                        <i class="bi bi-camera" aria-hidden="true"></i>
+                    </button>
+                    <div class="profile-avatar-menu" id="profileAvatarMenu" role="menu" aria-label="{% t 'profile_picture' %}">
+                        <button type="button" class="profile-avatar-menu-item" id="profileAvatarAddBtn" role="menuitem">
+                            <i class="bi bi-image" aria-hidden="true"></i>
+                            <span>{% t "add_photo" %}</span>
+                        </button>
+                        <button type="button" class="profile-avatar-menu-item profile-avatar-menu-item--danger" id="profileAvatarRemoveBtn" role="menuitem"{% if not user.profile_picture %} hidden{% endif %}>
+                            <i class="bi bi-trash3" aria-hidden="true"></i>
+                            <span>{% t "remove_photo" %}</span>
+                        </button>
+                    </div>
+                </div>
+                <p class="profile-file-status" id="profileFileStatus" aria-live="polite"></p>
+                {% if form.profile_picture.errors %}
+                <ul class="profile-error-list" role="alert">
+                    {% for error in form.profile_picture.errors %}<li>{{ error }}</li>{% endfor %}
+                </ul>
+                {% endif %}
+                <div>
+                    <h2 class="profile-name">{{ user.get_full_name|default:user.username }}</h2>
+                    {% if user.username %}
+                    <p class="profile-username">@{{ user.username }}</p>
+                    {% endif %}
+                </div>
+                <span class="badge-pro badge-pro-{% if user.role == 'admin' or user.is_superuser %}danger{% elif user.role == 'manager' %}warning{% elif user.role == 'warehouse' %}info{% else %}primary{% endif %}">
+                    {{ user.get_role_display }}
+                </span>
             </div>
-            <h4 class="fw-600 mb-1" style="color:var(--gray-900)">{{ user.get_full_name|default:user.username }}</h4>
-            <span class="badge-pro badge-pro-{% if user.role == 'admin' %}danger{% elif user.role == 'manager' %}warning{% elif user.role == 'warehouse' %}info{% else %}primary{% endif %}">{{ user.get_role_display }}</span>
-            {% if user.position %}
-            <p class="text-pro-sm text-pro-muted mt-2">{{ user.position }}</p>
-            {% endif %}
-        </div>
-    </div>
-    <div class="card-pro">
-        <div class="card-pro-header"><span class="card-pro-title">{% t "edit_profile" %}</span></div>
-        <div class="card-pro-body">
-            <form method="post" enctype="multipart/form-data">
+
+            <div class="profile-meta-list">
+                {% if user.email %}
+                <div class="profile-meta-item">
+                    <div class="profile-meta-icon" aria-hidden="true">
+                        <i class="bi bi-envelope"></i>
+                    </div>
+                    <div class="profile-meta-copy">
+                        <span class="profile-meta-label">{% t "email" %}</span>
+                        <span class="profile-meta-value">{{ user.email }}</span>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if user.phone %}
+                <div class="profile-meta-item">
+                    <div class="profile-meta-icon" aria-hidden="true">
+                        <i class="bi bi-telephone"></i>
+                    </div>
+                    <div class="profile-meta-copy">
+                        <span class="profile-meta-label">{% t "phone" %}</span>
+                        <span class="profile-meta-value">{{ user.phone }}</span>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if user.position %}
+                <div class="profile-meta-item">
+                    <div class="profile-meta-icon" aria-hidden="true">
+                        <i class="bi bi-briefcase"></i>
+                    </div>
+                    <div class="profile-meta-copy">
+                        <span class="profile-meta-label">{% t "position" %}</span>
+                        <span class="profile-meta-value">{{ user.position }}</span>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="profile-identity-footer">
+                <a href="{% url 'users:change_password' %}" class="btn-pro btn-pro-secondary profile-security-link">
+                    <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                    <span>{% t "change_password" %}</span>
+                </a>
+            </div>
+        </aside>
+
+        <section class="profile-card" aria-labelledby="profile-edit-title">
+            <div class="profile-card-header">
+                <h2 class="profile-card-title" id="profile-edit-title">{% t "edit_profile" %}</h2>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" class="profile-form" id="profileForm">
                 {% csrf_token %}
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
-                    <div class="input-pro-group">
-                        <label class="input-pro-label">{% t "first_name" %}</label>
-                        {{ form.first_name }}
+                <div class="profile-form-body">
+                    {% if form.non_field_errors %}
+                    <div class="profile-alert" role="alert">
+                        <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                        <div>
+                            {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
                     </div>
-                    <div class="input-pro-group">
-                        <label class="input-pro-label">{% t "last_name" %}</label>
-                        {{ form.last_name }}
+                    {% endif %}
+
+                    <div class="profile-grid-2">
+                        <div class="profile-field">
+                            <label class="profile-label" for="{{ form.first_name.id_for_label }}">{% t "first_name" %}</label>
+                            {{ form.first_name }}
+                            {% if form.first_name.errors %}
+                            <ul class="profile-error-list" role="alert">
+                                {% for error in form.first_name.errors %}<li>{{ error }}</li>{% endfor %}
+                            </ul>
+                            {% endif %}
+                        </div>
+                        <div class="profile-field">
+                            <label class="profile-label" for="{{ form.last_name.id_for_label }}">{% t "last_name" %}</label>
+                            {{ form.last_name }}
+                            {% if form.last_name.errors %}
+                            <ul class="profile-error-list" role="alert">
+                                {% for error in form.last_name.errors %}<li>{{ error }}</li>{% endfor %}
+                            </ul>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="profile-grid-2">
+                        <div class="profile-field">
+                            <label class="profile-label" for="{{ form.phone.id_for_label }}">{% t "phone" %}</label>
+                            {{ form.phone }}
+                            {% if form.phone.errors %}
+                            <ul class="profile-error-list" role="alert">
+                                {% for error in form.phone.errors %}<li>{{ error }}</li>{% endfor %}
+                            </ul>
+                            {% endif %}
+                        </div>
+                        <div class="profile-field">
+                            <label class="profile-label" for="{{ form.date_of_birth.id_for_label }}">{% t "date_of_birth" %}</label>
+                            {{ form.date_of_birth }}
+                            {% if form.date_of_birth.errors %}
+                            <ul class="profile-error-list" role="alert">
+                                {% for error in form.date_of_birth.errors %}<li>{{ error }}</li>{% endfor %}
+                            </ul>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="profile-grid-2">
+                        <div class="profile-field">
+                            <label class="profile-label" for="{{ form.city.id_for_label }}">{% t "city" %}</label>
+                            {{ form.city }}
+                            {% if form.city.errors %}
+                            <ul class="profile-error-list" role="alert">
+                                {% for error in form.city.errors %}<li>{{ error }}</li>{% endfor %}
+                            </ul>
+                            {% endif %}
+                        </div>
+                        <div class="profile-field">
+                            <label class="profile-label" for="{{ form.country.id_for_label }}">{% t "country" %}</label>
+                            {{ form.country }}
+                            {% if form.country.errors %}
+                            <ul class="profile-error-list" role="alert">
+                                {% for error in form.country.errors %}<li>{{ error }}</li>{% endfor %}
+                            </ul>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="profile-field">
+                        <label class="profile-label" for="{{ form.address.id_for_label }}">{% t "address" %}</label>
+                        {{ form.address }}
+                        {% if form.address.errors %}
+                        <ul class="profile-error-list" role="alert">
+                            {% for error in form.address.errors %}<li>{{ error }}</li>{% endfor %}
+                        </ul>
+                        {% endif %}
+                    </div>
+
+                    <div class="profile-file-input-hidden">
+                        {{ form.profile_picture }}
+                        <input type="hidden" name="remove_profile_picture" id="removeProfilePictureInput" value="0">
                     </div>
                 </div>
-                <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "email" %}</label>
-                    {{ form.email }}
-                </div>
-                <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "phone" %}</label>
-                    {{ form.phone }}
-                </div>
-                <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "position" %}</label>
-                    {{ form.position }}
-                </div>
-                <div class="input-pro-group">
-                    <label class="input-pro-label">{% t "profile_picture" %}</label>
-                    {{ form.profile_picture }}
-                </div>
-                <div class="d-flex justify-end">
-                    <button type="submit" class="btn-pro btn-pro-primary"><i class="bi bi-check-circle"></i> {% t "save" %}</button>
+
+                <div class="profile-form-footer">
+                    <button type="submit" class="btn-pro btn-pro-primary profile-submit-btn" id="profileSaveBtn">
+                        <i class="bi bi-check-lg" aria-hidden="true"></i>
+                        <span>{% t "save" %}</span>
+                    </button>
                 </div>
             </form>
-        </div>
+        </section>
     </div>
 </div>
+
+<script>
+(function () {
+    var fileInput = document.getElementById('{{ form.profile_picture.id_for_label }}');
+    var removeInput = document.getElementById('removeProfilePictureInput');
+    var avatarBox = document.getElementById('profileAvatarPreview');
+    var menuBtn = document.getElementById('profileAvatarMenuBtn');
+    var menu = document.getElementById('profileAvatarMenu');
+    var addBtn = document.getElementById('profileAvatarAddBtn');
+    var removeBtn = document.getElementById('profileAvatarRemoveBtn');
+    var fileStatus = document.getElementById('profileFileStatus');
+    var fallbackInitial = '{{ user.get_full_name|default:user.username|first|upper|escapejs }}';
+    var hasSavedPhoto = {% if user.profile_picture %}true{% else %}false{% endif %};
+    var profileUrl = '{% url "users:profile" %}';
+    var csrfInput = document.querySelector('#profileForm input[name="csrfmiddlewaretoken"]');
+
+    function showInitialFallback() {
+        avatarBox.innerHTML = '';
+        var span = document.createElement('span');
+        span.textContent = fallbackInitial;
+        avatarBox.appendChild(span);
+        if (fileStatus) {
+            fileStatus.textContent = '';
+        }
+        setRemoveVisibility(false);
+    }
+
+    function closeMenu(restoreFocus) {
+        if (!menu || !menuBtn) {
+            return;
+        }
+        menu.classList.remove('is-open');
+        menuBtn.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) {
+            menuBtn.focus();
+        }
+    }
+
+    function toggleMenu() {
+        if (!menu || !menuBtn) {
+            return;
+        }
+        var isOpen = menu.classList.toggle('is-open');
+        menuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        if (isOpen && addBtn) {
+            addBtn.focus();
+        }
+    }
+
+    function setRemoveVisibility(hasImage) {
+        if (removeBtn) {
+            removeBtn.hidden = !hasImage;
+        }
+    }
+
+    if (menuBtn) {
+        menuBtn.addEventListener('click', function (event) {
+            event.stopPropagation();
+            toggleMenu();
+        });
+    }
+
+    if (addBtn && fileInput) {
+        addBtn.addEventListener('click', function () {
+            closeMenu(false);
+            fileInput.click();
+        });
+    }
+
+    if (removeBtn && avatarBox) {
+        removeBtn.addEventListener('click', function () {
+            if (fileInput) {
+                fileInput.value = '';
+            }
+            if (!hasSavedPhoto) {
+                if (removeInput) {
+                    removeInput.value = '0';
+                }
+                showInitialFallback();
+                closeMenu(true);
+                return;
+            }
+            removeBtn.disabled = true;
+            var body = new FormData();
+            body.append('remove_profile_picture', '1');
+            if (csrfInput) {
+                body.append('csrfmiddlewaretoken', csrfInput.value);
+            }
+            fetch(profileUrl, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: body,
+                credentials: 'same-origin'
+            })
+                .then(function (response) {
+                    if (!response.ok) {
+                        throw new Error('Remove failed');
+                    }
+                    hasSavedPhoto = false;
+                    if (removeInput) {
+                        removeInput.value = '0';
+                    }
+                    showInitialFallback();
+                    closeMenu(true);
+                })
+                .catch(function () {
+                    if (removeInput) {
+                        removeInput.value = '1';
+                    }
+                    showInitialFallback();
+                    closeMenu(true);
+                })
+                .finally(function () {
+                    removeBtn.disabled = false;
+                });
+        });
+    }
+
+    document.addEventListener('click', function (event) {
+        if (!menu || !menu.classList.contains('is-open')) {
+            return;
+        }
+        if (!menu.contains(event.target) && event.target !== menuBtn && !menuBtn.contains(event.target)) {
+            closeMenu(false);
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && menu && menu.classList.contains('is-open')) {
+            closeMenu(true);
+        }
+    });
+
+    if (fileInput && avatarBox) {
+        fileInput.addEventListener('change', function () {
+            var file = fileInput.files && fileInput.files[0];
+            if (!file) {
+                if (fileStatus) {
+                    fileStatus.textContent = '';
+                }
+                return;
+            }
+            if (removeInput) {
+                removeInput.value = '0';
+            }
+            if (fileStatus) {
+                fileStatus.textContent = file.name;
+            }
+            if (!file.type.startsWith('image/')) {
+                return;
+            }
+            var reader = new FileReader();
+            reader.onload = function (event) {
+                var img = avatarBox.querySelector('img');
+                if (!img) {
+                    img = document.createElement('img');
+                    avatarBox.innerHTML = '';
+                    avatarBox.appendChild(img);
+                }
+                img.src = event.target.result;
+                img.alt = file.name;
+                setRemoveVisibility(true);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    var form = document.getElementById('profileForm');
+    var saveBtn = document.getElementById('profileSaveBtn');
+    if (form && saveBtn) {
+        form.addEventListener('submit', function () {
+            saveBtn.disabled = true;
+        });
+    }
+}());
+</script>
 {% endblock %}

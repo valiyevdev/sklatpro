@@ -871,6 +871,11 @@ TRANSLATIONS = {
     # ===================== TEMPLATES (ADDED) =====================
     'system_name': {'uz': 'Ombor Boshqaruvi Tizimi', 'uz_cyr': 'Омбор Бошқаруви Тизими', 'ru': 'Система управления складом', 'en': 'Warehouse Management System'},
     'profile_picture': {'uz': 'Profil rasmi', 'uz_cyr': 'Профил расми', 'ru': 'Фото профиля', 'en': 'Profile picture'},
+    'add_photo': {'uz': "Rasm qo'shish", 'uz_cyr': 'Расм қўшиш', 'ru': 'Добавить фото', 'en': 'Add photo'},
+    'remove_photo': {'uz': 'Rasmni olib tashlash', 'uz_cyr': 'Расмни олиб ташлаш', 'ru': 'Удалить фото', 'en': 'Remove photo'},
+    'date_of_birth': {'uz': "Tug'ilgan sana", 'uz_cyr': 'Туғилган сана', 'ru': 'Дата рождения', 'en': 'Date of birth'},
+    'show_password': {'uz': "Parolni ko'rsatish", 'uz_cyr': 'Паролни кўрсатиш', 'ru': 'Показать пароль', 'en': 'Show password'},
+    'hide_password': {'uz': 'Parolni yashirish', 'uz_cyr': 'Паролни яшириш', 'ru': 'Скрыть пароль', 'en': 'Hide password'},
     'position': {'uz': 'Lavozim', 'uz_cyr': 'Лавозим', 'ru': 'Должность', 'en': 'Position'},
     'username': {'uz': 'Foydalanuvchi nomi', 'uz_cyr': 'Фойдаланувчи номи', 'ru': 'Имя пользователя', 'en': 'Username'},
     'reset_password': {'uz': 'Parolni tiklash', 'uz_cyr': 'Паролни тиклаш', 'ru': 'Сбросить пароль', 'en': 'Reset password'},

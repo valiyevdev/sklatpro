@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.http import JsonResponse
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -93,9 +94,29 @@ def profile(request):
     """
     lang = request.session.get('language', 'uz')
     if request.method == 'POST':
+        if (
+            request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+            and request.POST.get('remove_profile_picture') == '1'
+        ):
+            with transaction.atomic():
+                if request.user.profile_picture:
+                    request.user.profile_picture.delete(save=False)
+                    request.user.profile_picture = None
+                    request.user.save(update_fields=['profile_picture'])
+            return JsonResponse({'ok': True})
+
         form = UserUpdateForm(request.POST, request.FILES, instance=request.user)
         if form.is_valid():
-            form.save()
+            remove_picture = (
+                request.POST.get('remove_profile_picture') == '1'
+                and not request.FILES.get('profile_picture')
+            )
+            with transaction.atomic():
+                user = form.save(commit=False)
+                if remove_picture and user.profile_picture:
+                    user.profile_picture.delete(save=False)
+                    user.profile_picture = None
+                user.save()
             messages.success(request, get_translation('profile_updated', lang))
             return redirect('users:profile')
     else:

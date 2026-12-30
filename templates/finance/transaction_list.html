@@ -270,12 +270,12 @@
     <div class="card-pro-body d-flex justify-between align-center txn-pagination" style="border-top:1px solid var(--border-subtle)">
         <span class="text-pro-sm text-pro-muted">{% t "page" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
         <div class="pagination-pro">
-            {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}" aria-label="{% t 'previous' %}"><i class="bi bi-chevron-left"></i></a>{% endif %}
+            {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}{% if type_filter %}&type={{ type_filter|urlencode }}{% endif %}{% if direction_filter %}&direction={{ direction_filter|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from|urlencode }}{% endif %}{% if date_to %}&date_to={{ date_to|urlencode }}{% endif %}" aria-label="{% t 'previous' %}"><i class="bi bi-chevron-left"></i></a>{% endif %}
             {% for num in page_obj.paginator.page_range %}
                 {% if page_obj.number == num %}<span class="active">{{ num }}</span>
-                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}<a href="{% querystring page=num %}">{{ num }}</a>{% endif %}
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}<a href="?page={{ num }}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}{% if type_filter %}&type={{ type_filter|urlencode }}{% endif %}{% if direction_filter %}&direction={{ direction_filter|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from|urlencode }}{% endif %}{% if date_to %}&date_to={{ date_to|urlencode }}{% endif %}">{{ num }}</a>{% endif %}
             {% endfor %}
-            {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}" aria-label="{% t 'next' %}"><i class="bi bi-chevron-right"></i></a>{% endif %}
+            {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}{% if type_filter %}&type={{ type_filter|urlencode }}{% endif %}{% if direction_filter %}&direction={{ direction_filter|urlencode }}{% endif %}{% if date_from %}&date_from={{ date_from|urlencode }}{% endif %}{% if date_to %}&date_to={{ date_to|urlencode }}{% endif %}" aria-label="{% t 'next' %}"><i class="bi bi-chevron-right"></i></a>{% endif %}
         </div>
     </div>
     {% endif %}
