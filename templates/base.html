@@ -604,7 +604,6 @@
             transition: color var(--transition-fast)
         }
         .sidebar-accordion .accordion-button .nav-label {
-            flex: 1;
             overflow: hidden;
             text-overflow: ellipsis;
             transition: opacity var(--transition-fast)
@@ -3208,105 +3207,6 @@
                             </div>
                         </div>
                         <!-- 20. Platform (superuser only) -->
-                        {% if user.is_super_admin %}
-                            <div class="accordion-item">
-                                <h2
-                                    class="accordion-header"
-                                    id="headingPlatform"
-                                >
-                                    <button
-                                        class="accordion-button collapsed"
-                                        type="button"
-                                        data-bs-toggle="collapse"
-                                        data-bs-target="#collapsePlatform"
-                                        aria-expanded="false"
-                                        aria-controls="collapsePlatform"
-                                    >
-                                        <i
-                                            class="bi bi-shield-lock me-2 accordion-section-icon"
-                                        ></i>
-                                        <span class="nav-label">Platform</span>
-                                        <i
-                                            class="bi bi-chevron-down custom-select-arrow"
-                                            aria-hidden="true"
-                                        ></i>
-                                    </button>
-                                </h2>
-                                <div
-                                    id="collapsePlatform"
-                                    class="accordion-collapse collapse"
-                                    aria-labelledby="headingPlatform"
-                                    data-bs-parent="#sidebarAccordion"
-                                >
-                                    <div class="accordion-body">
-                                        <a
-                                            href="{% url 'saas_platform:dashboard' %}"
-                                            class="sidebar-nav-link {% if nav_active == 'platform_dash' %}active{% endif %}"
-                                            data-nav-key="platform_dash"
-                                            data-tooltip="Platform Dashboard"
-                                        >
-                                            <span class="nav-label">Platform</span>
-                                        </a>
-                                        <a
-                                            href="{% url 'saas_platform:company_list' %}"
-                                            class="sidebar-nav-link {% if nav_active == 'companies' %}active{% endif %}"
-                                            data-nav-key="companies"
-                                            data-tooltip="Companies"
-                                        >
-                                            <span class="nav-label">Companies</span>
-                                        </a>
-                                        <a
-                                            href="{% url 'saas_platform:subscription_plans' %}"
-                                            class="sidebar-nav-link {% if nav_active == 'plans' %}active{% endif %}"
-                                            data-nav-key="plans"
-                                            data-tooltip="Plans"
-                                        >
-                                            <span class="nav-label">Plans</span>
-                                        </a>
-                                        <a
-                                            href="{% url 'saas_platform:user_list' %}"
-                                            class="sidebar-nav-link {% if nav_active == 'platform_users' %}active{% endif %}"
-                                            data-nav-key="platform_users"
-                                            data-tooltip="All Users"
-                                        >
-                                            <span class="nav-label">All Users</span>
-                                        </a>
-                                        <a
-                                            href="{% url 'saas_platform:role_list' %}"
-                                            class="sidebar-nav-link {% if nav_active == 'roles' %}active{% endif %}"
-                                            data-nav-key="roles"
-                                            data-tooltip="Roles"
-                                        >
-                                            <span class="nav-label">Roles</span>
-                                        </a>
-                                        <a
-                                            href="{% url 'saas_platform:audit_log' %}"
-                                            class="sidebar-nav-link {% if nav_active == 'audit_platform' %}active{% endif %}"
-                                            data-nav-key="audit_platform"
-                                            data-tooltip="Audit Log"
-                                        >
-                                            <span class="nav-label">Audit Log</span>
-                                        </a>
-                                        <a
-                                            href="{% url 'saas_platform:feature_flags' %}"
-                                            class="sidebar-nav-link {% if nav_active == 'flags' %}active{% endif %}"
-                                            data-nav-key="flags"
-                                            data-tooltip="Feature Flags"
-                                        >
-                                            <span class="nav-label">Feature Flags</span>
-                                        </a>
-                                        <a
-                                            href="{% url 'saas_platform:health_check' %}"
-                                            class="sidebar-nav-link {% if nav_active == 'health' %}active{% endif %}"
-                                            data-nav-key="health"
-                                            data-tooltip="System Health"
-                                        >
-                                            <span class="nav-label">Health</span>
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        {% endif %}
                     </div>
                     <!-- /#sidebarAccordion -->
                 </nav>

@@ -158,15 +158,6 @@ EXACT_NAV_ROUTES = {
     ('notifications', 'notification_list'): 'notifications',
     ('activity', 'activity_timeline'): 'activity',
     ('users', 'employee_list'): 'users_nav',
-    # Platform (super admin)
-    ('saas_platform', 'dashboard'): 'platform_dash',
-    ('saas_platform', 'company_list'): 'companies',
-    ('saas_platform', 'subscription_plans'): 'plans',
-    ('saas_platform', 'user_list'): 'platform_users',
-    ('saas_platform', 'role_list'): 'roles',
-    ('saas_platform', 'audit_log'): 'audit_platform',
-    ('saas_platform', 'feature_flags'): 'flags',
-    ('saas_platform', 'health_check'): 'health',
 }
 
 # Ordered family rules: (namespace, url_name regex) -> nav key.
@@ -281,12 +272,6 @@ NAV_FAMILY_RULES = [
     ('notifications', r'.*', 'notifications'),
     ('activity', r'.*', 'activity'),
     ('users', r'^(employee|user)_', 'users_nav'),
-    # Platform
-    ('saas_platform', r'^company_|^invite_', 'companies'),
-    ('saas_platform', r'^(plan|subscription_)', 'plans'),
-    ('saas_platform', r'^role_', 'roles'),
-    ('saas_platform', r'^flag_|^feature_flag', 'flags'),
-    ('saas_platform', r'^user_', 'platform_users'),
 ]
 
 # Unmatched pages inside an app resolve to that app's canonical item.

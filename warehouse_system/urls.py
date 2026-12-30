@@ -35,7 +35,6 @@ urlpatterns = [
     path('telegram/', include('telegram_bot.urls')),
     path('automation/', include('automation.urls')),
     path('ai/', include('sklat_ai.urls')),
-    path('platform/', include('saas_platform.urls')),
     path('login/', views.custom_login, name='login'),
     path('logout/', views.custom_logout, name='logout'),
     path('register/', views.register, name='register'),
